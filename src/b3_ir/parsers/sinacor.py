@@ -119,7 +119,9 @@ def notes_to_operations(
     """Convert parsed notes into operations; out-of-scope trades are listed, not guessed.
 
     Notes usually print the trading name ("BBSEGURIDADE ON NM"), not the ticker; the
-    bundled catalog resolves it, and an unknown or ambiguous name is refused.
+    bundled catalog resolves it. correpy's ticker is only a fallback for notes that
+    print the ticker itself, because its regex can extract a bogus ticker from a
+    trading name. An unknown or ambiguous name is refused.
     """
     catalog = catalog or load_catalog()
     result = NoteParseResult()
@@ -130,7 +132,7 @@ def notes_to_operations(
         skipped = False
         for transaction in note.transactions:
             name = transaction.security.name
-            ticker = (transaction.security.ticker or catalog.ticker_for_name(name) or "").upper()
+            ticker = (catalog.ticker_for_name(name) or transaction.security.ticker or "").upper()
             if not ticker:
                 result.unsupported.append(f"{label}: ticker não identificado em '{name}'")
                 skipped = True
