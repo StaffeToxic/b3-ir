@@ -47,17 +47,6 @@ SHA-256 publicado na página da versão. Veja [SECURITY.md](SECURITY.md).
   exterior, aluguel de ações e venda a descoberto ficam de fora e são **recusados
   explicitamente**, nunca calculados em silêncio.
 
-## Instalação para desenvolvimento
-
-```bash
-git clone https://github.com/StaffeToxic/b3-ir.git
-cd b3-ir
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-pip install -e ".[pdf]"          # opcional: leitura de notas em PDF
-```
-
 > **Sobre o extra `pdf`:** a leitura de notas usa o correpy, que depende do
 > PyMuPDF, licenciado como **AGPL-3.0**. Por isso ele é opcional: o b3-ir em si
 > continua MIT, e só quem instala `b3-ir[pdf]` passa a usar código AGPL.
@@ -134,23 +123,17 @@ Código de saída `3` indica resultado incompleto: arquivo não suportado ou reg
 ainda `UNVERIFIED`. O contrato completo está em
 [`specs/001-ir-mvp/contracts/cli.md`](specs/001-ir-mvp/contracts/cli.md).
 
-## Arquitetura
+## Ajude a validar
 
-```text
-src/b3_ir/
-├── domain/      núcleo puro, sem I/O: modelos, classificação, preço médio, apuração
-├── parsers/     entradas: CSV manual, notas SINACOR (PDF), extratos da B3 (XLSX), deduplicação
-├── data/        tabela de ativos gerada do COTAHIST da B3
-├── catalog.py   nome de pregão → ticker → classe
-├── report/      saídas em texto, JSON e CSV
-├── inputs.py    leitura e unificação de todas as entradas (CLI e web)
-├── web/         interface local: servidor só em 127.0.0.1 e página única
-├── rules.py     registro único de regras fiscais com fonte legal
-└── cli.py       comando b3-ir
-```
+O b3-ir está na versão 0.2 e precisa de testes com arquivos reais. Não é preciso programar:
 
-Testes de arquitetura garantem que o domínio não faz I/O, não acessa a rede e não
-usa `float`.
+- **Extrato de Negociação da B3:** o leitor foi escrito sem um arquivo real em mãos.
+  Confirme os títulos das colunas na [issue 5](https://github.com/StaffeToxic/b3-ir/issues/5).
+- **Notas de corretagem:** só foram testadas com uma nota de exemplo. Conte se a da sua
+  corretora foi lida na [issue 6](https://github.com/StaffeToxic/b3-ir/issues/6).
+
+**Nunca anexe notas, extratos ou dados pessoais.** Para programar, veja o
+[guia de desenvolvimento](docs/desenvolvimento.md) e o [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projetos parecidos
 
@@ -162,21 +145,6 @@ usa `float`.
 O b3-ir é uma **biblioteca + CLI multiplataforma** com licença MIT, para quem quer
 integrar o cálculo em scripts, planilhas ou outros sistemas, com cada regra
 rastreável até o texto da lei.
-
-## Desenvolvimento
-
-O projeto segue *spec-driven development*: especificação, plano e tarefas ficam em
-[`specs/`](specs/) e os princípios do projeto em
-[`.specify/memory/constitution.md`](.specify/memory/constitution.md).
-
-```bash
-pytest
-ruff check .
-mypy
-```
-
-Veja [CONTRIBUTING.md](CONTRIBUTING.md). **Nunca anexe notas de corretagem ou
-dados pessoais em issues.**
 
 ## English
 
