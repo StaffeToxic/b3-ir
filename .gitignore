@@ -18,3 +18,4 @@ htmlcov/
 !tests/fixtures/**/*.xlsx
 # PyInstaller
 *.spec
+.hypothesis/
