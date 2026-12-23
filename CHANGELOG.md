@@ -3,6 +3,18 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.2.0] - a publicar
+
+### Corrigido
+- Vencimento do DARF: em dezembro, passa a ser o penúltimo dia útil (30/12/2026, e não
+  31/12), porque não há atendimento bancário no último dia útil do ano. Carnaval,
+  Sexta-feira santa e Corpus Christi no fim do mês também antecipam o vencimento.
+
+### Adicionado
+- Tema escuro na interface web, conforme a preferência do sistema.
+- Executáveis para Linux (x64) e macOS (arm64) na release.
+- Testes de propriedade com Hypothesis para rateio, day trade e preço médio.
+
 ## [0.1.1] - 2026-11-12
 
 ### Segurança

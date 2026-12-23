@@ -179,10 +179,31 @@ def test_month_is_flagged_only_when_unverified_rounding_changes_the_amount() -> 
 
 @pytest.mark.parametrize(
     ("year", "month", "expected"),
-    [(2026, 5, date(2026, 5, 29)), (2026, 8, date(2026, 8, 31)), (2026, 12, date(2026, 12, 31))],
+    [
+        (2026, 5, date(2026, 5, 29)),
+        (2026, 8, date(2026, 8, 31)),
+        # Good Friday on 29/03/2024: ADE Corat 4/2024 lists code 6015 on 28/03.
+        (2024, 3, date(2024, 3, 28)),
+        # Banks are closed on the last business day of the year: Agenda Tributária
+        # lists code 6015 on 30/12 in both 2025 and 2026.
+        (2025, 12, date(2025, 12, 30)),
+        (2026, 12, date(2026, 12, 30)),
+        # Carnival on 27 and 28/02/2017, after a weekend.
+        (2017, 2, date(2017, 2, 24)),
+        # Corpus Christi on 31/05/2018.
+        (2018, 5, date(2018, 5, 30)),
+    ],
 )
 def test_last_business_day(year: int, month: int, expected: date) -> None:
     assert last_business_day(year, month) == expected
+
+
+def test_november_darf_avoids_the_day_without_bank_service() -> None:
+    months, _ = by_month([res(date(2026, 11, 10), "1000", "30000")])
+    nov = months["2026-11"]
+    assert nov.darf is not None
+    assert nov.darf.due_date == date(2026, 12, 30)
+    assert nov.warnings == ()
 
 
 def test_december_darf_is_due_in_january() -> None:

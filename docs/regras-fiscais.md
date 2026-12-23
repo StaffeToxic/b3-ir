@@ -62,9 +62,13 @@ Federal) com o SHA-256 do arquivo de origem.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do
   "Perguntas e Respostas IRPF 2026". O relatório anual usa os nomes dos campos.
-- **Feriados**: o vencimento usa o último dia de semana do mês; feriados nacionais
-  ainda não são considerados. Confira na
+- **Dia útil do vencimento**: o b3-ir recua o vencimento quando o fim do mês cai em
+  Carnaval, Sexta-feira Santa ou Corpus Christi (Resolução CMN 4.880/2020, art. 6º; ADE
+  Corat 4/2024). Em dezembro, usa o penúltimo dia útil, porque não há atendimento
+  bancário no último dia útil do ano (mesma resolução, art. 3º). As datas do código 6015
+  em 03/2024, 12/2025 e 12/2026 foram conferidas na
   [Agenda Tributária](https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria).
+  Feriados estaduais e municipais não são considerados.
 
 ## Mudanças recentes verificadas
 

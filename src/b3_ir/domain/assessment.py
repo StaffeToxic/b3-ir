@@ -54,12 +54,43 @@ def category_of(result: RealizedResult) -> Category:
     return Category.STOCK_DAY if day else Category.STOCK_SWING
 
 
+def _easter(year: int) -> date:
+    """Gregorian Easter Sunday (anonymous/Meeus algorithm)."""
+    a, b, c = year % 19, year // 100, year % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * k) // 451
+    month, day = divmod(h + k - 7 * m + 114, 31)
+    return date(year, month, day + 1)
+
+
+def _movable_bank_holidays(year: int) -> frozenset[date]:
+    """Carnival Monday and Tuesday, Good Friday and Corpus Christi.
+
+    Fixed-date national holidays are left out because none can be the last weekday of
+    a month. Sources: Resolução CMN 4.880/2020, art. 6º (Carnival and Corpus Christi);
+    ADE Corat 4/2024, which moved code 6015 to 28/03/2024 because of Good Friday.
+    """
+    easter = _easter(year)
+    return frozenset(easter + timedelta(days=offset) for offset in (-48, -47, -2, 60))
+
+
 def last_business_day(year: int, month: int) -> date:
-    """Last weekday of the month. National holidays are not considered yet."""
-    day = date(year, month, calendar.monthrange(year, month)[1])
-    while day.weekday() >= 5:
-        day -= timedelta(days=1)
-    return day
+    """Last day of the month on which a DARF can be paid at a bank.
+
+    Banks do not serve the public on the last business day of the year (Resolução CMN
+    4.880/2020, art. 3º), so in December the due date is the business day before it,
+    as in the Agenda Tributária (code 6015 due on 30/12/2025 and 30/12/2026).
+    """
+    holidays = _movable_bank_holidays(year)
+
+    def on_or_before(day: date) -> date:
+        while day.weekday() >= 5 or day in holidays:
+            day -= timedelta(days=1)
+        return day
+
+    last = on_or_before(date(year, month, calendar.monthrange(year, month)[1]))
+    return on_or_before(last - timedelta(days=1)) if month == 12 else last
 
 
 def _due_date(year: int, month: int) -> date:
@@ -137,9 +168,7 @@ def assess_month(
     if payable != exact:
         r.track("money_rounding", rounding.unverified)
 
-    warnings = [
-        "vencimento do DARF não considera feriados nacionais",
-    ]
+    warnings: list[str] = []
     darf: Darf | None = None
     carryover = ZERO
     if payable == ZERO:

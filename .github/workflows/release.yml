@@ -80,9 +80,51 @@ jobs:
           name: windows-exe
           path: dist/b3-ir-windows-x64.exe
 
+  unix-binaries:
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: b3-ir-linux-x64
+          - os: macos-latest
+            name: b3-ir-macos-arm64
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      BINARY: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install ".[pdf]" pyinstaller==6.22.3
+      - run: >
+          pyinstaller --noconfirm --onefile --console --name "$BINARY"
+          --collect-data b3_ir --collect-all pymupdf --collect-submodules correpy
+          packaging/b3-ir-web.py
+      - name: Smoke test
+        shell: bash
+        run: |
+          "./dist/$BINARY" --version
+          "./dist/$BINARY" --sem-aviso mensal examples/operacoes.csv | grep "DARF 6015: R\$ 91,81"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/${{ matrix.name }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.name }}
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [python-package, windows-exe]
+    needs: [python-package, windows-exe, unix-binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
