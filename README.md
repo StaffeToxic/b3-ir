@@ -21,7 +21,8 @@ biblioteca Python — com cada regra ligada ao texto da lei.
 | Para | Como |
 |---|---|
 | **Windows, sem instalar nada** | Baixe o `b3-ir-windows-x64.exe` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest) e dê dois cliques: o navegador abre com a interface. |
-| **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ https://github.com/StaffeToxic/b3-ir/releases/download/v0.1.1/b3_ir-0.1.1-py3-none-any.whl"` e depois `b3-ir web` |
+| **macOS (Apple Silicon) e Linux (x64)** | Baixe `b3-ir-macos-arm64` ou `b3-ir-linux-x64` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest), dê permissão com `chmod +x` e execute no terminal. |
+| **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ https://github.com/StaffeToxic/b3-ir/releases/download/v0.2.0/b3_ir-0.2.0-py3-none-any.whl"` e depois `b3-ir web` |
 
 O executável não é assinado digitalmente, então o Windows pode mostrar "O Windows
 protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
@@ -30,7 +31,7 @@ Para conferir que o arquivo saiu deste repositório, use o atestado de origem
 SHA-256 publicado na página da versão. Veja [SECURITY.md](SECURITY.md).
 
 > [!WARNING]
-> **Versão 0.1.** O b3-ir **não é consultoria tributária**. Você é o único responsável por
+> **Versão 0.2.** O b3-ir **não é consultoria tributária**. Você é o único responsável por
 > conferir os valores e pela sua declaração. Leia o
 > [Termo de Isenção de Responsabilidade](DISCLAIMER.md) antes de usar.
 

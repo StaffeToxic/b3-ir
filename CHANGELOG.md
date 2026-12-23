@@ -3,7 +3,7 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
-## [0.2.0] - a publicar
+## [0.2.0] - 2026-12-23
 
 ### Corrigido
 - Vencimento do DARF: em dezembro, passa a ser o penúltimo dia útil (30/12/2026, e não
@@ -59,5 +59,6 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.2.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.2.0
 [0.1.1]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.1
 [0.1.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.0
