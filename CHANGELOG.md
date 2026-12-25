@@ -3,6 +3,26 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Corrigido
+- Classe dos fundos: Fiagros eram calculados como ETF (15% em vez de 20%), e ETFs de renda
+  fixa fora do catálogo podiam ser tratados como FII. As classes agora vêm das listas
+  oficiais da B3. **Quem usou versões anteriores com esses ativos deve refazer o cálculo.**
+- Extrato de Negociação: negócios do "Mercado Fracionário" eram recusados.
+- Um ativo não suportado não impede mais o cálculo dos outros.
+- CSV salvo pelo Excel em Windows-1252 é lido corretamente.
+
+### Adicionado
+- BDRs e Fiagros. FI-Infra, FIP, FIDC e ETF de renda fixa são recusados com o motivo.
+- Opções de compra e de venda, para titular e lançador: prêmio, vencimento e exercício.
+- CSV: `saldo_inicial`, `prejuizo_anterior`, `troca_ticker` e `restituicao_capital`.
+- `b3-ir explicar`: o cálculo de um mês passo a passo, com a fonte legal; também na
+  interface web.
+- `b3-ir simular`: imposto estimado de uma venda antes de fazê-la.
+- `b3-ir darf`: multa e juros de um DARF pago em atraso.
+- `b3-ir posicoes --formato csv`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Corrigido

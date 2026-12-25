@@ -1,6 +1,6 @@
 # Feature Specification: v0.3 expansion
 
-**Feature Branch**: `feat/expansion-v0.3` | **Created**: 2026-12-25 | **Status**: In progress
+**Feature Branch**: `feat/expansion-v0.3` | **Created**: 2026-12-25 | **Status**: Implemented, not released
 
 **Input**: "Quero que expanda muito o b3-ir."
 
@@ -45,7 +45,7 @@ New CSV rows (`data;tipo;ticker;quantidade;preco;custos;irrf`, optional column `
 | `troca_ticker` | old ticker | quantity received of the new one | empty | whole cost moves to `novo_ticker` (IN 1.585, art. 58, § 6º) |
 | `restituicao_capital` | asset | empty | total amount received | reduces the cost (IN 1.585, art. 58, § 8º) |
 | `vencimento` | option | quantity expired | empty | expiry without exercise (art. 60, § 3º) |
-| `exercicio` | option | quantity of underlying shares | strike | exercise (art. 60, II and § 1º); `novo_ticker` = underlying |
+| `exercicio` | option | quantity of underlying shares | strike (`custos`: exercise fees) | exercise (art. 60, II and § 1º); `novo_ticker` = underlying |
 
 New commands: `darf`, `explicar`, `simular`. Each lives in `src/b3_ir/commands/<name>.py` and
 exposes `register(sub)`.
