@@ -75,6 +75,29 @@ def test_csv_problems_are_reported(tmp_path: Path, text: str, message: str) -> N
     assert message in inputs.unsupported[0]
 
 
+@pytest.mark.parametrize("number", ["9e30", "1_0", "NaN", "1000000000000", "1.000.000.000.000,00"])
+def test_absurd_numbers_are_refused(tmp_path: Path, number: str) -> None:
+    inputs = load_inputs([csv_file(tmp_path, HEADER + f"2026-01-05;compra;PETR4;{number};1;0;0\n")])
+    assert inputs.operations == []
+    assert "linha 2: número" in inputs.unsupported[0]
+
+
+@pytest.mark.parametrize("number", [1e30, 10**13])
+def test_absurd_numbers_in_a_statement_are_refused(tmp_path: Path, number: float) -> None:
+    rows = [TRADES, trade_row("PETR4", 1, number, 1)]
+    inputs = load_inputs([workbook(tmp_path, rows)])
+    assert inputs.operations == []
+    assert "grande demais" in inputs.unsupported[0]
+
+
+def test_largest_accepted_numbers_do_not_overflow(tmp_path: Path) -> None:
+    big = "999999999999,99"
+    rows = f"2026-01-05;compra;PETR4;{big};1;0;0\n2026-02-05;venda;PETR4;{big};{big};0;0\n"
+    inputs = load_inputs([csv_file(tmp_path, HEADER + rows)])
+    realized = build_ledger(inputs.classified(), inputs.events).realized
+    assert assess_years(realized, 2026)[2026][0].darf is not None
+
+
 def test_csv_accepts_accents_and_empty_trailing_columns(tmp_path: Path) -> None:
     text = "Data;Tipo;Ticker;Quantidade;Preço;;\n2026-01-05;compra;PETR4;1;10;;\n"
     inputs = load_inputs([csv_file(tmp_path, text)])
@@ -224,3 +247,12 @@ def test_commands_run_with_a_sale_without_purchase(
     with zipfile.ZipFile(package) as archive:
         report = "".join(archive.read(n).decode("utf-8", "ignore") for n in archive.namelist())
     assert "PETR4" in report
+
+
+@pytest.mark.parametrize("price", ["1.000", "9e30", "abc"])
+def test_simulation_refuses_ambiguous_or_absurd_prices(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], price: str
+) -> None:
+    path = str(csv_file(tmp_path, HEADER + "2026-01-05;compra;PETR4;10;10;0;0\n"))
+    assert main(["simular", path, "--vender", f"PETR4:10:{price}"]) == 1
+    assert "preço inválido" in capsys.readouterr().err

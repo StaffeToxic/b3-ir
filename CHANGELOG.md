@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-25
+
 ### Corrigido
 - **Notas em PDF lidas errado passavam em silêncio**: quantidade, preço ou custo que o leitor
   não entendia virava zero. Agora cada nota é conferida com "Valor líquido das operações" e
@@ -17,6 +19,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - **Venda sem a compra parava o cálculo inteiro.** Agora só o ativo com problema fica de fora;
   a venda ainda conta no limite de R$ 20 mil, com aviso no mês.
 - DARF com um centavo a menos quando o preço médio era uma dízima (29,065 virava 29,06).
+- Número absurdo, como `9e30`, derrubava o cálculo; agora é recusado com a linha.
 - Um arquivo com defeito inesperado não derruba mais a leitura dos outros nem a página.
 - Interface web: escolher o mesmo arquivo de novo não fazia nada.
 - Classe dos fundos: Fiagros eram calculados como ETF (15% em vez de 20%), e ETFs de renda
@@ -116,6 +119,7 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.3.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.2.0
 [0.1.1]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.1
 [0.1.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.0

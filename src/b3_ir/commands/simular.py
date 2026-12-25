@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from b3_ir.catalog import load_catalog
@@ -12,7 +12,7 @@ from b3_ir.domain.classify import asset_class_of
 from b3_ir.domain.simulate import HypotheticalSale, simulate
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import load_inputs
-from b3_ir.money import parse_brl, to_decimal
+from b3_ir.money import parse_number
 from b3_ir.report import explain_text, json_out
 
 if TYPE_CHECKING:
@@ -38,9 +38,9 @@ def register(sub: Subparsers) -> None:
 
 def _amount(name: str, text: str) -> Decimal:
     try:
-        return parse_brl(text) if "," in text else to_decimal(text.strip())
-    except (InvalidOperation, ValueError):
-        raise B3IRError(f"{name} inválido: {text!r}") from None
+        return parse_number(text)
+    except ValueError as exc:
+        raise B3IRError(f"{name} inválido: {exc}") from None
 
 
 def _sale(text: str) -> HypotheticalSale:
@@ -52,7 +52,9 @@ def _sale(text: str) -> HypotheticalSale:
     if not (quantity.isascii() and quantity.isdigit()):
         raise B3IRError(f"quantidade inválida: {quantity!r}; use só algarismos, como 1000")
     try:
-        return HypotheticalSale(ticker.upper(), Decimal(quantity), _amount("preço", price))
+        return HypotheticalSale(
+            ticker.upper(), _amount("quantidade", quantity), _amount("preço", price)
+        )
     except ValueError as exc:
         raise B3IRError(f"venda inválida: {text!r} ({exc})") from None
 

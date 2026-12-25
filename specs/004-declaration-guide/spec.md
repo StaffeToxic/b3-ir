@@ -1,6 +1,6 @@
 # Feature Specification: declaration guide, year panel and DARF control
 
-**Feature Branch**: `feat/declaration-guide` | **Created**: 2026-12-25 | **Status**: Implemented, not released
+**Feature Branch**: `feat/declaration-guide` | **Created**: 2026-12-25 | **Status**: Implemented (v0.3.0)
 
 **Input**: guide to copy the declaration, charts of the year, paid DARFs, check before
 filing, package for the accountant, simulation on the page.

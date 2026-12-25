@@ -33,11 +33,6 @@ ao texto da lei.
 | **macOS (Apple Silicon) e Linux (x64)** | Baixe `b3-ir-macos-arm64` ou `b3-ir-linux-x64` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest), dê permissão com `chmod +x` e execute no terminal. |
 | **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ git+https://github.com/StaffeToxic/b3-ir"` e depois `b3-ir web` |
 
-> [!NOTE]
-> Este README descreve a **versão 0.3, ainda não lançada**. Os executáveis publicados são da
-> 0.2 e não têm as telas de DARFs, Conferência e Simulação, os gráficos nem o guia da
-> declaração. As mudanças estão no [CHANGELOG](CHANGELOG.md).
-
 <details>
 <summary>O Windows mostrou "O Windows protegeu o computador"?</summary>
 

@@ -1,6 +1,6 @@
 # Feature Specification: v0.3 expansion
 
-**Feature Branch**: `feat/expansion-v0.3` | **Created**: 2026-12-25 | **Status**: Implemented, not released
+**Feature Branch**: `feat/expansion-v0.3` | **Created**: 2026-12-25 | **Status**: Implemented (v0.3.0)
 
 **Input**: "Quero que expanda muito o b3-ir."
 

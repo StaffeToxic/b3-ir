@@ -28,6 +28,9 @@ def to_decimal(value: Decimal | int | str) -> Decimal:
     return result
 
 
+# No real trade gets near this; larger numbers are typing errors and overflow the arithmetic.
+INPUT_LIMIT = Decimal("1e12")
+_PLAIN = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)")
 _BRL = re.compile(r"[+-]?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?")
 _THOUSANDS = re.compile(r"[+-]?[1-9]\d{0,2}(\.\d{3})+")
 
@@ -37,6 +40,12 @@ def _clean(text: str) -> str:
     if not cleaned:
         raise ValueError("número vazio")
     return cleaned
+
+
+def within_limit(value: Decimal) -> Decimal:
+    if abs(value) >= INPUT_LIMIT:
+        raise ValueError(f"número grande demais: {value}")
+    return value
 
 
 def parse_brl(text: str) -> Decimal:
@@ -55,7 +64,7 @@ def parse_number(text: str) -> Decimal:
     """
     cleaned = _clean(text)
     if "," in cleaned:
-        return parse_brl(cleaned)
+        return within_limit(parse_brl(cleaned))
     if _THOUSANDS.fullmatch(cleaned):
         whole, _, last = cleaned.rpartition(".")
         thousands = cleaned.replace(".", "")
@@ -63,7 +72,10 @@ def parse_number(text: str) -> Decimal:
         if "." not in whole:
             hint += f" (ou {whole},{last}, se for decimal)"
         raise ValueError(f"número ambíguo: {text.strip()!r}; escreva {hint}")
-    return to_decimal(cleaned)
+    # Also keeps out "9e30" and "1_0", which Decimal would accept.
+    if not _PLAIN.fullmatch(cleaned):
+        raise ValueError(f"número inválido: {text.strip()!r}; escreva 1234,56 ou 1234.56")
+    return within_limit(to_decimal(cleaned))
 
 
 def brl_text(value: Decimal) -> str:
