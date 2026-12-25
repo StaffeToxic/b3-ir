@@ -8,11 +8,8 @@ and deleted right after. No outbound request is ever made (Constitution IV).
 
 from __future__ import annotations
 
-import base64
-import binascii
 import contextlib
 import ipaddress
-import json
 import os
 import re
 import secrets
@@ -29,7 +26,7 @@ from urllib.parse import parse_qs, urlparse
 
 from b3_ir import __version__
 from b3_ir.errors import B3IRError
-from b3_ir.web.analysis import analyze_files, package_files, simulate_files
+from b3_ir.web.api import ROUTES, answer, json_answer
 
 MAX_BODY = 50 * 1024 * 1024
 MAX_DISCARD = 4 * MAX_BODY
@@ -62,28 +59,6 @@ def _today() -> date:
     return datetime.now().astimezone().date()
 
 
-def _decode_uploads(payload: object) -> list[tuple[str, bytes]]:
-    if not isinstance(payload, dict) or not isinstance(payload.get("arquivos"), list):
-        raise ValueError("corpo deve ter a lista 'arquivos'")
-    if payload.get("aceite_termo") is not True:
-        # The disclaimer must be accepted on every use (spec 002, FR-W06).
-        raise ValueError("é preciso aceitar o termo de isenção de responsabilidade")
-    uploads = []
-    for item in payload["arquivos"]:
-        if not isinstance(item, dict):
-            raise ValueError("arquivo inválido")
-        name, data = item.get("caminho"), item.get("base64")
-        if not isinstance(name, str) or not isinstance(data, str):
-            raise ValueError("arquivo sem 'caminho' ou 'base64'")
-        try:
-            uploads.append((name, base64.b64decode(data, validate=True)))
-        except binascii.Error as exc:
-            raise ValueError(f"base64 inválido em {name}") from exc
-    if not uploads:
-        raise ValueError("nenhum arquivo enviado")
-    return uploads
-
-
 class _Handler(BaseHTTPRequestHandler):
     server: _Server
     server_version = f"b3-ir/{__version__}"
@@ -107,7 +82,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, status: HTTPStatus, data: object) -> None:
-        self._send(status, json.dumps(data, ensure_ascii=False).encode(), "application/json")
+        reply = json_answer(status, data)
+        self._send(reply.status, reply.content, reply.content_type)
 
     def _refuse(self, status: HTTPStatus, message: str, unread: int) -> None:
         """Answer without using the body, but read it first.
@@ -136,7 +112,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         route = urlparse(self.path).path
         length = int(self.headers.get("Content-Length") or 0)
-        if route not in {"/api/analisar", "/api/simular", "/api/pacote"}:
+        if route not in {f"/api/{name}" for name in ROUTES}:
             self._refuse(HTTPStatus.NOT_FOUND, "não encontrado", length)
             return
         if not secrets.compare_digest(self.headers.get(TOKEN_HEADER, ""), self.server.token):
@@ -145,29 +121,8 @@ class _Handler(BaseHTTPRequestHandler):
         if length > MAX_BODY:
             self._refuse(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "arquivos acima de 50 MB", length)
             return
-        try:
-            payload = json.loads(self.rfile.read(length) or b"null")
-            uploads = _decode_uploads(payload)
-            today = self.server.today()
-            if route == "/api/pacote":
-                content = package_files(uploads, payload.get("ano"), today)
-                self._send(HTTPStatus.OK, content, "application/zip")
-            elif route == "/api/simular":
-                self._json(HTTPStatus.OK, simulate_files(uploads, payload.get("cenarios"), today))
-            else:
-                self._json(HTTPStatus.OK, analyze_files(uploads, today))
-        except B3IRError as exc:
-            self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"erro": str(exc)})
-        except ValueError as exc:  # includes malformed JSON
-            self._json(HTTPStatus.BAD_REQUEST, {"erro": str(exc)})
-        except Exception as exc:  # the page must get an answer, not a dropped connection
-            self._json(
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-                {
-                    "erro": f"erro interno do b3-ir ({type(exc).__name__}). Nada foi calculado; "
-                    "relate o problema sem enviar seus arquivos"
-                },
-            )
+        reply = answer(route.rpartition("/")[2], self.rfile.read(length), self.server.today())
+        self._send(reply.status, reply.content, reply.content_type)
 
 
 class _Server(ThreadingHTTPServer):

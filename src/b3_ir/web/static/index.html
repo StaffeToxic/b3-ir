@@ -255,7 +255,7 @@
 
 <main class="wrap">
   <section class="hero">
-    <span class="chip"><b aria-hidden="true"></b>Roda só no seu computador · nada é enviado para a internet</span>
+    <span class="chip" id="chip" role="status"><b aria-hidden="true"></b><span>Roda só no seu computador · nada é enviado para a internet</span></span>
     <h1>Seu imposto da bolsa, conferido linha a linha.</h1>
     <p class="lead">Arraste suas notas de corretagem e extratos da B3. O b3-ir calcula preço médio, apuração mensal, DARF e os dados da declaração anual, com cada regra ligada ao texto da lei.</p>
 
@@ -443,12 +443,13 @@ aceite.addEventListener("change", () => {
   $("#terms").classList.toggle("ok", aceite.checked);
   if (aceite.checked) showError("");
 });
+const askServer = (route, body) => fetch("/api/" + route, {
+  method: "POST", headers: { "Content-Type": "application/json", "X-B3IR-Token": TOKEN }, body,
+});
 async function call(route, body) {
-  const res = await fetch("/api/" + route, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-B3IR-Token": TOKEN },
-    body: JSON.stringify({ ...body, aceite_termo: aceite.checked }),
-  });
+  // The browser version (browser/runtime.mjs) has no server: it answers in the page itself.
+  const ask = window.b3irAnswer || askServer;
+  const res = await ask(route, JSON.stringify({ ...body, aceite_termo: aceite.checked }));
   if (res.status === 403) throw new Error("Sessão expirada: o b3-ir foi reiniciado. Abra o endereço novo mostrado no terminal.");
   if (res.ok && res.headers.get("Content-Type") === "application/zip") return res.blob();
   const data = await res.json();
@@ -507,6 +508,8 @@ drop.addEventListener("drop", async (e) => {
 
 /* ---------- navigation ---------- */
 document.querySelectorAll(".nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+// Delegated, not inline: the browser version forbids inline handlers.
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-goto]"); if (b) show(b.dataset.goto); });
 function show(view) {
   document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + view));
@@ -570,7 +573,7 @@ function renderSummary(year) {
         <ul class="list">${fine.slice(0, 5).map((c) => `<li>${esc(c.title)}</li>`).join("") || "<li>Nada ainda</li>"}</ul></div>
       <div class="card"><strong>${pending.length ? "Precisa da sua atenção" : "Nada pendente"}</strong>
         <ul class="list">${pending.slice(0, 4).map((c) => `<li>${esc(c.title)}${c.details.length ? ": " + esc(c.details[0]) : ""}</li>`).join("") || "<li>Nenhum problema encontrado</li>"}</ul>
-        ${pending.length ? `<button class="btn btn-ghost" type="button" onclick="show('conferencia')">Ver a conferência (${pending.length}) →</button>` : ""}
+        ${pending.length ? `<button class="btn btn-ghost" type="button" data-goto="conferencia">Ver a conferência (${pending.length}) →</button>` : ""}
       </div>
     </div>`;
   renderCharts(year);
@@ -800,7 +803,7 @@ function renderAnnual(year) {
   const count = (step) => guide.entries.filter((e) => e.step === step).length;
   box.innerHTML = `<h3>Declaração ${guide.exercise} · ano-calendário ${esc(year)}</h3>
     <p class="sub">Copie cada valor para o campo indicado. ${done} de ${guide.entries.length} já preenchidos; esta marca some ao fechar a página.</p>
-    ${errors.length ? `<div class="msg bad">Não copie ainda: ${errors.length === 1 ? "falta resolver 1 item que pode mudar" : `faltam ${errors.length} itens que podem mudar`} estes valores. <button class="small-btn" type="button" onclick="show('conferencia')">Ver a conferência</button></div>` : ""}
+    ${errors.length ? `<div class="msg bad">Não copie ainda: ${errors.length === 1 ? "falta resolver 1 item que pode mudar" : `faltam ${errors.length} itens que podem mudar`} estes valores. <button class="small-btn" type="button" data-goto="conferencia">Ver a conferência</button></div>` : ""}
     ${guide.notice ? `<div class="msg warn">${esc(guide.notice)}</div>` : ""}
     <div class="chips" style="margin-top:16px">${Object.entries(STEPS).map(([k, v]) => `<button type="button" data-step="${k}" class="${k === guideStep ? "on" : ""}" aria-pressed="${k === guideStep}">${v} (${count(k)})</button>`).join("")}</div>
     ${entries || `<div class="empty">Nada a declarar em ${STEPS[guideStep]}.</div>`}

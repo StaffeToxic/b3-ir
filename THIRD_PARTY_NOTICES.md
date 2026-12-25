@@ -11,6 +11,13 @@
 - **`legislacao/`**: textos de leis e atos oficiais (Planalto e Receita Federal),
   não protegidos por direito autoral (Lei 9.610/1998, art. 8º, IV).
 
+## Versão para navegador
+
+O site montado por `browser/build.py` inclui Pyodide (MPL-2.0), Python (PSF-2.0), PyMuPDF
+(**AGPL-3.0**), correpy (Apache-2.0), openpyxl e et_xmlfile (MIT). Como obra combinada, é
+distribuído sob os termos da AGPL-3.0; as licenças e o link do código-fonte exato vão no
+próprio site, em `licencas.txt`.
+
 ## Dependências opcionais
 
 - **correpy** (Apache-2.0), usado só com o extra `pdf` para ler notas SINACOR.

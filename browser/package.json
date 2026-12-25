@@ -1,0 +1,9 @@
+{
+  "name": "b3-ir-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Test runner of the browser version; nothing here is part of the site.",
+  "devDependencies": {
+    "puppeteer-core": "26.3.0"
+  }
+}
