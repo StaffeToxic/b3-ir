@@ -9,7 +9,7 @@
   :root {
     color-scheme: light dark;
     --page: #fff; --glass: rgba(255,255,255,.72); --chrome: #fbfbfd; --hover: rgba(0,0,0,.04);
-    --solid: #171717; --solid-hover: #000; --on-solid: #fff; --hero: #e3f2ea; --hero-mid: #f1f8f4;
+    --solid: #171717; --solid-hover: #000; --on-solid: #fff;
     --ink: #171717; --ink-strong: #1d1d1f; --muted: rgba(0,0,0,.52); --faint: rgba(0,0,0,.36);
     --line: rgba(0,0,0,.08); --card: #fff; --soft: #f3f5f3; --accent: #0f7a5a; --accent-2: #3fb58c;
     --good: #12805c; --good-bg: #e8f6f0; --warn: #9a6200; --warn-bg: #fff4dc; --bad: #b42318; --bad-bg: #fdecea;
@@ -21,13 +21,6 @@
   html { scroll-behavior: smooth; }
   body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; }
   button, input, select { font: inherit; color: inherit; }
-  .hero-bg {
-    position: absolute; inset: 0 0 auto 0; height: 760px; z-index: -1;
-    background:
-      radial-gradient(rgba(15,122,90,.16) 1px, transparent 1.4px) 0 0 / 18px 18px,
-      linear-gradient(180deg, var(--hero) 0%, var(--hero-mid) 45%, var(--page) 100%);
-    mask-image: linear-gradient(180deg, #000 60%, transparent);
-  }
   .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 
   /* Floating pill bar */
@@ -177,7 +170,7 @@
   @media (prefers-color-scheme: dark) {
     :root {
       --page: #101312; --glass: rgba(28,33,31,.78); --chrome: #1c211f; --hover: rgba(255,255,255,.07);
-      --solid: #e9efec; --solid-hover: #fff; --on-solid: #101312; --hero: #12231c; --hero-mid: #111a16;
+      --solid: #e9efec; --solid-hover: #fff; --on-solid: #101312;
       --ink: #e9efec; --ink-strong: #f5f8f6; --muted: rgba(255,255,255,.68); --faint: rgba(255,255,255,.55);
       --line: rgba(255,255,255,.12); --card: #181c1a; --soft: #222825; --accent: #4cc79d; --accent-2: #2f9c78;
       --good: #57d3a4; --good-bg: #12352a; --warn: #f0b95a; --warn-bg: #3a2c10; --bad: #ff9a8f; --bad-bg: #40201d;
@@ -190,7 +183,6 @@
 </style>
 </head>
 <body>
-<div class="hero-bg" aria-hidden="true"></div>
 
 <nav class="bar" aria-label="Navegação">
   <span class="brand"><i aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16"><path d="M2 11l4-4.5 3 2.3L14 3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>b3-ir</span>
