@@ -112,10 +112,10 @@ def swap(text: str, old: str, new: str) -> str:
 
 def build_page(source: str) -> str:
     page = (REPO / "src/b3_ir/web/static/index.html").read_text(encoding="utf-8")
-    scripts = re.findall(r"<script>(.*?)</script>", page, re.DOTALL)
-    if len(scripts) != 1:
-        raise SystemExit(f"expected one inline script, found {len(scripts)}")
-    script = integrity(scripts[0].encode())
+    if page.count("<script>") != 1:
+        raise SystemExit("expected one inline script in index.html")
+    inline = page.partition("<script>")[2].partition("</script>")[0]
+    script = integrity(inline.encode())
     policy = (
         f"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '{script}'; "
         "style-src 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src 'self'; "
