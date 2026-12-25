@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-25
+
 ### Corrigido
 - **Notas em PDF lidas errado passavam em silêncio**: quantidade, preço ou custo que o leitor
   não entendia virava zero. Agora cada nota é conferida com "Valor líquido das operações" e
@@ -116,6 +118,7 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.3.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.2.0
 [0.1.1]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.1
 [0.1.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.0
