@@ -29,6 +29,7 @@ ao texto da lei.
 
 | Para | Como |
 |---|---|
+| **Usar agora, no navegador** | Abra **[staffetoxic.github.io/b3-ir](https://staffetoxic.github.io/b3-ir/)**. O cálculo roda na própria página e os seus arquivos não são enviados. Na primeira visita, baixa cerca de 24 MB; depois funciona sem internet. |
 | **Windows, sem instalar nada** | Baixe o `b3-ir-windows-x64.exe` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest) e dê dois cliques: o navegador abre com a página. |
 | **macOS (Apple Silicon) e Linux (x64)** | Baixe `b3-ir-macos-arm64` ou `b3-ir-linux-x64` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest), dê permissão com `chmod +x` e execute no terminal. |
 | **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ git+https://github.com/StaffeToxic/b3-ir"` e depois `b3-ir web` |
@@ -104,7 +105,10 @@ custos e eventos da B3, day trade separado por corretora, compensação de preju
 ## Privacidade
 
 - Tudo roda no seu computador: nada é enviado para a internet e não há telemetria.
-- A página só responde neste computador (`127.0.0.1`) e exige uma chave de acesso.
+- No site, a página baixa só o próprio programa e bloqueia a própria conexão antes de ler os
+  arquivos. O GitHub, que o hospeda, vê o endereço IP de quem abre, nunca os arquivos.
+- No programa instalado, a página só responde neste computador (`127.0.0.1`) e exige uma chave
+  de acesso.
 - Os arquivos são apagados ao fim de cada análise. A página não guarda nada.
 
 ## Seus arquivos
@@ -171,6 +175,7 @@ recusada: ainda não houve uma nota real para conferir a leitura.
 | `b3-ir explicar` | Passo a passo de um mês, com a lei de cada etapa |
 | `b3-ir posicoes` | Carteira e preço médio |
 | `b3-ir simular` | Imposto estimado de uma venda |
+| `b3-ir imposto-minimo` | Estimativa do imposto mínimo de quem recebe mais de R$ 600 mil no ano (desde 2026) |
 | `b3-ir darf` | Multa e juros de um DARF atrasado |
 | `b3-ir conferir` | O que resolver antes de declarar |
 | `b3-ir declaracao` | Cada valor da declaração e o campo onde informar |
@@ -184,6 +189,7 @@ b3-ir mensal examples/operacoes.csv
 b3-ir explicar 2026-05 examples/operacoes.csv
 b3-ir posicoes examples/operacoes.csv --data 2026-04-30
 b3-ir simular examples/operacoes.csv --vender ITSA4:60:13,50 --data 2026-06-10
+b3-ir imposto-minimo examples/operacoes.csv --ano 2026 --outros-rendimentos 900000 --imposto-ajuste 20000
 b3-ir darf --valor 91,81 --periodo 2026-05 --pagamento 2026-08-10
 b3-ir conferir examples/operacoes.csv --ano 2026
 b3-ir declaracao examples/operacoes.csv --ano 2026

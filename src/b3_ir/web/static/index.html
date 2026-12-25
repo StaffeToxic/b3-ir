@@ -310,6 +310,7 @@
         <button data-view="conferencia" role="tab">Conferência <span class="count hidden" id="checkCount"></span></button>
         <button data-view="anual" role="tab">Declaração</button>
         <button data-view="simulacao" role="tab">Simulação</button>
+        <button data-view="minimo" role="tab" class="hidden" id="minimoTab">Altas rendas</button>
         <button data-view="avisos" role="tab">Avisos <span class="count hidden" id="warnCount"></span></button>
         <hr>
         <p class="small">Cada regra tem a fonte legal em <code>docs/regras-fiscais.md</code>.</p>
@@ -322,6 +323,7 @@
         <div class="view" id="v-conferencia"></div>
         <div class="view" id="v-anual"></div>
         <div class="view" id="v-simulacao"></div>
+        <div class="view" id="v-minimo"></div>
         <div class="view" id="v-avisos"></div>
       </div>
     </div>
@@ -530,6 +532,7 @@ function render(count) {
   renderPositions();
   renderWarnings();
   renderSimulation();
+  renderMinimum();
   $("#window").classList.add("on");
   show("resumo");
   $("#window").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -892,6 +895,37 @@ function outcome(c) {
     ${row("Ações que ainda cabem na isenção do mês", money(c.exemption.remaining))}
     ${c.exemption.crossed ? `<p class="note"><span class="state erro">!</span> A venda passa do limite de ${money(c.exemption.limit)} no mês, e todo o lucro do mês com ações deixa de ser isento.</p>` : ""}
     ${c.day_trades.length ? `<p class="note">Conta como day trade: ${esc(c.day_trades.join(", "))} foi comprado no mesmo dia.</p>` : ""}</div>`;
+}
+/* ---------- minimum tax on high incomes ---------- */
+const MINIMUM = [["outros_rendimentos", "Outros rendimentos do ano", "salário, aluguel, renda fixa tributada"],
+  ["imposto_ajuste", "Imposto da declaração anual", "o devido, antes de descontar retenções"],
+  ["outros_impostos", "Imposto sobre os outros rendimentos", "só o exclusivo na fonte ou definitivo"],
+  ["dividendos_fora", "Dividendos de lucros até 2025", "aprovados até 31/12/2025"],
+  ["irrf_dividendos", "Imposto retido sobre dividendos", "em branco: o b3-ir estima"]];
+function renderMinimum() {
+  const years = result.anos.filter((y) => y >= 2026).reverse(), box = $("#v-minimo");
+  $("#minimoTab").classList.toggle("hidden", !years.length);
+  if (!years.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h3>Imposto mínimo de altas rendas</h3><p class="sub">Desde 2026, quem recebe mais de R$ 600 mil no ano pode ter imposto a mais. O b3-ir soma o que leu nos seus arquivos; complete com o resto.</p>
+    <form class="entry" id="minimoForm"><div class="fields"><label>Ano<select name="ano">${years.map((y) => `<option>${y}</option>`).join("")}</select></label>
+    ${MINIMUM.map(([name, label, hint]) => `<label>${label}<input name="${name}" inputmode="decimal" placeholder="0,00" aria-describedby="h-${name}"><small class="muted" id="h-${name}">${hint}</small></label>`).join("")}</div>
+    <div class="actions"><button class="btn btn-dark" type="submit">Calcular</button></div></form><div id="minimoAnswer" aria-live="polite"></div>`;
+  $("#minimoForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target.elements, answer = $("#minimoAnswer");
+    const valores = Object.fromEntries(MINIMUM.map(([name]) => [name, form[name].value.trim()]));
+    try { answer.innerHTML = minimumAnswer(await call("minimo", { arquivos: allFiles(), ano: Number(form.ano.value), valores })); }
+    catch (err) { answer.innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
+  });
+}
+function minimumAnswer({ imposto_minimo: m, conclusao }) {
+  const row = (k, v) => `<div class="row"><span>${k}</span><b>${money(v)}</b></div>`, x = m.exchange;
+  return `<div class="msg info"><strong>${esc(conclusao)}</strong></div><div class="entry">
+    ${row("Ganhos na bolsa, já com prejuízos", x.net_gains)}${row("Lucro isento com ações", x.exempt_gains)}
+    ${row("Dividendos", num(x.dividends) - num(m.other.excluded_dividends))}${row("JCP", x.jcp)}${row("Outros rendimentos informados", m.other.income)}
+    ${row("Renda na conta do ano", m.base)}${row(`Imposto mínimo (${(num(m.rate) * 100).toFixed(2).replace(".", ",")}%)`, m.gross_tax)}
+    ${row("Imposto já pago ou devido", m.tax_paid)}${row("Imposto mínimo a somar", m.tax_due)}${row("Retido sobre dividendos", m.dividend_withholding)}</div>
+    ${m.warnings.map((w) => `<div class="msg info">${esc(w)}</div>`).join("")}`;
 }
 function renderWarnings() {
   const block = (items, cls) => items.map((i) => `<div class="msg ${cls}">${esc(i)}</div>`).join("");

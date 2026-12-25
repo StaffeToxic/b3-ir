@@ -71,6 +71,8 @@ def main(out: Path) -> None:
         requests = {"analisar": body}
         if path.name == "example.csv":
             requests["simular"] = {**body, "cenarios": [sale]}
+            amounts = {"outros_rendimentos": "900000", "imposto_ajuste": "20.000,00"}
+            requests["minimo"] = {**body, "ano": 2026, "valores": amounts}
         for route, request in requests.items():
             reply = answer(route, json.dumps(request).encode(), today)
             cases[f"{route} {path.name}"] = {

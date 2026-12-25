@@ -196,7 +196,7 @@ def test_new_sections_of_the_result(server: Any) -> None:
     assert "<script" not in result["relatorio"]["2026"]
 
 
-@pytest.mark.parametrize("route", ["simular", "pacote"])
+@pytest.mark.parametrize("route", ["simular", "minimo", "pacote"])
 def test_every_route_requires_token_and_disclaimer(server: Any, route: str) -> None:
     assert post(server, example_body(), None, route)[0] == 403
     body = {**example_body(), "aceite_termo": False}
@@ -224,6 +224,21 @@ def test_simulation_keeps_the_good_scenario_when_the_other_fails(server: Any) ->
 def test_simulation_rejects_malformed_scenarios(server: Any, scenarios: object) -> None:
     body = {**example_body(), "cenarios": scenarios}
     assert post(server, body, server.token, "simular")[0] == 400
+
+
+def test_minimum_tax(server: Any) -> None:
+    amounts = {"outros_rendimentos": "900.000,00", "imposto_ajuste": "20000"}
+    body = {**example_body(), "ano": 2026, "valores": amounts}
+    status, result = post(server, body, server.token, "minimo")
+    assert status == 200
+    # The example has 490 of taxed gains and 3463 of exempt ones; 98 of tax.
+    assert Decimal(result["imposto_minimo"]["base"]) == 903953
+    # 903953 x (903953 / 60000 - 10)% = 45793.20; less 20098.00.
+    assert result["imposto_minimo"]["tax_due"] == "25695.20"
+    assert post(server, {**body, "ano": 2025}, server.token, "minimo")[0] == 422
+    assert post(server, {**body, "valores": None}, server.token, "minimo")[0] == 400
+    bad = {**body, "valores": {"outros_rendimentos": "900.000"}}
+    assert "ambíguo" in post(server, bad, server.token, "minimo")[1]["erro"]
 
 
 def test_package_download(server: Any) -> None:

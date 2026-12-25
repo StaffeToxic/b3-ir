@@ -30,6 +30,9 @@ Federal) com o SHA-256 do arquivo de origem.
 | `jcp_withholding_rate` | 17,5% a partir de 1º/1/2026 | Lei 9.249/1995, art. 9º, § 2º (redação da LC 224/2025, art. 8º; efeitos art. 14, III) | VERIFIED |
 | `dividend_monthly_threshold` | R$ 50.000,00 por empresa no mês, a partir de 2026 | Lei 9.250/1995, art. 6º-A (incluído pela Lei 15.270/2025) | VERIFIED |
 | `dividend_withholding_rate` | 10% sobre o total do mês acima do limite | Lei 9.250/1995, art. 6º-A (incluído pela Lei 15.270/2025) | VERIFIED |
+| `minimum_tax_threshold` | R$ 600.000,00 de renda no ano, a partir de 2026 | Lei 9.250/1995, art. 16-A (incluído pela Lei 15.270/2025) | VERIFIED |
+| `minimum_tax_full_rate_income` | alíquota máxima a partir de R$ 1.200.000,00 no ano | Lei 9.250/1995, art. 16-A, § 2º, I (incluído pela Lei 15.270/2025) | VERIFIED |
+| `minimum_tax_max_rate` | 10%; entre os dois limites, cresce em linha reta | Lei 9.250/1995, art. 16-A, § 2º (incluído pela Lei 15.270/2025) | VERIFIED |
 | `money_rounding` | arredondamento para cima a partir de meio centavo | a confirmar (Sicalc / IN RFB) | UNVERIFIED |
 | `late_fine_daily_rate` | 0,33% por dia de atraso | Lei 9.430/1996, art. 61, caput e § 1º | VERIFIED |
 | `late_fine_cap` | multa de mora limitada a 20% | Lei 9.430/1996, art. 61, § 2º | VERIFIED |
@@ -66,6 +69,7 @@ Federal) com o SHA-256 do arquivo de origem.
 
 | Dividendos | Isentos | Lei 9.249/1995, art. 10 |
 | Dividendos acima de R$ 50 mil/mês por empresa (a partir de 2026) | Retenção de 10% na fonte; o relatório anual avisa | Lei 9.250/1995, art. 6º-A (Lei 15.270/2025) |
+| Imposto mínimo de altas rendas (a partir de 2026) | Entram ganhos líquidos, lucro isento com ações, dividendos e JCP, mais os rendimentos que você informar; rendimentos de FII e Fiagro ficam fora. Desconta o imposto já pago e a retenção sobre dividendos. O redutor do art. 16-B não é calculado | Lei 9.250/1995, art. 16-A, §§ 1º a 6º (Lei 15.270/2025) |
 | Rendimentos de FII | Isentos para pessoa física se o fundo tem ≥ 100 cotistas e o investidor < 10% das cotas; o relatório avisa | Lei 11.033/2004, art. 3º, III e § 1º |
 | JCP | Tributação exclusiva na fonte: 15% até 2025, 17,5% a partir de 2026 | Lei 9.249/1995, art. 9º, § 2º; LC 224/2025, arts. 8º e 14, III |
 | Juros de mora do DARF | Soma simples (não composta) da Selic mensal, do mês seguinte ao vencimento até o mês anterior ao pagamento, mais 1% no mês do pagamento, sobre o valor sem a multa. Pagamento ainda no mês do vencimento: só multa, sem juros | Lei 9.430/1996, art. 61, § 3º; tabela de Selic acumulada do [Sicalc](https://sicalc.receita.fazenda.gov.br/sicalc/selic/consulta) |
@@ -76,6 +80,11 @@ Federal) com o SHA-256 do arquivo de origem.
   operações comuns, já que a isenção não se aplica ao day trade (IN 1.585, art. 59,
   § 2º, I). Há quem some também as vendas de day trade; confira com um contador
   se você opera os dois no mesmo mês. O programa avisa quando isso muda o resultado.
+- **Ganhos da bolsa no imposto mínimo**: a lei inclui as operações "sujeitas à tributação com
+  base no ganho líquido", sem dizer se é antes ou depois de compensar prejuízos, nem citar o
+  lucro isento até R$ 20 mil. O b3-ir usa o ganho já compensado, que é o tributado no mês, e
+  inclui o lucro isento, porque o art. 16-A, § 1º, XI, só deixa de fora rendimentos isentos que
+  não sejam de ações. O resultado sai sempre como UNVERIFIED.
 - **Units na isenção**: a lei fala em "ações", e a unit é um certificado de depósito de
   ações. O b3-ir aplica a isenção de R$ 20 mil às units e avisa. Não encontramos texto
   oficial que resolva a questão.
