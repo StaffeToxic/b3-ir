@@ -169,6 +169,33 @@ _RULES: tuple[Rule, ...] = (
         verified=False,
         description="Arredondamento de valores finais para centavos.",
     ),
+    Rule(
+        "late_fine_daily_rate",
+        Decimal("0.0033"),
+        "Lei 9.430/1996, art. 61, caput e § 1º",
+        _SINCE,
+        None,
+        verified=True,
+        description="Multa de mora por dia de atraso, do dia seguinte ao vencimento ao pagamento.",
+    ),
+    Rule(
+        "late_fine_cap",
+        Decimal("0.20"),
+        "Lei 9.430/1996, art. 61, § 2º",
+        _SINCE,
+        None,
+        verified=True,
+        description="Limite da multa de mora.",
+    ),
+    Rule(
+        "late_interest_payment_month_rate",
+        Decimal("0.01"),
+        "Lei 9.430/1996, art. 61, § 3º, e art. 5º, § 3º",
+        _SINCE,
+        None,
+        verified=True,
+        description="Juros de mora no mês do pagamento, somados à Selic dos meses anteriores.",
+    ),
 )
 
 RULES: dict[str, tuple[Rule, ...]] = {}
