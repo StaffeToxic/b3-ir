@@ -12,7 +12,6 @@ from b3_ir.domain import explain as explain_module
 from b3_ir.domain.assessment import (
     BUCKET_COMMON,
     BUCKET_DAY,
-    BUCKET_FIAGRO,
     BUCKET_FII,
     CarryState,
     assess_month,
@@ -126,9 +125,15 @@ def test_rounding_is_shown_as_unverified() -> None:
     assert "UNVERIFIED" in explanation_report(month)
 
 
-def test_fiagro_loss_offset_is_unverified() -> None:
-    assert explain([res(date(2026, 3, 10), "-1", "500", FIAGRO)], 2026, 3).unverified
-    assert not explain([res(date(2026, 3, 10), "100", "500", FIAGRO)], 2026, 3).unverified
+def test_fiagro_loss_offsets_fii_gain() -> None:
+    realized = [
+        res(date(2026, 3, 10), "-40", "500", FIAGRO),
+        res(date(2026, 3, 11), "140", "500", FII),
+    ]
+    month = explain(realized, 2026, 3)
+    (bucket,) = [b for b in month.buckets if b.bucket == BUCKET_FII]
+    assert (bucket.result, bucket.tax) == (Decimal("100"), Decimal("20"))
+    assert not month.unverified
 
 
 def test_irrf_balance_does_not_cross_the_year() -> None:
@@ -181,11 +186,11 @@ def results(days: st.SearchStrategy[date]) -> st.SearchStrategy[list[RealizedRes
 
 carries = st.builds(
     lambda losses, irrf, tax: CarryState(
-        tuple(zip((BUCKET_COMMON, BUCKET_DAY, BUCKET_FII, BUCKET_FIAGRO), losses, strict=True)),
+        tuple(zip((BUCKET_COMMON, BUCKET_DAY, BUCKET_FII), losses, strict=True)),
         irrf,
         tax,
     ),
-    st.tuples(exact, exact, exact, exact),
+    st.tuples(exact, exact, exact),
     st.decimals(min_value="0", max_value="500", places=2),
     st.decimals(min_value="0", max_value="9.99", places=2),
 )

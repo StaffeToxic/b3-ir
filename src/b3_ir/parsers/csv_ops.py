@@ -22,7 +22,7 @@ from b3_ir.domain.models import (
     TickerChange,
 )
 from b3_ir.errors import ParseError
-from b3_ir.money import ZERO, parse_brl, to_decimal
+from b3_ir.money import ZERO, parse_number
 from b3_ir.parsers.option_rows import parse_option_row
 
 REQUIRED_COLUMNS = ("data", "tipo", "ticker", "quantidade")
@@ -49,7 +49,7 @@ def _number(text: str | None, default: Decimal | None = None) -> Decimal:
         if default is None:
             raise ValueError("valor obrigatório vazio")
         return default
-    return parse_brl(raw) if "," in raw else to_decimal(raw)
+    return parse_number(raw)
 
 
 def _date(text: str) -> date:
@@ -113,6 +113,8 @@ def _require_empty(row: dict[str, str], *columns: str) -> None:
 
 
 def _loss_bucket(text: str) -> LossBucket:
+    if text.lower() == "fiagro":
+        return LossBucket.FII  # one balance for both kinds of fund
     try:
         return LossBucket(text.lower())
     except ValueError:

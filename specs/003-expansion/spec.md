@@ -41,7 +41,7 @@ New CSV rows (`data;tipo;ticker;quantidade;preco;custos;irrf`, optional column `
 | tipo | ticker | quantidade | preco | meaning |
 |---|---|---|---|---|
 | `saldo_inicial` | asset | quantity held at the end of `data` | average price | opening position |
-| `prejuizo_anterior` | `COMUM`, `DAY_TRADE`, `FII` or `FIAGRO` | empty | loss amount (positive) | loss carried at the end of `data` |
+| `prejuizo_anterior` | `COMUM`, `DAY_TRADE` or `FII` (Fiagro included) | empty | loss amount (positive) | loss carried at the end of `data` |
 | `troca_ticker` | old ticker | quantity received of the new one | empty | whole cost moves to `novo_ticker` (IN 1.585, art. 58, § 6º) |
 | `restituicao_capital` | asset | empty | total amount received | reduces the cost (IN 1.585, art. 58, § 8º) |
 | `vencimento` | option | quantity expired | empty | expiry without exercise (art. 60, § 3º) |

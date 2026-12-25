@@ -20,7 +20,7 @@ from b3_ir.domain.models import (
     Side,
     TradeType,
 )
-from b3_ir.domain.option_codes import OptionType, option_type
+from b3_ir.domain.option_codes import OptionType, expiry_month, option_type
 from b3_ir.domain.positions import RealizedResult, build_positions
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO
@@ -60,6 +60,7 @@ class _Series:
     quantity: Decimal = ZERO
     premium: Decimal = ZERO
     costs: Decimal = ZERO
+    opened: date | None = None
 
     @property
     def is_long(self) -> bool:
@@ -212,6 +213,30 @@ def _timeline_key(item: Operation | OptionEvent) -> tuple[date, int]:
     return item.date, 1 if item.kind is OptionEventKind.EXERCISE else 2
 
 
+def _reused_code_warning(series: _Series, op: Operation) -> str | None:
+    """Trade against a position whose month of expiry has passed without an event."""
+    if series.quantity == ZERO or series.opened is None:
+        return None
+    year, month = expiry_month(op.ticker, series.opened)
+    if (op.trade_date.year, op.trade_date.month) <= (year, month):
+        return None
+    return (
+        f"{op.ticker}: negócio de {op.trade_date:%d/%m/%Y} somado à posição aberta em "
+        f"{series.opened:%d/%m/%Y}, que parece ter vencido em {month:02d}/{year}. A B3 reutiliza "
+        "os códigos: se aquela série venceu, informe vencimento ou exercicio, porque o resultado "
+        "e o mês do imposto mudam"
+    )
+
+
+def _underlying_warning(event: OptionEvent) -> str | None:
+    if event.underlying is None or event.underlying[:4] == event.ticker[:4]:
+        return None
+    return (
+        f"{event.ticker}: exercício informado sobre {event.underlying}, de código diferente do da "
+        "opção; confira o ativo objeto"
+    )
+
+
 def _open_option(ticker: str, series: _Series) -> OpenOption:
     net = series.premium + (series.costs if series.is_long else -series.costs)
     return OpenOption(ticker, series.quantity, net)
@@ -238,7 +263,12 @@ def settle_options(operations: Sequence[Operation], events: Sequence[OptionEvent
     for item in timeline:
         series = book.setdefault(item.ticker, _Series())
         if isinstance(item, Operation):
+            if warning := _reused_code_warning(series, item):
+                outcome.warnings.append(warning)
+            was_long, was_open = series.is_long, series.quantity != ZERO
             realized = _trade(series, item)
+            if not was_open or series.is_long != was_long:
+                series.opened = item.trade_date
             if realized is not None:
                 outcome.realized.append(realized)
             continue
@@ -246,6 +276,8 @@ def settle_options(operations: Sequence[Operation], events: Sequence[OptionEvent
         if item.kind is OptionEventKind.EXPIRY:
             outcome.realized.append(_expire(series, item))
         else:
+            if warning := _underlying_warning(item):
+                outcome.warnings.append(warning)
             outcome.exercises.append(_exercise(series, item))
     outcome.realized.sort(key=lambda r: (r.date, r.ticker, r.trade_type))
 

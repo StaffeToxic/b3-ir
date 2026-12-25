@@ -62,6 +62,35 @@ def asset_class_of(
     raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo")
 
 
+def _broker_key(op: Operation) -> str:
+    """Same institution despite case and spacing ("XP " and "xp")."""
+    return " ".join((op.broker or "").split()).casefold()
+
+
+def _broker_warnings(groups: Mapping[tuple[date, str, str], Sequence[Operation]]) -> list[str]:
+    """Same-day purchase and sale kept apart because the broker differs or is missing."""
+    by_day: dict[tuple[date, str], list[tuple[str, set[Side]]]] = defaultdict(list)
+    for (day, ticker, _), ops in groups.items():
+        name = ops[0].broker or "sem corretora"
+        by_day[day, ticker].append((name, {op.side for op in ops}))
+    warnings = []
+    for (day, ticker), brokers in by_day.items():
+        apart = any(
+            Side.BUY in first and Side.SELL in second
+            for i, (_, first) in enumerate(brokers)
+            for j, (_, second) in enumerate(brokers)
+            if i != j
+        )
+        if apart:
+            names = ", ".join(name for name, _ in brokers)
+            warnings.append(
+                f"{ticker} em {day:%d/%m/%Y}: compra e venda no mesmo dia com corretoras "
+                f"diferentes ({names}), por isso não contadas como day trade entre si. Se foi na "
+                "mesma corretora, use o mesmo nome nos dois registros"
+            )
+    return warnings
+
+
 def _split(op: Operation, day_qty: Decimal) -> list[Operation]:
     """Split ``op`` into a day-trade slice of ``day_qty`` and a swing slice with the rest.
 
@@ -114,8 +143,8 @@ def classify(
     """
     warnings: list[str] = []
     seen_warnings: set[str] = set()
-    groups: dict[tuple[date, str, str | None], list[Operation]] = defaultdict(list)
-    order: list[tuple[date, str, str | None]] = []
+    groups: dict[tuple[date, str, str], list[Operation]] = defaultdict(list)
+    order: list[tuple[date, str, str]] = []
     exercises: list[Operation] = []
     for op in operations:
         asset_class, warning = asset_class_of(op.ticker, overrides)
@@ -125,11 +154,12 @@ def classify(
         if op.exercise:
             exercises.append(replace(op, asset_class=asset_class, trade_type=TradeType.SWING))
             continue
-        key = (op.trade_date, op.ticker, op.broker)
+        key = (op.trade_date, op.ticker, _broker_key(op))
         if key not in groups:
             order.append(key)
         groups[key].append(replace(op, asset_class=asset_class))
 
+    warnings.extend(_broker_warnings(groups))
     classified: list[Operation] = []
     for key in order:
         classified.extend(_split_day(groups[key]))

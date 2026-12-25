@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from b3_ir import rules
-from b3_ir.domain.assessment import BUCKET_COMMON, BUCKET_DAY, BUCKET_FIAGRO, BUCKET_FII
+from b3_ir.domain.assessment import BUCKET_COMMON, BUCKET_DAY, BUCKET_FII
 from b3_ir.domain.explain import (
     BucketStep,
     ExemptionStatus,
@@ -34,8 +34,7 @@ _MONTHS = (
 _BUCKET_LABELS = {
     BUCKET_COMMON: "Operações comuns",
     BUCKET_DAY: "Day trade",
-    BUCKET_FII: "FIIs",
-    BUCKET_FIAGRO: "Fiagros",
+    BUCKET_FII: "FIIs e Fiagros",
 }
 
 

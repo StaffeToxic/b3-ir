@@ -256,7 +256,7 @@ def test_losses_of_different_dates_offset_only_their_bucket() -> None:
     (july,) = assessed[2026]
     assert july.month == "2026-07"
     assert july.tax_due == Decimal("90")
-    assert july.loss_balances == {"comum": 0, "day_trade": 50, "fii": 200, "fiagro": 0}
+    assert july.loss_balances == {"comum": 0, "day_trade": 50, "fii": 200}
 
 
 def test_loss_crosses_years_without_results() -> None:

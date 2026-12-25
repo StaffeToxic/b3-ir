@@ -106,7 +106,7 @@ O CSV também aceita, com a coluna opcional `novo_ticker`:
 | `tipo` | Para quê | Como preencher |
 |---|---|---|
 | `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
-| `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE`, `FII` ou `FIAGRO`; valor em `preco`; data no último dia do mês |
+| `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
 | `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
 | `restituicao_capital` | Redução de capital de ações | valor total recebido em `preco` |
 | `vencimento` | Opção que venceu sem exercício | `quantidade` |

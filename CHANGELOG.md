@@ -12,6 +12,15 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Extrato de Negociação: negócios do "Mercado Fracionário" eram recusados.
 - Um ativo não suportado não impede mais o cálculo dos outros.
 - CSV salvo pelo Excel em Windows-1252 é lido corretamente.
+- **Arquivos repetidos ou com períodos sobrepostos eram contados em dobro**: negócios,
+  eventos e proventos. Agora cada linha conta uma vez, com aviso.
+- **`1.000` era lido como 1**: números ambíguos passam a ser recusados com a explicação.
+- Day trade não era reconhecido quando o nome da corretora variava em maiúsculas ou espaços;
+  com nomes diferentes ou vazios, o programa avisa.
+- Extrato de Movimentação: estorno de provento era somado, e "Rendimento" de ação ou ETF
+  entrava como rendimento isento de FII.
+- JSON: `incompleto` e `nao_suportados` indicam quando algum arquivo ou ativo ficou de fora.
+- Limite de dividendos de R$ 50 mil por mês somado por empresa, e não por ticker.
 
 ### Adicionado
 - BDRs e Fiagros. FI-Infra, FIP, FIDC e ETF de renda fixa são recusados com o motivo.
@@ -22,6 +31,9 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - `b3-ir simular`: imposto estimado de uma venda antes de fazê-la.
 - `b3-ir darf`: multa e juros de um DARF pago em atraso.
 - `b3-ir posicoes --formato csv`.
+- Avisos para casos que mudam o imposto: negócios perto da data de um desdobramento, compras
+  que só aparecem na Movimentação, código de opção reutilizado e pontos em que a norma não é
+  clara (units, day trade no limite de R$ 20 mil, venda no dia do exercício).
 
 ## [0.2.0] - 2026-12-23
 

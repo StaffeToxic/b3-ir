@@ -249,12 +249,14 @@ LedgerEvent = PositionEvent | OptionEvent
 
 
 class LossBucket(StrEnum):
-    """Loss balances that never mix (IN RFB 1.585/2015, arts. 37, § 2º, 64 and 65, § 10)."""
+    """Loss balances that never mix (IN RFB 1.585/2015, arts. 37, § 2º, 64 and 65, § 10).
+
+    FII also holds the Fiagro losses, as in Receita Federal's ReVar.
+    """
 
     COMMON = "comum"
     DAY_TRADE = "day_trade"
     FII = "fii"
-    FIAGRO = "fiagro"
 
 
 @dataclass(frozen=True, slots=True)

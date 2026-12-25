@@ -244,20 +244,11 @@ _RULES: tuple[Rule, ...] = (
     Rule(
         "loss_offset_fii",
         "fii_gains",
-        "IN RFB 1.585/2015, art. 37, § 2º",
+        "IN RFB 1.585/2015, art. 37, § 2º; Receita Federal, Manual do ReVar (grupo FII/Fiagro)",
         _SINCE,
         None,
         verified=True,
-        description="Prejuízo com FII só compensa ganhos com FII.",
-    ),
-    Rule(
-        "loss_offset_fiagro",
-        "fiagro_gains",
-        "Lei 8.668/1993, art. 20-D, II (sem regra expressa: leitura mais restritiva)",
-        date(2021, 3, 30),
-        None,
-        verified=False,
-        description="Prejuízo com Fiagro só compensa ganhos com Fiagro.",
+        description="Prejuízo com FII ou Fiagro só compensa ganhos com FII ou Fiagro.",
     ),
     Rule(
         "irrf_offset",

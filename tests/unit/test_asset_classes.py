@@ -43,7 +43,7 @@ def test_bdr_loss_offsets_common_gains() -> None:
     assert months[1].tax_due == Decimal("90")  # (1000 - 400) * 15%
 
 
-def test_fiagro_is_taxed_at_20_percent_with_its_own_loss_balance() -> None:
+def test_fiagro_is_taxed_at_20_percent_and_shares_the_fii_loss_balance() -> None:
     months, _ = assess_year(
         [
             realized(AssetClass.FII, "-500"),
@@ -51,8 +51,8 @@ def test_fiagro_is_taxed_at_20_percent_with_its_own_loss_balance() -> None:
         ],
         2026,
     )
-    assert months[1].tax_due == Decimal("200")  # the FII loss is not used
-    assert months[1].loss_balances["fii"] == Decimal("500")
+    assert months[1].tax_due == Decimal("100")  # (1000 - 500) * 20%
+    assert months[1].loss_balances["fii"] == Decimal("0")
 
 
 def test_shares_delivered_in_an_exercise_are_not_exempt() -> None:

@@ -83,7 +83,7 @@ def monthly_report(assessments: Sequence[MonthlyAssessment]) -> str:
 _EXEMPT_LABELS = {
     "ganhos_acoes_ate_20_mil": "Ganhos líquidos em ações (vendas até R$ 20 mil no mês)",
     "dividendos": "Lucros e dividendos recebidos",
-    "rendimentos_fii": "Rendimentos de fundos imobiliários (FII)",
+    "rendimentos_fii": "Rendimentos de FII e Fiagro",
 }
 _EXCLUSIVE_LABELS = {"jcp": "Juros sobre capital próprio"}
 _CLASS_LABELS = {

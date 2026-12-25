@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 
 from b3_ir.domain.models import OptionEvent, OptionEventKind
 from b3_ir.domain.option_codes import is_option
-from b3_ir.money import ZERO, parse_brl, to_decimal
+from b3_ir.money import ZERO, parse_number
 
 
 def _number(row: dict[str, str], column: str) -> Decimal:
@@ -15,9 +15,10 @@ def _number(row: dict[str, str], column: str) -> Decimal:
     if not raw:
         raise ValueError(f"{column}: valor obrigatório vazio")
     try:
-        return parse_brl(raw) if "," in raw else to_decimal(raw)
-    except (InvalidOperation, ValueError):
-        raise ValueError(f"{column}: número inválido: {raw!r}") from None
+        return parse_number(raw)
+    except (InvalidOperation, ValueError) as exc:
+        detail = str(exc) if "ambíguo" in str(exc) else f"número inválido: {raw!r}"
+        raise ValueError(f"{column}: {detail}") from None
 
 
 def _refuse_amount(row: dict[str, str], column: str, reason: str) -> None:

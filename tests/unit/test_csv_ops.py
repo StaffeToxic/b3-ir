@@ -114,7 +114,7 @@ def test_parses_ledger_rows(tmp_path: Path) -> None:
     ("row", "message"),
     [
         ("2025-12-30;prejuizo_anterior;COMUM;;100;;;", "último dia de um mês"),
-        ("2025-12-31;prejuizo_anterior;ACOES;;100;;;", "use COMUM, DAY_TRADE, FII, FIAGRO"),
+        ("2025-12-31;prejuizo_anterior;ACOES;;100;;;", "use COMUM, DAY_TRADE, FII"),
         ("2025-12-31;prejuizo_anterior;COMUM;;-100;;;", "positivo"),
         ("2025-12-31;prejuizo_anterior;COMUM;3;100;;;", "quantidade; deixe-a vazia"),
         ("2025-12-31;saldo_inicial;ITSA4;;10;;;", "obrigatório"),

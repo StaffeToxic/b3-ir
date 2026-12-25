@@ -101,14 +101,18 @@ def _income_warnings(income: Sequence[IncomeEntry], year: int) -> list[str]:
         threshold, _ = rules.decimal_rule("dividend_monthly_threshold", date(year, 1, 1))
     except UnsupportedOperationError:
         return warnings  # no withholding on dividends before 2026
+    # The limit is per payer: PETR3 and PETR4 are one company, told by the root.
     per_month: dict[tuple[str, int], Decimal] = defaultdict(lambda: ZERO)
+    tickers: dict[str, set[str]] = defaultdict(set)
     for item in income:
         if item.kind is IncomeKind.DIVIDEND:
-            per_month[(item.ticker, item.payment_date.month)] += item.gross
-    for (ticker, month), total in sorted(per_month.items()):
+            root = item.ticker[:4]
+            per_month[(root, item.payment_date.month)] += item.gross
+            tickers[root].add(item.ticker)
+    for (root, month), total in sorted(per_month.items()):
         if total > threshold:
             warnings.append(
-                f"dividendos de {ticker} em {year}-{month:02d} somam R$ "
+                f"dividendos de {', '.join(sorted(tickers[root]))} em {year}-{month:02d} somam R$ "
                 f"{brl_text(total)}, acima de R$ {brl_text(threshold)}: há retenção "
                 "de 10% na fonte (Lei 9.250/1995, art. 6º-A); o limite é por empresa"
             )

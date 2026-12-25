@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from enum import StrEnum
 
 # The suffixes are the weekly series (W1 to W5) and the European style (E).
@@ -16,6 +17,18 @@ class OptionType(StrEnum):
 
 def is_option(ticker: str) -> bool:
     return _OPTION.fullmatch(ticker) is not None
+
+
+def expiry_month(ticker: str, opened: date) -> tuple[int, int]:
+    """First (year, month) from ``opened`` on that matches the month letter.
+
+    The code has no year: B3 reuses it, so a later expiry cannot be excluded.
+    """
+    match = _OPTION.fullmatch(ticker)
+    if match is None:
+        raise ValueError(f"não é um código de opção: {ticker!r}")
+    month = (ord(match.group(1)) - ord("A")) % 12 + 1
+    return opened.year + (month < opened.month), month
 
 
 def option_type(ticker: str) -> OptionType:

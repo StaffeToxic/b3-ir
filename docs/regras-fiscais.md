@@ -39,8 +39,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | `day_trade_matching` | mesmo dia, mesmo ativo, mesma instituição | Lei 9.959/2000, art. 8º, § 1º; IN RFB 1.585/2015, art. 65, §§ 1º a 3º | VERIFIED |
 | `loss_offset_common` | só compensa ganhos de operações comuns | IN RFB 1.585/2015, art. 64 e parágrafo único | VERIFIED |
 | `loss_offset_day_trade` | só compensa ganhos de day trade | IN RFB 1.585/2015, art. 65, §§ 10 e 11 | VERIFIED |
-| `loss_offset_fii` | só compensa ganhos com FII | IN RFB 1.585/2015, art. 37, § 2º | VERIFIED |
-| `loss_offset_fiagro` | só compensa ganhos com Fiagro (interpretação) | Lei 8.668/1993, art. 20-D, II (sem regra expressa: leitura mais restritiva) | UNVERIFIED |
+| `loss_offset_fii` | prejuízo com FII ou Fiagro só compensa ganhos com FII ou Fiagro | IN RFB 1.585/2015, art. 37, § 2º; [Manual do ReVar](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual/manual-de-utilizacao-do-revar-renda-variavel), grupo FII/Fiagro | VERIFIED |
 | `irrf_offset` | deduz do imposto do mês e, se sobrar, dos meses seguintes do ano | Lei 11.033/2004, art. 2º, § 7º; IN RFB 1.585/2015, art. 65, §§ 8º e 9º | VERIFIED |
 
 ## Regras de cálculo
@@ -76,14 +75,20 @@ Federal) com o SHA-256 do arquivo de origem.
 - **Soma das vendas para a isenção**: o b3-ir soma só as vendas de ações em
   operações comuns, já que a isenção não se aplica ao day trade (IN 1.585, art. 59,
   § 2º, I). Há quem some também as vendas de day trade; confira com um contador
-  se você opera os dois no mesmo mês.
-- **Prejuízo com Fiagro**: a lei manda aplicar as normas da renda variável, mas não diz se
-  a perda compensa ganho com outros ativos. O b3-ir usa a leitura mais restrita, a mesma do
-  FII: só compensa ganho com Fiagro.
+  se você opera os dois no mesmo mês. O programa avisa quando isso muda o resultado.
+- **Units na isenção**: a lei fala em "ações", e a unit é um certificado de depósito de
+  ações. O b3-ir aplica a isenção de R$ 20 mil às units e avisa. Não encontramos texto
+  oficial que resolva a questão.
+- **IRRF de até R$ 1,00 no mês**: a retenção é dispensada (IN 1.585, art. 63, §§ 4º e 5º), mas
+  algumas notas mostram o valor mesmo assim. O b3-ir deduz o que a nota informa e avisa.
+- **Data dos eventos corporativos**: o extrato de Movimentação traz a data do crédito, e não a
+  data ex. Se houver negócios nos dias anteriores ao crédito, o programa avisa; informe o
+  evento no CSV com a data ex, que substitui a do extrato.
 - **Venda no dia do exercício de uma opção**: a IN 1.585, art. 60, II, compara o exercício
   com a venda do ativo no mesmo dia. O b3-ir usa o preço médio de toda a posição; o
   resultado só é idêntico se não havia ações antes. Essa venda também entra na conta da
-  isenção de R$ 20 mil como venda comum. Não confirmado: confira com um contador.
+  isenção de R$ 20 mil como venda comum. Não confirmado: o programa avisa quando
+  há negócio à vista no dia do exercício; confira com um contador.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do
   "Perguntas e Respostas IRPF 2026". O relatório anual usa os nomes dos campos.

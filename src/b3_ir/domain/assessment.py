@@ -30,13 +30,14 @@ from b3_ir.money import ZERO, brl_text, quantize_cents
 BUCKET_COMMON = LossBucket.COMMON.value
 BUCKET_DAY = LossBucket.DAY_TRADE.value
 BUCKET_FII = LossBucket.FII.value
-BUCKET_FIAGRO = LossBucket.FIAGRO.value
+
+# IN RFB 1.585/2015, art. 63, §§ 4º and 5º: monthly withholding up to this is waived.
+IRRF_WAIVER = Decimal("1.00")
 
 _RATE_RULE = {
     BUCKET_COMMON: "stock_swing_rate",
     BUCKET_DAY: "day_trade_rate",
     BUCKET_FII: "fii_rate",
-    BUCKET_FIAGRO: "fiagro_rate",
 }
 
 
@@ -48,7 +49,6 @@ class CarryState:
         (BUCKET_COMMON, ZERO),
         (BUCKET_DAY, ZERO),
         (BUCKET_FII, ZERO),
-        (BUCKET_FIAGRO, ZERO),
     )
     irrf: Decimal = ZERO
     tax_below_minimum: Decimal = ZERO
@@ -58,7 +58,8 @@ class CarryState:
 
 
 # (swing, day trade) category of each class. FII and Fiagro have a single one: both
-# kinds of trade are taxed at 20% and their losses share one balance.
+# kinds of trade are taxed at 20% and the losses of the two funds share one balance
+# (Receita Federal, Manual do ReVar, group "FII/Fiagro").
 _CATEGORIES = {
     AssetClass.STOCK: (Category.STOCK_SWING, Category.STOCK_DAY),
     AssetClass.ETF: (Category.ETF_SWING, Category.ETF_DAY),
@@ -149,9 +150,37 @@ def _offset(value: Decimal, loss: Decimal) -> tuple[Decimal, Decimal]:
     return value - used, loss - used
 
 
+def _exemption_warnings(
+    results: Sequence[RealizedResult], swing_sales: Decimal, limit: Decimal
+) -> list[str]:
+    """Doubts about an exemption that was applied; no official text settles either."""
+    warnings = []
+    units = {
+        r.ticker
+        for r in results
+        if category_of(r) is Category.STOCK_SWING and r.ticker.endswith("11") and not r.exercise
+    }
+    if units:
+        warnings.append(
+            f"{rules.UNVERIFIED}: isenção de R$ 20 mil aplicada a units "
+            f"({', '.join(sorted(units))}): a lei fala em 'ações' e a Receita pode não incluir "
+            "certificados de depósito de ações; confira com um contador"
+        )
+    day_sales = sum((r.sale_value for r in results if category_of(r) is Category.STOCK_DAY), ZERO)
+    if swing_sales + day_sales > limit:
+        warnings.append(
+            f"{rules.UNVERIFIED}: isenção aplicada com R$ {brl_text(swing_sales)} em vendas "
+            f"comuns de ações; com o day trade, são R$ {brl_text(swing_sales + day_sales)}, acima "
+            "do limite. A IN RFB 1.585/2015 (art. 59, I) fala no total de vendas do mês e não diz "
+            "se o day trade conta"
+        )
+    return warnings
+
+
 def assess_month(
     year: int, month: int, results: Iterable[RealizedResult], carry: CarryState
 ) -> tuple[MonthlyAssessment, CarryState]:
+    results = list(results)
     month_start = date(year, month, 1)
     r = _Rules(month_start)
     per_category: dict[Category, Decimal] = defaultdict(lambda: ZERO)
@@ -172,14 +201,14 @@ def assess_month(
 
     stock_swing = per_category[Category.STOCK_SWING] - exercised
     exempt = ZERO
-    if stock_swing > ZERO and stock_swing_sales <= r.number("stock_sale_exemption_limit"):
+    limit = r.number("stock_sale_exemption_limit") if stock_swing > ZERO else ZERO
+    if stock_swing > ZERO and stock_swing_sales <= limit:
         exempt, stock_swing = stock_swing, ZERO
 
     bucket_values = {
         BUCKET_COMMON: stock_swing + exercised + sum((per_category[c] for c in _COMMON), ZERO),
         BUCKET_DAY: sum((per_category[c] for c in _DAY), ZERO),
-        BUCKET_FII: per_category[Category.FII],
-        BUCKET_FIAGRO: per_category[Category.FIAGRO],
+        BUCKET_FII: per_category[Category.FII] + per_category[Category.FIAGRO],
     }
     tax = ZERO
     losses: dict[str, Decimal] = {}
@@ -214,6 +243,14 @@ def assess_month(
             period=f"{year:04d}-{month:02d}",
             due_date=due_date(year, month),
             amount=payable,
+        )
+    if exempt > ZERO:
+        warnings.extend(_exemption_warnings(results, stock_swing_sales, limit))
+    common_irrf = sum((i.irrf for i in results if i.trade_type is TradeType.SWING), ZERO)
+    if ZERO < common_irrf <= IRRF_WAIVER:
+        warnings.append(
+            f"IRRF de R$ {brl_text(common_irrf)} no mês: até R$ 1,00 a retenção é dispensada "
+            "(IN RFB 1.585/2015, art. 63, § 4º); confira se foi mesmo descontado"
         )
     if r.unverified:
         warnings.insert(0, f"{rules.UNVERIFIED}: regras não confirmadas: {', '.join(r.unverified)}")

@@ -20,7 +20,6 @@ from b3_ir.domain.assessment import (
     _RATE_RULE,
     BUCKET_COMMON,
     BUCKET_DAY,
-    BUCKET_FIAGRO,
     BUCKET_FII,
     CarryState,
     assess_month,
@@ -36,14 +35,12 @@ from b3_ir.money import ZERO, quantize_cents
 _BUCKET_CATEGORIES: dict[str, tuple[Category, ...]] = {
     BUCKET_COMMON: (Category.STOCK_SWING, *_COMMON),
     BUCKET_DAY: _DAY,
-    BUCKET_FII: (Category.FII,),
-    BUCKET_FIAGRO: (Category.FIAGRO,),
+    BUCKET_FII: (Category.FII, Category.FIAGRO),
 }
 _LOSS_RULE = {
     BUCKET_COMMON: "loss_offset_common",
     BUCKET_DAY: "loss_offset_day_trade",
     BUCKET_FII: "loss_offset_fii",
-    BUCKET_FIAGRO: "loss_offset_fiagro",
 }
 # Regrouping sums of repeating decimals may change the 28th significant digit.
 _TOLERANCE = Decimal("1e-9")

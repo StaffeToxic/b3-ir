@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -57,7 +58,9 @@ def cmd_posicoes(args: argparse.Namespace) -> int:
                 {
                     "data": until,
                     "posicoes": positions,
+                    "incompleto": bool(inputs.unsupported),
                     "avisos": inputs.warnings,
+                    "nao_suportados": inputs.unsupported,
                     "ignorados": inputs.ignored,
                 }
             )
@@ -77,14 +80,19 @@ def cmd_mensal(args: argparse.Namespace) -> int:
     year: int | None = args.ano or (years[-1] if years else None)
     assessments: list[MonthlyAssessment] = []
     if year is not None:
-        assessments = assess_years(ledger.realized, year, inputs.prior_losses)[year]
+        assessments = [
+            replace(month, incomplete=bool(inputs.unsupported))
+            for month in assess_years(ledger.realized, year, inputs.prior_losses)[year]
+        ]
     if args.formato == "json":
         print(
             json_out.dumps(
                 {
                     "ano": year,
                     "meses": assessments,
+                    "incompleto": bool(inputs.unsupported),
                     "avisos": inputs.warnings,
+                    "nao_suportados": inputs.unsupported,
                     "ignorados": inputs.ignored,
                 }
             )
@@ -101,13 +109,28 @@ def cmd_anual(args: argparse.Namespace) -> int:
     report = build_annual_report(
         inputs.classified(), inputs.events, inputs.income, args.ano, inputs.prior_losses
     )
+    report = replace(
+        report,
+        monthly_table=tuple(
+            replace(month, incomplete=bool(inputs.unsupported)) for month in report.monthly_table
+        ),
+    )
     if args.formato == "csv":
         if not args.saida:
             raise B3IRError("--formato csv exige --saida PASTA")
         for path in csv_out.write_annual_csv(report, Path(args.saida)):
             print(path)
     elif args.formato == "json":
-        print(json_out.dumps({**json_out.to_jsonable(report), "avisos_entrada": inputs.warnings}))
+        print(
+            json_out.dumps(
+                {
+                    **json_out.to_jsonable(report),
+                    "incompleto": bool(inputs.unsupported),
+                    "avisos_entrada": inputs.warnings,
+                    "nao_suportados": inputs.unsupported,
+                }
+            )
+        )
     else:
         print(text.annual_report(report))
     _print_notes(inputs)
