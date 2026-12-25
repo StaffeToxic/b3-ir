@@ -6,6 +6,19 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 ## [Não lançado]
 
 ### Corrigido
+- **Notas em PDF lidas errado passavam em silêncio**: quantidade, preço ou custo que o leitor
+  não entendia virava zero. Agora cada nota é conferida com "Valor líquido das operações" e
+  "Líquido para"; se não bater, é recusada com os dois valores. Corretagem, ISS e IRRF de day
+  trade, que não eram lidos, entram quando os totais confirmam.
+- **CSV com coluna desconhecida ou repetida** (por exemplo `custo` em vez de `custos`) era lido
+  sem aquele valor. Agora é recusado, com os nomes aceitos. Aspas sem par também.
+- **XLSX com tamanho declarado errado perdia linhas.** Arquivo com dados em mais de uma aba é
+  recusado, e valor que não bate com quantidade vezes preço gera aviso.
+- **Venda sem a compra parava o cálculo inteiro.** Agora só o ativo com problema fica de fora;
+  a venda ainda conta no limite de R$ 20 mil, com aviso no mês.
+- DARF com um centavo a menos quando o preço médio era uma dízima (29,065 virava 29,06).
+- Um arquivo com defeito inesperado não derruba mais a leitura dos outros nem a página.
+- Interface web: escolher o mesmo arquivo de novo não fazia nada.
 - Classe dos fundos: Fiagros eram calculados como ETF (15% em vez de 20%), e ETFs de renda
   fixa fora do catálogo podiam ser tratados como FII. As classes agora vêm das listas
   oficiais da B3. **Quem usou versões anteriores com esses ativos deve refazer o cálculo.**

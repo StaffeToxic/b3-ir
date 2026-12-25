@@ -219,8 +219,11 @@ de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles ap
 
 Também há limites que você precisa conhecer:
 
-- **Venda sem a compra:** se faltar a compra de um ativo vendido, o cálculo inteiro para e diz
-  qual é. Informe a compra ou o `saldo_inicial` pelo CSV.
+- **Venda sem a compra:** se faltar a compra de um ativo vendido, esse ativo fica fora do
+  cálculo e o b3-ir diz qual é. A venda ainda conta no limite de R$ 20 mil, mas o lucro dela
+  não entra no imposto: informe a compra ou o `saldo_inicial` pelo CSV.
+- **Notas em PDF:** cada nota é conferida com os totais impressos nela. Se a soma não bater, a
+  nota inteira é recusada, com os dois valores; lance esses negócios pelo CSV.
 - **Nomes dos campos da declaração:** são os de 2026. Para os anos seguintes, a página avisa
   que eles podem mudar.
 - **Opções:** entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é

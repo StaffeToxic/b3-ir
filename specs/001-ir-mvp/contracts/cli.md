@@ -21,8 +21,12 @@ research D-R4-1). The PDF's parent folder name is taken as the broker, so keep o
 folder per broker for correct day-trade pairing. A file that cannot be read is
 listed as unsupported and the others keep processing; `.xlsx` → B3 statement parser (Negociação or
 Movimentação, detected from the header row; research D-R4-3). Statement trades
-already present in a note or CSV are dropped and reported. Other extensions are listed as ignored. Until a parser exists,
-its files are listed as unsupported and the exit code is 3.
+already present in a note or CSV are dropped and reported. Other extensions are listed as ignored. Any file left out makes the exit code 3.
+
+A note is refused whole when what was read does not match its printed totals. A ticker
+whose history does not add up (e.g. a sale without its purchase) is listed as unsupported,
+with the tickers linked to it by a ticker change or an option; its day trades are computed,
+and its other sales only count for the R$ 20 mil limit.
 
 ## Manual CSV (FR-015)
 
@@ -41,6 +45,7 @@ data;tipo;ticker;quantidade;preco;custos;irrf
   For `grupamento`, `quantidade` is the number of shares removed (positive).
   For `bonificacao`, `preco` is the cost attributed per bonus share.
 - Other row types (`saldo_inicial`, `exercicio`...): [`specs/003-expansion/spec.md`](../../003-expansion/spec.md).
+- An unknown or repeated column refuses the file.
 - `custos`, `irrf` and `corretora` are optional (default 0 / empty). Day trade
   pairs only operations with the same `corretora` (research D-R1-2). Settlement date = trade date + 2
   calendar days (only informative in the MVP).
