@@ -16,6 +16,7 @@ from decimal import Decimal
 
 from b3_ir import rules
 from b3_ir.domain.assessment import assess_years
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import (
     AnnualReport,
     AssetEntry,
@@ -26,7 +27,6 @@ from b3_ir.domain.models import (
     Operation,
     PriorLoss,
 )
-from b3_ir.domain.positions import build_positions
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text
 
@@ -39,8 +39,8 @@ EXCLUSIVE_JCP = "jcp"
 def _assets(
     operations: Sequence[Operation], events: Sequence[LedgerEvent], year: int
 ) -> tuple[AssetEntry, ...]:
-    previous = build_positions(operations, events, until=date(year - 1, 12, 31)).positions
-    current = build_positions(operations, events, until=date(year, 12, 31)).positions
+    previous = build_ledger(operations, events, until=date(year - 1, 12, 31)).positions
+    current = build_ledger(operations, events, until=date(year, 12, 31)).positions
     entries = []
     for ticker in sorted(set(previous) | set(current)):
         before, now = previous.get(ticker), current.get(ticker)
@@ -123,7 +123,7 @@ def build_annual_report(
     prior_losses: Sequence[PriorLoss] = (),
 ) -> AnnualReport:
     """Annual return data for ``year`` from classified operations, events and income."""
-    ledger = build_positions(operations, events, until=date(year, 12, 31))
+    ledger = build_ledger(operations, events, until=date(year, 12, 31))
     months = assess_years(ledger.realized, year, prior_losses)[year]
 
     in_year = [i for i in income if i.payment_date.year == year]
@@ -132,7 +132,11 @@ def build_annual_report(
         return sum((i.gross for i in in_year if i.kind is kind), ZERO)
 
     # Month warnings stay on each month of monthly_table; these are the year's own.
-    warnings = [*_opening_warnings(events, year), *_income_warnings(in_year, year)]
+    warnings = [
+        *_opening_warnings(events, year),
+        *_income_warnings(in_year, year),
+        *ledger.warnings,
+    ]
     warnings.append(
         "os códigos das fichas (grupo/código, tipo de rendimento) mudam a cada ano: "
         "use os nomes deste relatório para localizá-los no programa da Receita"

@@ -23,6 +23,7 @@ from b3_ir.domain.models import (
 )
 from b3_ir.errors import ParseError
 from b3_ir.money import ZERO, parse_brl, to_decimal
+from b3_ir.parsers.option_rows import parse_option_row
 
 REQUIRED_COLUMNS = ("data", "tipo", "ticker", "quantidade")
 SETTLEMENT_DAYS = 2
@@ -141,6 +142,8 @@ def _parse_ledger_row(
             _require_empty(row, "quantidade", "custos", "irrf")
             amount = _number(row.get("preco"))
             result.events.append(CapitalReturn(day, ticker, amount, source))
+        case "vencimento" | "exercicio":
+            result.events.append(parse_option_row({**row, "tipo": kind}, day, source))
         case _:
             return False
     return True

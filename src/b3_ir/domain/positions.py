@@ -14,10 +14,10 @@ from b3_ir.domain.models import (
     CapitalReturn,
     CorporateEvent,
     EventKind,
-    LedgerEvent,
     OpeningPosition,
     Operation,
     Position,
+    PositionEvent,
     Side,
     TickerChange,
     TradeType,
@@ -44,6 +44,7 @@ class RealizedResult:
 class PositionLedger:
     positions: dict[str, Position] = field(default_factory=dict)
     realized: list[RealizedResult] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
     def open_positions(self) -> list[Position]:
         return sorted(
@@ -51,7 +52,7 @@ class PositionLedger:
         )
 
 
-def _event_rank(item: Operation | LedgerEvent) -> int:
+def _event_rank(item: Operation | PositionEvent) -> int:
     """Order of items on the same day; items of equal rank keep the input order.
 
     1. splits, reverse splits and bonuses; 2. capital returns; 3. ticker changes, so
@@ -208,7 +209,7 @@ def _day_trade_results(operations: Sequence[Operation]) -> list[RealizedResult]:
     return results
 
 
-def _check_openings(operations: Sequence[Operation], events: Sequence[LedgerEvent]) -> None:
+def _check_openings(operations: Sequence[Operation], events: Sequence[PositionEvent]) -> None:
     """Refuse an opening position whose cost would be counted twice."""
     openings: dict[str, OpeningPosition] = {}
     activity = [(op.ticker, op.trade_date) for op in operations]
@@ -236,7 +237,7 @@ def _check_openings(operations: Sequence[Operation], events: Sequence[LedgerEven
 
 def build_positions(
     operations: Sequence[Operation],
-    events: Iterable[LedgerEvent] = (),
+    events: Iterable[PositionEvent] = (),
     until: date | None = None,
 ) -> PositionLedger:
     """Replay classified operations and events in date order (same day: _event_rank)."""
@@ -244,7 +245,7 @@ def build_positions(
     events = list(events)
     _check_openings(operations, events)
     in_range_ops = [op for op in operations if until is None or op.trade_date <= until]
-    timeline: list[Operation | LedgerEvent] = [
+    timeline: list[Operation | PositionEvent] = [
         op for op in in_range_ops if op.trade_type is TradeType.SWING
     ]
     timeline.extend(ev for ev in events if until is None or ev.date <= until)

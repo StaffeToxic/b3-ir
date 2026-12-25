@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from b3_ir.domain.options import OptionEvent, OptionEventKind
+from b3_ir.domain.models import OptionEvent, OptionEventKind
 from b3_ir.parsers.option_rows import parse_option_row
 
 DAY = date(2026, 1, 16)
@@ -61,7 +61,7 @@ def test_accented_kind_and_zero_amounts_are_accepted() -> None:
         ({"preco": ""}, "preco: valor obrigatório"),
         ({"preco": "0"}, "positivo"),
         ({"novo_ticker": ""}, "novo_ticker"),
-        ({"custos": "4,90"}, "custos deve ficar vazio"),
+        ({"tipo": "vencimento", "preco": "", "custos": "1"}, "custos deve ficar vazio"),
         ({"irrf": "1"}, "irrf deve ficar vazio"),
         ({"tipo": "vencimento", "preco": "2"}, "preco deve ficar vazio"),
     ],

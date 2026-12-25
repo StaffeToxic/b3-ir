@@ -6,78 +6,24 @@ right to one share, and events use the same unit.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from enum import StrEnum
 
 from b3_ir.domain.classify import require_classified
-from b3_ir.domain.models import AssetClass, Operation, Side, TradeType
+from b3_ir.domain.models import (
+    AssetClass,
+    Operation,
+    OptionEvent,
+    OptionEventKind,
+    Side,
+    TradeType,
+)
+from b3_ir.domain.option_codes import OptionType, option_type
 from b3_ir.domain.positions import RealizedResult, build_positions
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO
-
-# Root, month letter (A-L call, M-X put), strike digits, weekly series, European style.
-_OPTION = re.compile(r"[A-Z][A-Z0-9]{3}([A-X])[0-9]{1,4}(?:W[1-5])?E?")
-
-
-class OptionType(StrEnum):
-    CALL = "opcao_compra"
-    PUT = "opcao_venda"
-
-
-class OptionEventKind(StrEnum):
-    EXPIRY = "vencimento"
-    EXERCISE = "exercicio"
-
-
-def is_option(ticker: str) -> bool:
-    return _OPTION.fullmatch(ticker) is not None
-
-
-def option_type(ticker: str) -> OptionType:
-    match = _OPTION.fullmatch(ticker)
-    if match is None:
-        raise ValueError(f"não é um código de opção: {ticker!r}")
-    return OptionType.CALL if match.group(1) <= "L" else OptionType.PUT
-
-
-@dataclass(frozen=True, slots=True)
-class OptionEvent:
-    """Expiry without exercise, or exercise, of part or all of an open position.
-
-    The side (holder or writer) is not stated: it is the side of the open position.
-    """
-
-    date: date
-    ticker: str
-    kind: OptionEventKind
-    quantity: Decimal
-    strike: Decimal | None
-    underlying: str | None
-    source: str
-
-    def __post_init__(self) -> None:
-        if not is_option(self.ticker):
-            raise ValueError(f"não é um código de opção: {self.ticker!r}")
-        if not isinstance(self.quantity, Decimal):
-            raise TypeError("quantity deve ser Decimal")
-        if self.quantity <= ZERO:
-            raise ValueError(f"quantidade deve ser positiva: {self.quantity}")
-        if self.kind is not OptionEventKind.EXERCISE:
-            return
-        if self.strike is None:
-            raise ValueError("exercício exige o preço de exercício")
-        if not isinstance(self.strike, Decimal):
-            raise TypeError("strike deve ser Decimal")
-        if self.strike <= ZERO:
-            raise ValueError(f"preço de exercício deve ser positivo: {self.strike}")
-        if not self.underlying:
-            raise ValueError("exercício exige o ativo objeto")
-        if self.underlying != self.underlying.strip().upper() or is_option(self.underlying):
-            raise ValueError(f"ativo objeto inválido: {self.underlying!r}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,12 +36,16 @@ class OpenOption:
 
     ticker: str
     quantity: Decimal
-    average_premium: Decimal
+    total_premium: Decimal
+
+    @property
+    def average_premium(self) -> Decimal:
+        return self.total_premium / abs(self.quantity)
 
 
 @dataclass(frozen=True, slots=True)
 class OptionOutcome:
-    """``exercises`` are trades of the underlying and still have to go through classify()."""
+    """``exercises`` are trades of the underlying, to be replayed with its other trades."""
 
     realized: list[RealizedResult] = field(default_factory=list)
     exercises: list[Operation] = field(default_factory=list)
@@ -219,8 +169,8 @@ def _exercise(series: _Series, event: OptionEvent) -> Operation:
       opção"; § 1º: without that sale, the cost is the strike "deduzido" of the premium.
       Either way cost = strike - premium.
 
-    Costs of the premium trades are deductible (art. 56, § 3º). Exercise has no 0,005%
-    withholding (art. 63, § 3º, II, "a").
+    Costs of the premium trades and of the exercise are deductible (art. 56, § 3º).
+    Exercise has no 0,005% withholding (art. 63, § 3º, II, "a").
     """
     assert event.strike is not None  # guaranteed by OptionEvent
     assert event.underlying is not None
@@ -228,6 +178,7 @@ def _exercise(series: _Series, event: OptionEvent) -> Operation:
     is_call = option_type(event.ticker) is OptionType.CALL
     side = Side.BUY if is_long == is_call else Side.SELL
     premium, costs = series.take(event.quantity)
+    costs += event.costs
     unit_price = event.strike
     if is_long:
         costs += premium
@@ -248,6 +199,8 @@ def _exercise(series: _Series, event: OptionEvent) -> Operation:
         costs=costs,
         irrf=ZERO,
         source=event.source,
+        asset_class=event.underlying_class,
+        trade_type=TradeType.SWING,  # never day trade (art. 65, § 13)
         exercise=True,
     )
 
@@ -261,7 +214,7 @@ def _timeline_key(item: Operation | OptionEvent) -> tuple[date, int]:
 
 def _open_option(ticker: str, series: _Series) -> OpenOption:
     net = series.premium + (series.costs if series.is_long else -series.costs)
-    return OpenOption(ticker, series.quantity, net / abs(series.quantity))
+    return OpenOption(ticker, series.quantity, net)
 
 
 def settle_options(operations: Sequence[Operation], events: Sequence[OptionEvent]) -> OptionOutcome:

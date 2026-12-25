@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urlparse
 from b3_ir import __version__
 from b3_ir.domain.annual import build_annual_report
 from b3_ir.domain.assessment import assess_years
-from b3_ir.domain.positions import build_positions
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import load_inputs
 from b3_ir.report.json_out import to_jsonable
@@ -83,10 +83,12 @@ def analyze_files(uploads: list[tuple[str, bytes]]) -> dict[str, Any]:
             target.write_bytes(content)
         inputs = load_inputs([root])
     operations = inputs.classified()
-    ledger = build_positions(operations, inputs.events)
+    ledger = build_ledger(operations, inputs.events)
+    inputs.warnings.extend(ledger.warnings)
     years = sorted(
         {op.trade_date.year for op in operations}
         | {item.payment_date.year for item in inputs.income}
+        | {event.date.year for event in inputs.events}
     )
     monthly: dict[str, Any] = {}
     annual: dict[str, Any] = {}

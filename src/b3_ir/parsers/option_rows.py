@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from b3_ir.domain.options import OptionEvent, OptionEventKind, is_option
+from b3_ir.domain.models import OptionEvent, OptionEventKind
+from b3_ir.domain.option_codes import is_option
 from b3_ir.money import ZERO, parse_brl, to_decimal
 
 
@@ -35,16 +36,18 @@ def parse_option_row(row: dict[str, str], day: date, source: str) -> OptionEvent
     if not is_option(ticker):
         raise ValueError(f"{kind} exige um código de opção, recebido {ticker!r}")
     quantity = _number(row, "quantidade")
-    _refuse_amount(row, "custos", f"custos não são aceitos em {kind}")
     _refuse_amount(row, "irrf", f"não há retenção em {kind}")
 
     strike: Decimal | None = None
+    costs = ZERO
     underlying: str | None = None
     if kind is OptionEventKind.EXERCISE:
         strike = _number(row, "preco")
+        costs = _number(row, "custos") if row.get("custos") else ZERO
         underlying = row.get("novo_ticker", "").upper()
         if not underlying:
             raise ValueError("exercicio exige o ativo objeto na coluna novo_ticker")
     else:
+        _refuse_amount(row, "custos", "o vencimento não tem custos")
         _refuse_amount(row, "preco", "o vencimento usa o prêmio já registrado")
-    return OptionEvent(day, ticker, kind, quantity, strike, underlying, source)
+    return OptionEvent(day, ticker, kind, quantity, strike, underlying, source, costs)

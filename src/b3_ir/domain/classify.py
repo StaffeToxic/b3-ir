@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from b3_ir.domain.models import AssetClass, Operation, Side, TradeType
+from b3_ir.domain.option_codes import is_option
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO
 
@@ -56,6 +57,8 @@ def asset_class_of(
         return AssetClass.BDR, None
     if _ELEVEN.match(ticker):
         return AssetClass.FII, f"{ticker} classificado como FII por heurística; confirme"
+    if is_option(ticker):
+        return AssetClass.OPTION, None
     raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo")
 
 

@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
+from b3_ir.domain.option_codes import is_option
 from b3_ir.money import ZERO
 
 
@@ -198,7 +199,53 @@ class CapitalReturn:
         _require_positive("valor", self.amount)
 
 
-LedgerEvent = CorporateEvent | OpeningPosition | TickerChange | CapitalReturn
+class OptionEventKind(StrEnum):
+    EXPIRY = "vencimento"
+    EXERCISE = "exercicio"
+
+
+@dataclass(frozen=True, slots=True)
+class OptionEvent:
+    """Expiry without exercise, or exercise, of part or all of an open position.
+
+    The side (holder or writer) is not stated: it is the side of the open position.
+    ``underlying_class`` is filled by load_inputs, as classify() does for operations.
+    """
+
+    date: date
+    ticker: str
+    kind: OptionEventKind
+    quantity: Decimal
+    strike: Decimal | None
+    underlying: str | None
+    source: str
+    costs: Decimal = ZERO
+    underlying_class: AssetClass | None = None
+
+    def __post_init__(self) -> None:
+        if not is_option(self.ticker):
+            raise ValueError(f"não é um código de opção: {self.ticker!r}")
+        if not isinstance(self.quantity, Decimal):
+            raise TypeError("quantity deve ser Decimal")
+        if self.quantity <= ZERO:
+            raise ValueError(f"quantidade deve ser positiva: {self.quantity}")
+        _require_non_negative("costs", self.costs)
+        if self.kind is not OptionEventKind.EXERCISE:
+            return
+        if self.strike is None:
+            raise ValueError("exercício exige o preço de exercício")
+        if not isinstance(self.strike, Decimal):
+            raise TypeError("strike deve ser Decimal")
+        if self.strike <= ZERO:
+            raise ValueError(f"preço de exercício deve ser positivo: {self.strike}")
+        if not self.underlying:
+            raise ValueError("exercício exige o ativo objeto")
+        if self.underlying != self.underlying.strip().upper() or is_option(self.underlying):
+            raise ValueError(f"ativo objeto inválido: {self.underlying!r}")
+
+
+PositionEvent = CorporateEvent | OpeningPosition | TickerChange | CapitalReturn
+LedgerEvent = PositionEvent | OptionEvent
 
 
 class LossBucket(StrEnum):

@@ -32,7 +32,7 @@ def test_fii_heuristic_warns_and_override_wins() -> None:
     assert asset_class_of("XPTO11", {"XPTO11": AssetClass.ETF}) == (AssetClass.ETF, None)
 
 
-@pytest.mark.parametrize("ticker", ["PETR4F", "BOVA11B", "PETRA300"])
+@pytest.mark.parametrize("ticker", ["PETR4F", "BOVA11B", "WINZ26"])
 def test_out_of_scope_tickers_are_refused(ticker: str) -> None:
     with pytest.raises(UnsupportedOperationError):
         asset_class_of(ticker)

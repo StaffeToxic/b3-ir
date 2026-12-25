@@ -11,15 +11,18 @@ from hypothesis import strategies as st
 import b3_ir.data
 from b3_ir.domain.assessment import CarryState, assess_month
 from b3_ir.domain.classify import classify
-from b3_ir.domain.models import AssetClass, Operation, Side, TradeType
-from b3_ir.domain.options import (
-    OpenOption,
+from b3_ir.domain.models import (
+    AssetClass,
+    Operation,
     OptionEvent,
     OptionEventKind,
+    Side,
+    TradeType,
+)
+from b3_ir.domain.option_codes import OptionType, is_option, option_type
+from b3_ir.domain.options import (
+    OpenOption,
     OptionOutcome,
-    OptionType,
-    is_option,
-    option_type,
     settle_options,
 )
 from b3_ir.domain.positions import PositionLedger, build_positions
@@ -136,7 +139,7 @@ def test_holder_closes_part_at_the_weighted_average() -> None:
     assert realized.irrf == Decimal("0.02")
     assert realized.asset_class is AssetClass.OPTION
     assert realized.trade_type is TradeType.SWING
-    assert outcome.open == [OpenOption(CALL, Decimal("300"), Decimal("1.77"))]
+    assert outcome.open == [OpenOption(CALL, Decimal("300"), Decimal("531"))]
 
 
 def test_writer_closes_part_at_the_weighted_average() -> None:
@@ -153,7 +156,7 @@ def test_writer_closes_part_at_the_weighted_average() -> None:
     (realized,) = outcome.realized
     assert realized.result == Decimal("73.50")
     assert realized.sale_value == Decimal("125")
-    assert outcome.open == [OpenOption(CALL, Decimal("-150"), Decimal("2.49"))]
+    assert outcome.open == [OpenOption(CALL, Decimal("-150"), Decimal("373.50"))]
 
 
 def test_sale_larger_than_the_position_flips_to_writer() -> None:
@@ -165,7 +168,7 @@ def test_sale_larger_than_the_position_flips_to_writer() -> None:
     (realized,) = outcome.realized
     assert realized.result == Decimal("99")
     assert realized.sale_value == Decimal("200")
-    assert outcome.open == [OpenOption(CALL, Decimal("-200"), Decimal("1.99"))]
+    assert outcome.open == [OpenOption(CALL, Decimal("-200"), Decimal("398"))]
 
 
 def test_purchase_larger_than_the_position_flips_to_holder() -> None:
@@ -175,7 +178,7 @@ def test_purchase_larger_than_the_position_flips_to_holder() -> None:
         [trade(D1, Side.SELL, "100", "2.00"), trade(D2, Side.BUY, "200", "0.50", "2")], []
     )
     assert outcome.realized[0].result == Decimal("149")
-    assert outcome.open == [OpenOption(CALL, Decimal("100"), Decimal("0.51"))]
+    assert outcome.open == [OpenOption(CALL, Decimal("100"), Decimal("51"))]
 
 
 def test_series_do_not_offset_each_other() -> None:
@@ -205,7 +208,7 @@ def test_day_trade_leaves_the_open_position_alone() -> None:
     assert realized.result == Decimal("28")
     assert realized.sale_value == Decimal("150")
     assert realized.irrf == Decimal("0.28")
-    assert outcome.open == [OpenOption(CALL, Decimal("100"), Decimal("1"))]
+    assert outcome.open == [OpenOption(CALL, Decimal("100"), Decimal("100"))]
 
 
 def test_irrf_on_an_opening_sale_counts_in_the_month_it_was_withheld() -> None:

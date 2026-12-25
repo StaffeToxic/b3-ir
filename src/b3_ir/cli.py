@@ -11,8 +11,9 @@ from pathlib import Path
 from b3_ir import __version__, commands, rules
 from b3_ir.domain.annual import build_annual_report
 from b3_ir.domain.assessment import assess_years
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import MonthlyAssessment
-from b3_ir.domain.positions import PositionLedger, build_positions
+from b3_ir.domain.positions import PositionLedger
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import Inputs, load_inputs
 from b3_ir.report import csv_out, json_out, text
@@ -29,7 +30,9 @@ EXIT_INCOMPLETE = 3
 
 
 def _ledger(inputs: Inputs, until: date | None = None) -> PositionLedger:
-    return build_positions(inputs.classified(), inputs.events, until)
+    ledger = build_ledger(inputs.classified(), inputs.events, until)
+    inputs.warnings.extend(ledger.warnings)
+    return ledger
 
 
 def _print_notes(inputs: Inputs) -> None:

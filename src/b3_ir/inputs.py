@@ -17,6 +17,7 @@ from b3_ir.domain.models import (
     LedgerEvent,
     OpeningPosition,
     Operation,
+    OptionEvent,
     PriorLoss,
     TickerChange,
 )
@@ -110,6 +111,11 @@ def _drop_unsupported(inputs: Inputs) -> None:
     tickers = {op.ticker for op in inputs.operations}
     tickers |= {event.ticker for event in inputs.events}
     tickers |= {event.new_ticker for event in inputs.events if isinstance(event, TickerChange)}
+    tickers |= {
+        event.underlying
+        for event in inputs.events
+        if isinstance(event, OptionEvent) and event.underlying
+    }
     tickers |= {entry.ticker for entry in inputs.income}
     for ticker in sorted(tickers):
         try:
@@ -118,6 +124,14 @@ def _drop_unsupported(inputs: Inputs) -> None:
             )
         except UnsupportedOperationError as exc:
             refused[ticker] = str(exc)
+    for event in inputs.events:
+        if classes.get(event.ticker) is AssetClass.OPTION and not isinstance(event, OptionEvent):
+            # Dropping only the event would turn the later sales into a written option.
+            refused[event.ticker] = str(
+                UnsupportedOperationError(
+                    event.ticker, f"{event.source}: evento de carteira não se aplica a opção"
+                )
+            )
     _refuse_linked(inputs.events, refused)
     inputs.unsupported.extend(refused.values())
     inputs.operations = [op for op in inputs.operations if op.ticker not in refused]
@@ -142,14 +156,21 @@ def _drop_unsupported(inputs: Inputs) -> None:
 
 
 def _refuse_linked(events: Sequence[LedgerEvent], refused: dict[str, str]) -> None:
-    """Extend the refusal through ticker changes: the cost of one side comes from the other."""
-    changes = [event for event in events if isinstance(event, TickerChange)]
-    for _ in changes:  # a chain of n changes needs at most n passes
-        for change in changes:
-            pair = (change.ticker, change.new_ticker)
-            for ticker, other in (pair, pair[::-1]):
+    """Extend the refusal to assets whose cost depends on a refused one."""
+    links = [
+        (event.ticker, event.new_ticker, "troca de ticker")
+        for event in events
+        if isinstance(event, TickerChange)
+    ] + [
+        (event.ticker, event.underlying, "exercício de opção")
+        for event in events
+        if isinstance(event, OptionEvent) and event.underlying
+    ]
+    for _ in links:  # a chain of n links needs at most n passes
+        for first, second, kind in links:
+            for ticker, other in ((first, second), (second, first)):
                 if other in refused and ticker not in refused:
-                    reason = f"troca de ticker com {other}, que não é suportado"
+                    reason = f"{kind} com {other}, que não é suportado"
                     refused[ticker] = str(UnsupportedOperationError(ticker, reason))
 
 
@@ -172,6 +193,9 @@ def _with_class(
                 f"{UNVERIFIED}: troca de {event.ticker} ({old_class}) por {ticker} ({new_class}): "
                 "a manutenção do custo entre classes diferentes não foi confirmada"
             )
+    elif isinstance(event, OptionEvent) and event.underlying:
+        ticker = event.underlying
+        event = replace(event, underlying_class=classes[ticker])
     else:
         return event
     warning = heuristics[ticker]
