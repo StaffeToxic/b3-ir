@@ -16,30 +16,24 @@ import json
 import os
 import re
 import secrets
-import tempfile
 import threading
 import webbrowser
+from collections.abc import Callable
+from datetime import date, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from b3_ir import __version__
-from b3_ir.domain.annual import build_annual_report
-from b3_ir.domain.assessment import assess_years
-from b3_ir.domain.explain import explain
-from b3_ir.domain.ledger import build_ledger
 from b3_ir.errors import B3IRError
-from b3_ir.inputs import load_inputs
-from b3_ir.report.explain_text import explanation_report
-from b3_ir.report.json_out import to_jsonable
+from b3_ir.web.analysis import analyze_files, package_files, simulate_files
 
 MAX_BODY = 50 * 1024 * 1024
+MAX_DISCARD = 4 * MAX_BODY
 TOKEN_HEADER = "X-B3IR-Token"
-ROOT_FOLDER = "upload"
-_SAFE = re.compile(r"[^\w.\- ]", re.UNICODE)
 
 
 def token_path() -> Path:
@@ -64,62 +58,8 @@ def load_or_create_token(path: Path | None = None) -> str:
     return token
 
 
-def safe_relative_path(name: str) -> PurePosixPath:
-    """Keep at most the last three path parts, without traversal or odd characters."""
-    parts = [p for p in re.split(r"[\\/]", name) if p not in {"", ".", ".."}]
-    cleaned = [_SAFE.sub("_", p).strip(" .") or "_" for p in parts[-3:]]
-    if not cleaned:
-        raise ValueError("nome de arquivo vazio")
-    if len(cleaned) == 1:
-        cleaned.insert(0, ROOT_FOLDER)
-    return PurePosixPath(*cleaned)
-
-
-def analyze_files(uploads: list[tuple[str, bytes]]) -> dict[str, Any]:
-    """Run the full pipeline on uploaded files and return a JSON-ready result."""
-    with tempfile.TemporaryDirectory(prefix="b3ir-") as tmp:
-        root = Path(tmp)
-        for name, content in uploads:
-            target = root / safe_relative_path(name)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
-        inputs = load_inputs([root])
-    operations = inputs.classified()
-    ledger = build_ledger(operations, inputs.events)
-    inputs.warnings.extend(ledger.warnings)
-    years = sorted(
-        {op.trade_date.year for op in operations}
-        | {item.payment_date.year for item in inputs.income}
-        | {event.date.year for event in inputs.events}
-    )
-    monthly: dict[str, Any] = {}
-    explanations: dict[str, str] = {}
-    annual: dict[str, Any] = {}
-    assessed = assess_years(ledger.realized, years[-1], inputs.prior_losses) if years else {}
-    for year in years:
-        monthly[str(year)] = assessed.get(year, [])
-        for month in monthly[str(year)]:
-            number = int(month.month[-2:])
-            explanations[month.month] = explanation_report(
-                explain(ledger.realized, year, number, inputs.prior_losses)
-            )
-        annual[str(year)] = build_annual_report(
-            operations, inputs.events, inputs.income, year, inputs.prior_losses
-        )
-    result = to_jsonable(
-        {
-            "anos": years,
-            "posicoes": ledger.open_positions(),
-            "mensal": monthly,
-            "explicacoes": explanations,
-            "anual": annual,
-            "avisos": inputs.warnings,
-            "nao_suportados": inputs.unsupported,
-            "ignorados": inputs.ignored,
-        }
-    )
-    assert isinstance(result, dict)
-    return result
+def _today() -> date:
+    return datetime.now().astimezone().date()
 
 
 def _decode_uploads(payload: object) -> list[tuple[str, bytes]]:
@@ -169,6 +109,17 @@ class _Handler(BaseHTTPRequestHandler):
     def _json(self, status: HTTPStatus, data: object) -> None:
         self._send(status, json.dumps(data, ensure_ascii=False).encode(), "application/json")
 
+    def _refuse(self, status: HTTPStatus, message: str, unread: int) -> None:
+        """Answer without using the body, but read it first.
+
+        Closing with unread data resets the connection, and the page would show a network
+        error instead of ``message``.
+        """
+        unread = min(unread, MAX_DISCARD)
+        while unread > 0 and (chunk := self.rfile.read(min(unread, 1 << 20))):
+            unread -= len(chunk)
+        self._json(status, {"erro": message})
+
     def do_GET(self) -> None:
         url = urlparse(self.path)
         if url.path != "/":
@@ -183,25 +134,32 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path != "/api/analisar":
-            self._json(HTTPStatus.NOT_FOUND, {"erro": "não encontrado"})
+        route = urlparse(self.path).path
+        length = int(self.headers.get("Content-Length") or 0)
+        if route not in {"/api/analisar", "/api/simular", "/api/pacote"}:
+            self._refuse(HTTPStatus.NOT_FOUND, "não encontrado", length)
             return
         if not secrets.compare_digest(self.headers.get(TOKEN_HEADER, ""), self.server.token):
-            self._json(HTTPStatus.FORBIDDEN, {"erro": "token ausente ou inválido"})
+            self._refuse(HTTPStatus.FORBIDDEN, "token ausente ou inválido", length)
             return
-        length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
-            self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"erro": "arquivos acima de 50 MB"})
+            self._refuse(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "arquivos acima de 50 MB", length)
             return
         try:
-            uploads = _decode_uploads(json.loads(self.rfile.read(length) or b"null"))
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._json(HTTPStatus.BAD_REQUEST, {"erro": str(exc)})
-            return
-        try:
-            self._json(HTTPStatus.OK, analyze_files(uploads))
+            payload = json.loads(self.rfile.read(length) or b"null")
+            uploads = _decode_uploads(payload)
+            today = self.server.today()
+            if route == "/api/pacote":
+                content = package_files(uploads, payload.get("ano"), today)
+                self._send(HTTPStatus.OK, content, "application/zip")
+            elif route == "/api/simular":
+                self._json(HTTPStatus.OK, simulate_files(uploads, payload.get("cenarios"), today))
+            else:
+                self._json(HTTPStatus.OK, analyze_files(uploads, today))
         except B3IRError as exc:
             self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"erro": str(exc)})
+        except ValueError as exc:  # includes malformed JSON
+            self._json(HTTPStatus.BAD_REQUEST, {"erro": str(exc)})
 
 
 class _Server(ThreadingHTTPServer):
@@ -211,6 +169,7 @@ class _Server(ThreadingHTTPServer):
         super().__init__(address, _Handler)
         self.token = token
         self.page = page
+        self.today: Callable[[], date] = _today
 
 
 def make_server(port: int = 0, host: str = "127.0.0.1", token: str | None = None) -> _Server:

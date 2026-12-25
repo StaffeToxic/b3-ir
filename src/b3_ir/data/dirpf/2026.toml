@@ -1,0 +1,102 @@
+# Names of the fields of the 2026 return (calendar year 2025), as published by Receita
+# Federal in the "Meu Imposto de Renda" manual. One file per exercise.
+#
+# status = "VERIFIED": the path was read in the page of `fonte`, on `conferido_em`.
+# status = "UNVERIFIED": the manual does not name the asset; `motivo` says what is missing.
+# Numeric codes are not listed: they were not found in an official text.
+exercicio = 2026
+
+[fontes]
+bens = "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/manual-mir/patrimonio/bens-financeiros"
+capital = "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/manual-mir/rendimentos/rendimentos-do-capital"
+eventos = "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/manual-mir/patrimonio/eventos-do-patrimonio"
+outros = "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/manual-mir/rendimentos/outros-rendimentos"
+
+# Assets. `minimo` is the acquisition cost from which the asset must be declared;
+# `minimo_inclusivo` tells "igual ou superior a" from "maior que".
+[campos.acao]
+caminho = ["Patrimônio", "Participações Societárias", "Ações (inclusive as listadas em Bolsa)"]
+status = "VERIFIED"
+fonte = "bens"
+conferido_em = 2026-12-25
+minimo = "1000.00"
+minimo_inclusivo = true
+
+[campos.fii]
+caminho = ["Patrimônio", "Fundos", "Fundos de Investimento Imobiliário (FII)"]
+status = "VERIFIED"
+fonte = "bens"
+conferido_em = 2026-12-25
+minimo = "140.00"
+minimo_inclusivo = false
+
+[campos.fiagro]
+caminho = ["Patrimônio", "Fundos", "Fiagro"]
+status = "VERIFIED"
+fonte = "bens"
+conferido_em = 2026-12-25
+minimo = "140.00"
+minimo_inclusivo = false
+
+[campos.opcao]
+caminho = ["Patrimônio", "Aplicações e Investimentos", "Ativos Negociados em Bolsa no Brasil, Exceto Ações e Fundos"]
+status = "VERIFIED"
+fonte = "bens"
+conferido_em = 2026-12-25
+minimo = "1000.00"
+minimo_inclusivo = true
+
+[campos.etf]
+caminho = ["Patrimônio", "Fundos"]
+status = "UNVERIFIED"
+motivo = "O manual lista vários tipos de fundo e não diz qual serve para ETF de ações. Confira o tipo no informe da corretora."
+fonte = "bens"
+conferido_em = 2026-12-25
+minimo = "140.00"
+minimo_inclusivo = false
+
+[campos.bdr]
+caminho = ["Patrimônio", "Aplicações e Investimentos", "Ativos Negociados em Bolsa no Brasil, Exceto Ações e Fundos"]
+status = "UNVERIFIED"
+motivo = "O manual não cita BDR pelo nome. Confira o tipo no informe da corretora."
+fonte = "bens"
+conferido_em = 2026-12-25
+minimo = "1000.00"
+minimo_inclusivo = true
+
+# Income.
+[campos.ganhos_isentos]
+caminho = ["Rendimentos", "Rendimentos do Capital", "Ganhos líquidos em operações no mercado à vista de ações negociadas em bolsas de valores"]
+status = "VERIFIED"
+fonte = "capital"
+conferido_em = 2026-12-25
+
+[campos.dividendo]
+caminho = ["Rendimentos", "Lucros e dividendos"]
+status = "VERIFIED"
+fonte = "eventos"
+conferido_em = 2026-12-25
+
+[campos.jcp]
+caminho = ["Rendimentos", "Rendimentos do Capital", "Juros sobre capital próprio"]
+status = "VERIFIED"
+fonte = "capital"
+conferido_em = 2026-12-25
+
+[campos.rendimento_fii]
+caminho = ["Rendimentos", "Outros Rendimentos", "Outros rendimentos isentos"]
+status = "VERIFIED"
+fonte = "outros"
+conferido_em = 2026-12-25
+
+[campos.bonificacao]
+caminho = ["Rendimentos", "Rendimentos do Capital", "Incorporação de reservas ao capital / Bonificações em ações"]
+status = "VERIFIED"
+fonte = "capital"
+conferido_em = 2026-12-25
+
+[campos.renda_variavel]
+caminho = ["Rendimentos", "Rendimentos do Capital", "Renda Variável"]
+status = "VERIFIED"
+fonte = "capital"
+conferido_em = 2026-12-25

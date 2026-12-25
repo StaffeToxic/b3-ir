@@ -1,11 +1,14 @@
 """Local web interface: security properties and parity with the CLI (spec 002)."""
 
 import base64
+import io
 import json
 import threading
 import urllib.error
 import urllib.request
+import zipfile
 from collections.abc import Iterator
+from datetime import date
 from decimal import Decimal
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -13,11 +16,11 @@ from typing import Any
 import pytest
 
 from b3_ir.errors import B3IRError
+from b3_ir.web.analysis import safe_relative_path
 from b3_ir.web.server import (
     TOKEN_HEADER,
     load_or_create_token,
     make_server,
-    safe_relative_path,
     url_of,
 )
 
@@ -27,6 +30,7 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "operacoes.csv"
 @pytest.fixture
 def server() -> Iterator[Any]:
     srv = make_server()
+    srv.today = lambda: date(2026, 12, 25)
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
     yield srv
@@ -39,12 +43,14 @@ def base(srv: Any) -> str:
     return f"http://{host}:{port}"
 
 
-def post(srv: Any, body: object, token: str | None) -> tuple[int, dict[str, Any]]:
+def post(
+    srv: Any, body: object, token: str | None, route: str = "analisar"
+) -> tuple[int, dict[str, Any]]:
     headers = {"Content-Type": "application/json"}
     if token is not None:
         headers[TOKEN_HEADER] = token
     request = urllib.request.Request(
-        base(srv) + "/api/analisar", json.dumps(body).encode(), headers, method="POST"
+        base(srv) + f"/api/{route}", json.dumps(body).encode(), headers, method="POST"
     )
     try:
         with urllib.request.urlopen(request) as response:
@@ -159,3 +165,55 @@ def test_page_asks_for_the_disclaimer_every_time(server: Any) -> None:
     assert 'id="aceite"' in page
     assert "Li e aceito o termo de isenção de responsabilidade" in page
     assert 'id="aceite" checked' not in page  # never pre-checked
+
+
+def test_new_sections_of_the_result(server: Any) -> None:
+    _, result = post(server, example_body(), server.token)
+    assert result["darfs"][0]["state"] == "vencido"
+    assert result["guia"]["2026"]["exercise"] == 2027
+    assert len(result["painel"]["2026"]["months"]) == 12
+    assert result["conferencia"]["2026"][0]["level"] == "erro"
+    assert "<script" not in result["relatorio"]["2026"]
+
+
+@pytest.mark.parametrize("route", ["simular", "pacote"])
+def test_every_route_requires_token_and_disclaimer(server: Any, route: str) -> None:
+    assert post(server, example_body(), None, route)[0] == 403
+    body = {**example_body(), "aceite_termo": False}
+    assert post(server, body, server.token, route)[0] == 400
+
+
+def test_simulation_keeps_the_good_scenario_when_the_other_fails(server: Any) -> None:
+    sale = {"ticker": "itsa4", "quantidade": "60", "preco": "12,00"}
+    body = {
+        **example_body(),
+        "cenarios": [
+            {"data": "2026-12-28", "vendas": [sale]},
+            {"data": "2026-12-28", "vendas": [{**sale, "quantidade": "61"}]},
+        ],
+    }
+    status, result = post(server, body, server.token, "simular")
+    assert status == 200
+    good, bad = result["cenarios"]
+    # 60 x 12 = 720 of sales, within the limit: no tax.
+    assert (good["tax_difference"], good["exemption"]["sales_after"]) == ("0", "720.00")
+    assert "posição" in bad["erro"]
+
+
+@pytest.mark.parametrize("scenarios", [None, [], [{}], [{"vendas": "x"}], [1], [{}, {}, {}]])
+def test_simulation_rejects_malformed_scenarios(server: Any, scenarios: object) -> None:
+    body = {**example_body(), "cenarios": scenarios}
+    assert post(server, body, server.token, "simular")[0] == 400
+
+
+def test_package_download(server: Any) -> None:
+    request = urllib.request.Request(
+        base(server) + "/api/pacote",
+        json.dumps({**example_body(), "ano": 2026}).encode(),
+        {"Content-Type": "application/json", TOKEN_HEADER: server.token},
+        method="POST",
+    )
+    with urllib.request.urlopen(request) as response:
+        assert response.headers["Content-Type"] == "application/zip"
+        assert zipfile.is_zipfile(io.BytesIO(response.read()))
+    assert post(server, {**example_body(), "ano": "2019"}, server.token, "pacote")[0] == 422

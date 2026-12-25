@@ -15,6 +15,7 @@
     --good: #12805c; --good-bg: #e8f6f0; --warn: #9a6200; --warn-bg: #fff4dc; --bad: #b42318; --bad-bg: #fdecea;
     --radius: 20px; --pill: 9999px;
     --shadow: 0 4px 24px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
     --font: Geist, "Geist Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
@@ -159,6 +160,50 @@
   footer a { color: var(--muted); }
   .hidden { display: none !important; }
 
+  /* Charts */
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; margin-bottom: 24px; }
+  .chart { border-radius: var(--radius); padding: 16px 18px; box-shadow: inset 0 0 0 1px var(--line); min-width: 0; }
+  .chart h4 { margin: 0; font-size: 15px; } .chart .d { font-size: 12.5px; color: var(--muted); margin: 3px 0 8px; line-height: 1.4; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .chart svg text { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+  .chart svg .strong { fill: var(--ink); font-weight: 600; }
+  .grid { stroke: var(--line); } .axis { stroke: var(--faint); } .ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .hit { fill: transparent; } .hit:hover { fill: var(--hover); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .chart details { margin-top: 8px; font-size: 12.5px; } .chart summary { cursor: pointer; color: var(--muted); }
+  .chart details div { overflow-x: auto; } .chart table { font-size: 12px; margin-top: 8px; } .chart td, .chart th { padding: 5px 6px; }
+  .tip { position: fixed; z-index: 30; pointer-events: none; background: var(--card); color: var(--ink); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.5; box-shadow: var(--shadow), inset 0 0 0 1px var(--line); max-width: 260px; display: none; }
+  .tip b { display: block; } .tip span { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+
+  /* Guide, checks, DARFs and simulation */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  .chips button { border: 0; border-radius: var(--pill); padding: 8px 14px; font-size: 13px; background: var(--soft); color: var(--muted); cursor: pointer; }
+  .chips button.on { background: var(--solid); color: var(--on-solid); font-weight: 600; }
+  .entry { border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); padding: 16px 18px; margin-bottom: 12px; }
+  .entry.done { opacity: .62; }
+  .entry header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .entry h4 { margin: 0; font-size: 15.5px; } .entry .path { font-size: 12.5px; color: var(--muted); margin: 3px 0 10px; line-height: 1.45; }
+  .entry label.fill { display: flex; gap: 7px; align-items: center; font-size: 13px; white-space: nowrap; cursor: pointer; }
+  .entry .row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .entry .row > span { flex: 1; color: var(--muted); min-width: 0; overflow-wrap: anywhere; } .entry .row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .entry .note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .copy, .small-btn { border: 0; border-radius: var(--pill); background: var(--soft); color: var(--ink); font-size: 12.5px; font-weight: 600; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .copy:hover, .small-btn:hover { box-shadow: inset 0 0 0 1px var(--faint); }
+  .state { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: var(--pill); white-space: nowrap; }
+  .state.ok { background: var(--good-bg); color: var(--good); } .state.atencao { background: var(--warn-bg); color: var(--warn); } .state.erro { background: var(--bad-bg); color: var(--bad); }
+  .check { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+  .check > div { min-width: 0; overflow-wrap: anywhere; } .check .state { align-self: flex-start; min-width: 86px; text-align: center; }
+  .check ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .fields label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; flex: 1 1 110px; min-width: 0; }
+  .fields input, .fields select { border: 0; box-shadow: inset 0 0 0 1px var(--faint); background: var(--card); color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 14px; width: 100%; min-width: 0; }
+  .sale { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #print { display: none; }
+  .hidden-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+
   @media (max-width: 860px) {
     .body { grid-template-columns: 1fr; }
     .nav { display: flex; overflow-x: auto; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -166,6 +211,9 @@
     .duo, .steps { grid-template-columns: 1fr; }
     .bar a.opt { display: none; }
     .pane { padding: 20px; }
+  }
+  @media (max-width: 480px) {
+    .chart svg text { font-size: 14px; }
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -175,9 +223,20 @@
       --line: rgba(255,255,255,.12); --card: #181c1a; --soft: #222825; --accent: #4cc79d; --accent-2: #2f9c78;
       --good: #57d3a4; --good-bg: #12352a; --warn: #f0b95a; --warn-bg: #3a2c10; --bad: #ff9a8f; --bad-bg: #40201d;
       --shadow: 0 4px 24px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
     }
     .card.dark { background: #26302b; }
     .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; }
+  }
+  @media print {
+    @page { size: A4; margin: 16mm; }
+    :root { color-scheme: light; }
+    body.report { background: #fff; color: #171717; font-size: 12px; line-height: 1.45; }
+    body.report > *:not(#print) { display: none !important; } body.report #print { display: block; }
+    #print h1 { font-size: 20px; margin: 0 0 4px; } #print h2 { font-size: 15px; margin: 20px 0 6px; break-after: avoid; }
+    #print .note { color: #555; } #print table { font-size: 11px; } #print tr { break-inside: avoid; }
+    #print th, #print td { padding: 4px 5px; border: 0; border-bottom: 1px solid #ddd; color: inherit; vertical-align: top; text-transform: none; letter-spacing: 0; }
+    #print .num { text-align: right; white-space: nowrap; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -245,18 +304,24 @@
     <div class="body">
       <div class="nav" role="tablist" aria-label="Seções do resultado">
         <button class="on" data-view="resumo" role="tab">Resumo</button>
+        <button data-view="darfs" role="tab">DARFs <span class="count hidden" id="darfCount"></span></button>
         <button data-view="mensal" role="tab">Apuração mensal</button>
         <button data-view="carteira" role="tab">Carteira</button>
-        <button data-view="anual" role="tab">Declaração anual</button>
+        <button data-view="conferencia" role="tab">Conferência <span class="count hidden" id="checkCount"></span></button>
+        <button data-view="anual" role="tab">Declaração</button>
+        <button data-view="simulacao" role="tab">Simulação</button>
         <button data-view="avisos" role="tab">Avisos <span class="count hidden" id="warnCount"></span></button>
         <hr>
         <p class="small">Cada regra tem a fonte legal em <code>docs/regras-fiscais.md</code>.</p>
       </div>
       <div class="pane">
         <div class="view on" id="v-resumo"></div>
+        <div class="view" id="v-darfs"></div>
         <div class="view" id="v-mensal"></div>
         <div class="view" id="v-carteira"></div>
+        <div class="view" id="v-conferencia"></div>
         <div class="view" id="v-anual"></div>
+        <div class="view" id="v-simulacao"></div>
         <div class="view" id="v-avisos"></div>
       </div>
     </div>
@@ -298,6 +363,10 @@
   Projeto independente, sem vínculo com a B3 ou a Receita Federal. Leia o termo de isenção de responsabilidade (DISCLAIMER.md).
 </footer>
 
+<section id="print" aria-hidden="true"></section>
+<div class="tip" id="tip" aria-hidden="true"></div>
+<p class="hidden-live" id="live" role="status" aria-live="polite"></p>
+
 <script>
 "use strict";
 const TOKEN = "__B3IR_TOKEN__";
@@ -323,7 +392,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const dateBR = (iso) => iso.split("-").reverse().join("/");
 const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade" };
 const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção" };
+const GROUP = { comum: "Comum", day_trade: "Day trade", fii: "FII e Fiagro" };
+const INCOME = { dividendo: "Dividendos", jcp: "JCP", rendimento_fii: "FII e Fiagro" };
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 let result = null;
+let files = [];       // what was sent, kept in memory for the next calculations
+let payments = [];    // DARF payments typed on this page
+let filled = new Set();
+let guideStep = "patrimonio";
 
 /* ---------- reading files ---------- */
 function readAsBase64(file) {
@@ -348,7 +424,7 @@ async function walk(entry, prefix, out) {
   }
 }
 async function send(items) {
-  const wanted = items.filter((i) => /\.(pdf|xlsx|csv)$/i.test(i.path));
+  const wanted = items.filter((i) => /\.(pdf|xlsx?|csv)$/i.test(i.path));
   if (!wanted.length) return showError("Nenhum arquivo PDF, XLSX ou CSV encontrado.");
   const arquivos = [];
   for (const i of wanted) arquivos.push({ caminho: i.path, base64: await readAsBase64(i.file) });
@@ -367,27 +443,33 @@ aceite.addEventListener("change", () => {
   $("#terms").classList.toggle("ok", aceite.checked);
   if (aceite.checked) showError("");
 });
+async function call(route, body) {
+  const res = await fetch("/api/" + route, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-B3IR-Token": TOKEN },
+    body: JSON.stringify({ ...body, aceite_termo: aceite.checked }),
+  });
+  if (res.status === 403) throw new Error("Sessão expirada: o b3-ir foi reiniciado. Abra o endereço novo mostrado no terminal.");
+  if (res.ok && res.headers.get("Content-Type") === "application/zip") return res.blob();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.erro || "Falha ao calcular.");
+  return data;
+}
 async function analyze(body, count) {
   if (!accepted()) return;
-  body.aceite_termo = true;
   showError("");
   $("#busy").classList.add("on");
   try {
-    const res = await fetch("/api/analisar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-B3IR-Token": TOKEN },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (res.status === 403) throw new Error("Sessão expirada: o b3-ir foi reiniciado. Abra o endereço novo mostrado no terminal.");
-    if (!res.ok) throw new Error(data.erro || "Falha ao calcular.");
-    result = data;
+    result = await call("analisar", body);
+    files = body.arquivos;
+    payments = []; filled = new Set(); guideStep = "patrimonio";
     render(count);
   } catch (err) {
     // An old result next to the error would look like the answer for the new files.
     const hadResult = Boolean(result);
-    result = null;
+    result = null; files = []; payments = [];
     $("#window").classList.remove("on");
+    $("#print").innerHTML = ""; document.body.classList.remove("report");
     showError(err.message + (hadResult ? " O resultado anterior foi retirado da tela." : ""));
     $("#error").scrollIntoView({ behavior: "smooth", block: "center" });
   } finally {
@@ -443,6 +525,7 @@ function render(count) {
   renderYear();
   renderPositions();
   renderWarnings();
+  renderSimulation();
   $("#window").classList.add("on");
   show("resumo");
   $("#window").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -450,8 +533,12 @@ function render(count) {
 function renderYear() {
   const year = $("#year").value;
   renderSummary(year);
+  renderDarfs(year);
   renderMonthly(year);
+  renderChecks(year);
   renderAnnual(year);
+  $("#print").innerHTML = result.relatorio[year] || "";
+  document.body.classList.toggle("report", Boolean(result.relatorio[year]));
 }
 function renderSummary(year) {
   const months = result.mensal[year] || [];
@@ -461,37 +548,207 @@ function renderSummary(year) {
   const exempt = report ? num(report.exempt_income.ganhos_acoes_ate_20_mil) : 0;
   const last = months[months.length - 1];
   const losses = last ? Object.values(last.loss_balances).reduce((s, v) => s + num(v), 0) : 0;
-  const now = new Date();
-  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-  const next = darfs.map((m) => m.darf).find((d) => d.due_date >= today);
-  const past = darfs.map((m) => m.darf).filter((d) => d.due_date < today);
-  const pending = [
-    ...past.map((d) => `DARF de ${money(d.amount)} venceu em ${dateBR(d.due_date)}. O b3-ir não sabe se você pagou; se não pagou, há multa e juros.`),
-    ...result.nao_suportados,
-    ...result.avisos,
-    ...months.flatMap((m) => m.warnings.filter((w) => w.startsWith("UNVERIFIED") || w.startsWith("saldo de IRRF"))),
-  ];
+  const status = darfsOf(year);
+  const next = status.find((d) => d.state === "a_vencer");
+  const overdue = status.filter((d) => d.state === "vencido").length;
+  const checks = result.conferencia[year] || [];
+  const pending = checks.filter((c) => c.level !== "ok");
+  const fine = checks.filter((c) => c.level === "ok");
   $("#v-resumo").innerHTML = `
     <h3>Resumo de ${esc(year)}</h3>
     <p class="sub">${months.length} ${months.length === 1 ? "mês" : "meses"} com vendas · ${result.posicoes.length} ativo(s) na carteira</p>
     <div class="cards">
       <div class="card dark"><div class="k">DARF no ano</div><div class="v">${money(totalDarf)}</div><div class="d">${darfs.length} guia(s) · código 6015</div></div>
-      <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.due_date) : "—"}</div><div class="d">${next ? money(next.amount) : past.length ? `nenhum a vencer · ${past.length} já vencido(s)` : "nenhum DARF a vencer"}</div></div>
+      <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.darf.due_date) : "—"}</div><div class="d">${next ? money(next.remaining) : overdue ? `nenhum a vencer · ${overdue} já vencido(s)` : "nenhum DARF a vencer"}</div></div>
       <div class="card"><div class="k">Ganhos isentos (ações)</div><div class="v">${money(exempt)}</div><div class="d">vendas até R$ 20 mil no mês</div></div>
       <div class="card"><div class="k">Prejuízo a compensar</div><div class="v">${money(losses)}</div><div class="d">saldo no fim do período</div></div>
     </div>
+    <div class="charts" id="charts"></div>
     <div class="duo">
-      <div class="card dark"><strong>Pronto para conferir</strong>
-        <ul class="list">
-          <li>Preço médio com custos e eventos da B3</li>
-          <li>Day trade separado por corretora</li>
-          <li>IRRF deduzido e compensado</li>
-        </ul></div>
+      <div class="card dark"><strong>Já conferido</strong>
+        <ul class="list">${fine.slice(0, 5).map((c) => `<li>${esc(c.title)}</li>`).join("") || "<li>Nada ainda</li>"}</ul></div>
       <div class="card"><strong>${pending.length ? "Precisa da sua atenção" : "Nada pendente"}</strong>
-        <ul class="list">${pending.length ? pending.slice(0, 4).map((p) => `<li>${esc(p)}</li>`).join("") : "<li>Nenhum arquivo recusado, aviso ou DARF vencido</li>"}</ul>
-        ${pending.length > 4 ? `<button class="btn btn-ghost" type="button" onclick="show('avisos')">Ver todos (${pending.length}) →</button>` : ""}
+        <ul class="list">${pending.slice(0, 4).map((c) => `<li>${esc(c.title)}${c.details.length ? ": " + esc(c.details[0]) : ""}</li>`).join("") || "<li>Nenhum problema encontrado</li>"}</ul>
+        ${pending.length ? `<button class="btn btn-ghost" type="button" onclick="show('conferencia')">Ver a conferência (${pending.length}) →</button>` : ""}
       </div>
     </div>`;
+  renderCharts(year);
+}
+
+/* ---------- charts: inline SVG, no library ---------- */
+const compact = (v) => {
+  const a = Math.abs(v), sign = v < 0 ? "-" : "";
+  const short = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return sign + (a >= 1e6 ? short(a / 1e6) + " mi" : a >= 1e4 ? short(a / 1e3) + " mil" : short(a));
+};
+function ticks(min, max) {
+  const raw = (max - min || 1) / 4, base = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * base).find((v) => v >= raw);
+  const out = [];
+  for (let i = Math.floor(min / step + 1e-9); ; i++) { out.push(i * step); if (i * step >= max - 1e-9) break; }
+  return out;
+}
+// Bar with the far end rounded and the base square.
+function bar(x, y, w, h, up, color, round) {
+  const r = round ? Math.min(4, h, w / 2) : 0;
+  const d = up
+    ? `M${x} ${y + h}V${y + r}q0 ${-r} ${r} ${-r}H${x + w - r}q${r} 0 ${r} ${r}V${y + h}Z`
+    : `M${x} ${y}V${y + h - r}q0 ${r} ${r} ${r}H${x + w - r}q${r} 0 ${r} ${-r}V${y}Z`;
+  return `<path d="${d}" fill="${color}"/>`;
+}
+/* series: [{ name, color, values[12] }]; a null value is not drawn. */
+function chart({ title, note, series, kind, limit, empty }) {
+  const used = series.filter((x) => x.values.some((v) => v));
+  if (!used.length) return `<div class="chart"><h4>${title}</h4><p class="d">${empty}</p></div>`;
+  const W = 460, H = 210, L = 46, R = kind === "line" ? 16 : 6, T = 14, B = 22;
+  const sums = MONTHS.map((_, i) => used.reduce((acc, x) => {
+    const v = x.values[i] || 0; acc[v < 0 ? 0 : 1] += v; return acc;
+  }, [0, 0]));
+  const flat = used.flatMap((x) => x.values.map((v) => v || 0));
+  const top = kind === "line" ? Math.max(...flat) : Math.max(...sums.map((x) => x[1]));
+  const low = kind === "line" ? 0 : Math.min(...sums.map((x) => x[0]));
+  const marks = ticks(low, Math.max(top, limit ? limit.value : 0));
+  const min = marks[0], max = marks[marks.length - 1];
+  const y = (v) => T + (max - v) / (max - min) * (H - T - B);
+  const slot = (W - L - R) / 12, cx = (i) => L + slot * (i + .5), bw = Math.min(24, slot * .62);
+  let out = marks.map((v) => `<line class="${v === 0 ? "axis" : "grid"}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${compact(v)}</text>`).join("");
+  out += MONTHS.map((m, i) => `<text x="${cx(i)}" y="${H - 5}" text-anchor="middle">${m}</text>`).join("");
+  out += MONTHS.map((_, i) => `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/>`).join("");
+  if (kind === "bar") {
+    MONTHS.forEach((_, i) => {
+      [1, -1].forEach((side) => {
+        const parts = used.filter((x) => Math.sign(x.values[i] || 0) === side);
+        let from = 0;
+        parts.forEach((x, k) => {
+          const to = from + x.values[i], last = k === parts.length - 1;
+          const y1 = y(Math.max(from, to)), h = Math.abs(y(from) - y(to)), gap = k ? 2 : 0;
+          if (h > gap) out += bar(cx(i) - bw / 2, side > 0 ? y1 : y1 + gap, bw, h - gap, side > 0, x.color, last);
+          from = to;
+        });
+      });
+    });
+  }
+  if (limit) out += `<line class="ref" x1="${L}" x2="${W - R}" y1="${y(limit.value)}" y2="${y(limit.value)}"/><text class="strong" x="${W - R}" y="${y(limit.value) - 5}" text-anchor="end">${limit.label}</text>`;
+  if (kind === "line") {
+    used.forEach((x) => {
+      const pts = x.values.map((v, i) => v === null ? null : [cx(i), y(v)]).filter(Boolean);
+      out += `<polyline points="${pts.map((q) => q.join(",")).join(" ")}" fill="none" stroke="${x.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      const [ex, ey] = pts[pts.length - 1];
+      out += `<circle cx="${ex}" cy="${ey}" r="4.5" fill="${x.color}" stroke="var(--card)" stroke-width="2"/>`;
+    });
+  }
+  out = out.replace(/<path/g, '<path pointer-events="none"').replace(/<(polyline|circle)/g, '<$1 pointer-events="none"');
+  const legend = used.length > 1 ? `<div class="legend">${used.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join("")}</div>` : "";
+  const table = `<details><summary>Ver em tabela</summary><div><table><thead><tr><th>Mês</th>${used.map((x) => `<th class="num">${x.name}</th>`).join("")}</tr></thead><tbody>${MONTHS.map((m, i) => `<tr><td>${m}</td>${used.map((x) => `<td class="num">${x.values[i] === null ? "—" : brl.format(x.values[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+  const tips = MONTHS.map((m, i) => ({ m, rows: used.filter((x) => x.values[i] !== null).map((x) => [x.name, brl.format(x.values[i])]).concat(limit && used[0].values[i] !== null ? [[used[0].values[i] <= limit.value ? "Ainda cabe" : "Acima do limite", brl.format(Math.abs(limit.value - used[0].values[i]))]] : []) }));
+  return `<div class="chart" data-tips="${esc(JSON.stringify(tips))}"><h4>${title}</h4><p class="d">${note}</p>${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}. Os valores estão na tabela abaixo.">${out}</svg>${table}</div>`;
+}
+function renderCharts(year) {
+  const panel = result.painel[year];
+  if (!panel) return;
+  const today = result.hoje;
+  // Months that have not come yet have no value, rather than zero.
+  const future = panel.months.map((m) => m.month > today.slice(0, 7));
+  const pick = (f) => panel.months.map((m, i) => future[i] ? null : num(f(m)));
+  const colors = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+  const limits = panel.months.map((m) => num(m.exemption_limit)).filter(Boolean);
+  const sales = pick((m) => m.stock_sales);
+  const limit = limits.length ? limits[limits.length - 1] : 0;
+  const over = sales.filter((v) => limit && v > limit).length;
+  $("#charts").innerHTML = [
+    chart({ kind: "bar", title: "Resultado por mês", note: "Lucro ou prejuízo das vendas, antes de compensar prejuízos anteriores.", empty: "Nenhuma venda no ano.",
+      series: [...Object.keys(GROUP).map((k, i) => ({ name: GROUP[k], color: colors[i], values: pick((m) => m.results[k]) })), { name: "Lucro isento", color: colors[3], values: pick((m) => m.exempt) }] }),
+    chart({ kind: "bar", title: "Vendas de ações e o limite de isenção", note: over ? `O limite foi ultrapassado em ${over} ${over > 1 ? "meses" : "mês"}. Day trade, FII e ETF não entram.` : "Até o limite do mês, o lucro com ações é isento. Day trade, FII e ETF não entram.", empty: "Nenhuma venda comum de ações no ano.",
+      limit: limit ? { value: limit, label: "Limite: R$ " + compact(limit) } : null, series: [{ name: "Vendas de ações", color: colors[0], values: sales }] }),
+    chart({ kind: "line", title: "Prejuízo a compensar", note: "Saldo no fim de cada mês. Ele diminui o imposto dos próximos lucros do mesmo tipo.", empty: "Nenhum prejuízo a compensar no ano.",
+      series: Object.keys(GROUP).map((k, i) => ({ name: GROUP[k], color: colors[i], values: pick((m) => m.losses[k]) })) }),
+    chart({ kind: "bar", title: "Proventos por mês", note: "Dividendos, JCP e rendimentos recebidos.", empty: "Nenhum provento lido. Eles vêm do extrato de Movimentação da B3.",
+      series: Object.keys(INCOME).map((k, i) => ({ name: INCOME[k], color: colors[i], values: pick((m) => m.income[k]) })) }),
+  ].join("");
+}
+const tip = $("#tip");
+$("#v-resumo").addEventListener("pointermove", (e) => {
+  const hit = e.target.closest(".hit");
+  if (!hit) { tip.style.display = "none"; return; }
+  const data = JSON.parse(hit.closest(".chart").dataset.tips)[hit.dataset.i];
+  tip.innerHTML = `<b>${data.m}</b>` + (data.rows.map(([k, v]) => `<span>${esc(k)}<em>${esc(v)}</em></span>`).join("") || "Ainda não chegou");
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + "px";
+});
+$("#v-resumo").addEventListener("pointerleave", () => { tip.style.display = "none"; });
+
+/* ---------- DARFs ---------- */
+const STATE = { pago: ["ok", "✓ Pago"], a_vencer: ["atencao", "◷ A vencer"], vencido: ["erro", "! Vencido"] };
+const comma = (s) => num(s).toFixed(2).replace(".", ",");
+function darfsOf(year) { return result.darfs.filter((d) => d.darf.period.startsWith(year + "-")); }
+function paymentsCsv(list) {
+  return "data;tipo;ticker;quantidade;preco;custos;irrf\n" + list.map((p) => `${p.date};darf_pago;${p.period};;${p.principal};${p.additions};\n`).join("");
+}
+const PAGE_FILE = "pagamentos-da-tela.csv";
+const allFiles = () => payments.length ? [...files, { caminho: "b3-ir/" + PAGE_FILE, base64: btoa(paymentsCsv(payments)) }] : files;
+async function setPayments(list) {
+  const before = payments;
+  payments = list;
+  try {
+    const data = await call("analisar", { arquivos: allFiles() });
+    const refused = data.nao_suportados.find((x) => x.includes(PAGE_FILE));
+    if (refused) throw new Error(refused);
+    const year = $("#year").value;
+    result = data;
+    $("#year").value = year;
+    renderYear(); renderWarnings();
+  } catch (err) { payments = before; throw err; }
+}
+function renderDarfs(year) {
+  const list = darfsOf(year);
+  const badge = $("#darfCount"), late = list.filter((d) => d.state === "vencido").length;
+  badge.textContent = late; badge.classList.toggle("hidden", !late);
+  const typed = (p) => payments.findIndex((x) => x.period === p.period && x.date === p.date && num(x.principal.replace(",", ".")) === num(p.principal));
+  const cards = list.map((d, i) => {
+    const [cls, label] = STATE[d.state];
+    const row = (k, v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`;
+    const paid = d.payments.map((p) => {
+      const at = typed(p);
+      return `<div class="row"><span>Pago em ${dateBR(p.date)}${num(p.additions) ? `, com ${money(p.additions)} de multa e juros` : ""}</span><b>${money(p.principal)}</b>${at >= 0 ? `<button class="small-btn" type="button" data-undo="${at}">Desfazer</button>` : ""}</div>`;
+    }).join("");
+    return `<div class="entry" data-darf="${i}"><header><h4>${d.darf.period.split("-").reverse().join("/")} · ${money(d.darf.amount)}</h4><span class="state ${cls}">${label}</span></header>
+      <p class="path">Código ${esc(d.darf.code)} · vencimento em ${dateBR(d.darf.due_date)}</p>
+      ${paid}
+      ${d.late ? row(`Multa (${d.late.days_late} dias de atraso)`, money(d.late.fine)) + row("Juros (Selic)", money(d.late.interest)) + row(`Total para pagar hoje, ${dateBR(result.hoje)}`, money(d.late.total)) : ""}
+      ${d.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
+      ${d.state === "pago" ? "" : `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;font-weight:600">Já paguei este DARF</summary>
+        <form class="fields" style="margin-top:10px"><label>Data do pagamento<input type="date" name="date" required max="${result.hoje}"></label>
+        <label>Imposto (sem multa e juros)<input name="principal" inputmode="decimal" required value="${comma(d.remaining)}"></label>
+        <label>Multa e juros pagos<input name="additions" inputmode="decimal" required value="0,00"></label>
+        <button class="btn btn-dark" type="submit">Registrar</button></form><p class="note form-error" role="alert"></p></details>`}</div>`;
+  }).join("");
+  $("#v-darfs").innerHTML = `<h3>DARFs de ${esc(year)}</h3><p class="sub">A multa e os juros são para pagamento hoje. Emita a guia no Sicalc, da Receita, e confira o valor.</p>
+    ${cards || `<div class="empty">Nenhum DARF em ${esc(year)}.</div>`}
+    ${result.pagamentos.length ? `<div class="msg info">Esta página não guarda os pagamentos. Baixe o arquivo e envie junto com os outros na próxima vez.</div><button class="btn btn-light" type="button" id="dlPay">Baixar pagamentos (CSV)</button>` : ""}`;
+  $("#dlPay")?.addEventListener("click", () => download("darfs_pagos.csv", paymentsCsv(result.pagamentos.map((p) => ({ ...p, principal: comma(p.principal), additions: comma(p.additions) }))), "text/csv"));
+  $("#v-darfs").querySelectorAll("form").forEach((form) => form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const darf = list[form.closest("[data-darf]").dataset.darf].darf, box = form.parentElement.querySelector(".form-error");
+    const value = (name) => form.elements[name].value.trim();
+    if (!["principal", "additions"].every((n) => /^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(value(n)))) { box.textContent = "Escreva os valores como 1234,56."; return; }
+    if (!/[1-9]/.test(value("principal"))) { box.textContent = "O valor do imposto pago deve ser maior que zero."; return; }
+    try { await setPayments([...payments, { date: value("date"), period: darf.period, principal: value("principal"), additions: value("additions") }]); say("Pagamento registrado"); }
+    catch (err) { box.textContent = err.message; }
+  }));
+  $("#v-darfs").querySelectorAll("[data-undo]").forEach((b) => b.addEventListener("click", () =>
+    setPayments(payments.filter((_, i) => i !== Number(b.dataset.undo))).catch((err) => showError(err.message))));
+}
+
+/* ---------- checklist ---------- */
+const LEVEL = { erro: "! Resolver", atencao: "Conferir", ok: "✓ Certo" };
+function renderChecks(year) {
+  const checks = result.conferencia[year] || [];
+  const errors = checks.filter((c) => c.level === "erro").length;
+  const badge = $("#checkCount");
+  badge.textContent = errors; badge.classList.toggle("hidden", !errors);
+  $("#v-conferencia").innerHTML = `<h3>Conferência antes de declarar</h3><p class="sub">${errors ? "Resolva primeiro os itens em vermelho: eles mudam os valores da declaração." : "Nada impede de copiar os valores. Veja o que vale conferir."}</p>` +
+    checks.map((c) => `<div class="check"><span class="state ${c.level}">${LEVEL[c.level]}</span><div><strong>${esc(c.title)}</strong>${c.details.length ? `<ul>${c.details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</div></div>`).join("");
 }
 function renderMonthly(year) {
   const months = result.mensal[year] || [];
@@ -520,30 +777,117 @@ function renderPositions() {
       `<tr><td><strong>${esc(p.ticker)}</strong></td><td><span class="tag ${p.asset_class}">${CLASS[p.asset_class]}</span></td><td class="num">${qty.format(num(p.quantity))}</td><td class="num">${money(num(p.total_cost) / num(p.quantity))}</td><td class="num">${money(p.total_cost)}</td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">Nenhuma posição aberta.</div>`);
 }
+const say = (text) => { $("#live").textContent = ""; setTimeout(() => { $("#live").textContent = text; }, 30); };
+const plain = (amount) => amount.replace(".", ",");   // what the form accepts: 1234,56
+const STEPS = { patrimonio: "Patrimônio", rendimentos: "Rendimentos", renda_variavel: "Renda variável" };
+// The values are part of the key: a changed value is no longer "filled in".
+const fillKey = (year, e) => year + "|" + e.id + "|" + e.values.map((v) => v.amount).join("|");
 function renderAnnual(year) {
-  const r = result.anual[year];
-  if (!r) { $("#v-anual").innerHTML = `<h3>Declaração anual</h3><div class="empty">Sem dados para ${esc(year)}.</div>`; return; }
-  const assets = r.assets.map((a) => `<tr><td><strong>${esc(a.ticker)}</strong></td><td><span class="tag ${a.asset_class}">${CLASS[a.asset_class]}</span></td>
-    <td class="num">${qty.format(num(a.quantity))}</td><td class="num">${money(a.cost_previous_year)}</td><td class="num">${money(a.cost)}</td></tr>`).join("");
-  const labels = { ganhos_acoes_ate_20_mil: "Ganhos líquidos em ações (vendas até R$ 20 mil no mês)", dividendos: "Lucros e dividendos recebidos", rendimentos_fii: "Rendimentos de fundos imobiliários", jcp: "Juros sobre capital próprio" };
-  const kv = (obj) => Object.entries(obj).map(([k, v]) => `<div>${labels[k] || k}</div><div>${money(v)}</div>`).join("");
-  $("#v-anual").innerHTML = `<h3>Declaração ${num(year) + 1} · ano-calendário ${esc(year)}</h3>
-    <p class="sub">Use os nomes dos campos para localizá-los no programa da Receita; os códigos mudam a cada ano.</p>
-    <div class="section-title"><h4>Bens e Direitos</h4><button class="btn btn-light" type="button" id="dlAssets">Baixar CSV</button></div>
-    ${assets ? `<table><thead><tr><th>Ativo</th><th>Classe</th><th class="num">Quantidade</th><th class="num">31/12/${num(year) - 1}</th><th class="num">31/12/${esc(year)}</th></tr></thead><tbody>${assets}</tbody></table>` : `<div class="empty">Nenhum ativo em 31/12.</div>`}
-    <div class="duo" style="margin-top:24px">
-      <div><div class="section-title"><h4>Rendimentos isentos</h4></div><div class="kv">${kv(r.exempt_income)}</div></div>
-      <div><div class="section-title"><h4>Tributação exclusiva</h4></div><div class="kv">${kv(r.exclusive_income)}</div></div>
-    </div>
+  const guide = result.guia[year], r = result.anual[year], box = $("#v-anual");
+  if (!guide) { box.innerHTML = `<h3>Declaração</h3><div class="empty">Sem dados para ${esc(year)}.</div>`; return; }
+  const errors = (result.conferencia[year] || []).filter((c) => c.level === "erro");
+  const done = guide.entries.filter((e) => filled.has(fillKey(year, e))).length;
+  const copyRow = (label, shown, value) => `<div class="row"><span>${esc(label)}</span>${value === null ? '<b class="muted">não calculado</b>' : `<b>${shown}</b><button class="copy" type="button" data-copy="${esc(value)}" aria-label="Copiar ${esc(label)}">Copiar</button>`}</div>`;
+  const entries = guide.entries.filter((e) => e.step === guideStep).map((e) => {
+    const key = fillKey(year, e), on = filled.has(key);
+    return `<div class="entry ${on ? "done" : ""}"><header><h4>${esc(e.title)}</h4><label class="fill"><input type="checkbox" data-key="${esc(key)}" ${on ? "checked" : ""}> Já preenchi</label></header>
+      <p class="path">${e.path.map(esc).join(" › ")} ${e.verified ? "" : '<span class="state atencao">confira o campo</span>'}</p>
+      ${e.values.map((v) => copyRow(v.label, v.amount === null ? "" : money(v.amount), v.amount === null ? null : plain(v.amount))).join("")}
+      ${e.description ? `<div class="row"><span>Descrição: ${esc(e.description)}</span><button class="copy" type="button" data-copy="${esc(e.description)}" aria-label="Copiar descrição">Copiar</button></div>` : ""}
+      ${e.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}</div>`;
+  }).join("");
+  const count = (step) => guide.entries.filter((e) => e.step === step).length;
+  box.innerHTML = `<h3>Declaração ${guide.exercise} · ano-calendário ${esc(year)}</h3>
+    <p class="sub">Copie cada valor para o campo indicado. ${done} de ${guide.entries.length} já preenchidos; esta marca some ao fechar a página.</p>
+    ${errors.length ? `<div class="msg bad">Não copie ainda: ${errors.length === 1 ? "falta resolver 1 item que pode mudar" : `faltam ${errors.length} itens que podem mudar`} estes valores. <button class="small-btn" type="button" onclick="show('conferencia')">Ver a conferência</button></div>` : ""}
+    ${guide.notice ? `<div class="msg warn">${esc(guide.notice)}</div>` : ""}
+    <div class="chips" style="margin-top:16px">${Object.entries(STEPS).map(([k, v]) => `<button type="button" data-step="${k}" class="${k === guideStep ? "on" : ""}" aria-pressed="${k === guideStep}">${v} (${count(k)})</button>`).join("")}</div>
+    ${entries || `<div class="empty">Nada a declarar em ${STEPS[guideStep]}.</div>`}
     ${r.warnings.length ? `<div class="section-title"><h4>Observações</h4></div>${r.warnings.map((w) => `<div class="msg info">${esc(w)}</div>`).join("")}` : ""}
-    <div class="section-title"><h4>Tudo em JSON</h4><button class="btn btn-light" type="button" id="dlJson">Baixar JSON</button></div>`;
+    <div class="section-title"><h4>Guardar ou enviar ao contador</h4></div>
+    <div class="actions"><button class="btn btn-dark" type="button" id="dlPackage">Baixar pacote (ZIP)</button><button class="btn btn-light" type="button" id="printReport">Imprimir ou salvar em PDF</button><button class="btn btn-light" type="button" id="dlAssets">Bens em CSV</button><button class="btn btn-light" type="button" id="dlJson">Tudo em JSON</button></div>
+    <p class="note muted" id="packageError" role="alert"></p>`;
+  box.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => { guideStep = b.dataset.step; renderAnnual(year); $(`[data-step="${guideStep}"]`).focus(); }));
+  box.querySelectorAll("[data-key]").forEach((c) => c.addEventListener("change", () => { c.checked ? filled.add(c.dataset.key) : filled.delete(c.dataset.key); const key = c.dataset.key; renderAnnual(year); [...box.querySelectorAll("[data-key]")].find((x) => x.dataset.key === key).focus(); }));
+  box.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copy(b)));
+  $("#printReport").addEventListener("click", () => window.print());
+  $("#dlPackage").addEventListener("click", async (e) => {
+    e.target.disabled = true; $("#packageError").textContent = "";
+    try { download(`b3-ir_${year}.zip`, await call("pacote", { arquivos: allFiles(), ano: Number(year) }), "application/zip"); }
+    catch (err) { $("#packageError").textContent = err.message; }
+    finally { e.target.disabled = false; }
+  });
   $("#dlAssets").addEventListener("click", () => {
-    const fmt = (s) => num(s).toFixed(2).replace(".", ",");
     const lines = [`ticker;classe;quantidade;situacao_${num(year) - 1};situacao_${year}`]
-      .concat(r.assets.map((a) => [a.ticker, a.asset_class, String(num(a.quantity)).replace(".", ","), fmt(a.cost_previous_year), fmt(a.cost)].join(";")));
-    download(`bens_e_direitos_${year}.csv`, "﻿" + lines.join("\r\n"), "text/csv");
+      .concat(r.assets.map((a) => [a.ticker, a.asset_class, String(num(a.quantity)).replace(".", ","), comma(a.cost_previous_year), comma(a.cost)].join(";")));
+    download(`bens_e_direitos_${year}.csv`, "\uFEFF" + lines.join("\r\n"), "text/csv");
   });
   $("#dlJson").addEventListener("click", () => download(`b3-ir_${year}.json`, JSON.stringify(result, null, 2), "application/json"));
+}
+async function copy(button) {
+  let text = "Copiado";
+  try { await navigator.clipboard.writeText(button.dataset.copy); }
+  catch { // No permission: leave the value selected for Ctrl+C.
+    const range = document.createRange(); range.selectNodeContents(button.previousElementSibling);
+    getSelection().removeAllRanges(); getSelection().addRange(range); text = "Use Ctrl+C";
+  }
+  say(text); button.textContent = text;
+  setTimeout(() => { button.textContent = "Copiar"; }, 1600);
+}
+
+/* ---------- simulation ---------- */
+function saleFields() {
+  const options = result.posicoes.map((p) => `<option value="${esc(p.ticker)}">${esc(p.ticker)} (${qty.format(num(p.quantity))})</option>`).join("");
+  return `<div class="sale fields"><label>Ativo<select name="ticker">${options}</select></label><label>Quantidade<input name="quantidade" inputmode="numeric" placeholder="100"></label><label>Preço<input name="preco" inputmode="decimal" placeholder="12,50"></label><button class="small-btn" type="button" data-remove>Tirar</button></div>`;
+}
+function renderSimulation() {
+  const box = $("#v-simulacao");
+  const intro = `<h3>Simulação de venda</h3><p class="sub">Veja o imposto antes de vender. Compare, por exemplo, vender tudo agora ou dividir em dois meses.</p>`;
+  if (!result.posicoes.length) { box.innerHTML = intro + `<div class="empty">Não há ativos na carteira para simular uma venda.</div>`; return; }
+  const scenario = (name) => `<form class="entry scenario" data-name="${name}"><h4>Cenário ${name}</h4>
+    <div class="fields" style="margin-top:10px"><label>Data da venda<input type="date" name="data" value="${result.hoje}"></label><label>Custos (opcional)<input name="custos" inputmode="decimal" placeholder="0,00"></label></div>
+    <div class="sales">${saleFields()}</div><button class="small-btn" type="button" data-add style="margin-top:10px">+ Outra venda</button><div class="outcome" aria-live="polite"></div></form>`;
+  box.innerHTML = intro + `<div class="duo">${scenario("A")}${scenario("B")}</div><div class="actions"><button class="btn btn-dark" type="button" id="runSim">Calcular</button></div><div id="simAnswer" aria-live="polite"></div>
+    <p class="notice" style="text-align:left;margin:0">Estimativa do imposto, não recomendação de investimento. Deixe o cenário B em branco para calcular só um.</p>`;
+  box.querySelectorAll(".scenario").forEach((form) => {
+    form.addEventListener("submit", (e) => { e.preventDefault(); simulate(); });
+    form.addEventListener("click", (e) => {
+      if (e.target.matches("[data-add]")) form.querySelector(".sales").insertAdjacentHTML("beforeend", saleFields());
+      if (e.target.matches("[data-remove]") && form.querySelectorAll(".sale").length > 1) e.target.closest(".sale").remove();
+    });
+  });
+  $("#runSim").addEventListener("click", simulate);
+}
+async function simulate() {
+  const forms = [...document.querySelectorAll(".scenario")], answer = $("#simAnswer");
+  const read = (form) => ({ data: form.elements.data.value, custos: form.elements.custos.value.trim(),
+    vendas: [...form.querySelectorAll(".sale")].map((x) => Object.fromEntries(["ticker", "quantidade", "preco"].map((n) => [n, x.querySelector(`[name=${n}]`).value.trim()]))).filter((v) => v.quantidade || v.preco) });
+  forms.forEach((f) => { f.querySelector(".outcome").innerHTML = ""; });
+  answer.innerHTML = "";
+  const active = forms.map((form) => ({ form, data: read(form) })).filter((x) => x.data.vendas.length);
+  if (!active.length) { answer.innerHTML = `<div class="msg bad">Preencha a quantidade e o preço de uma venda.</div>`; return; }
+  try {
+    const { cenarios } = await call("simular", { arquivos: allFiles(), cenarios: active.map((x) => x.data) });
+    cenarios.forEach((c, i) => { active[i].form.querySelector(".outcome").innerHTML = outcome(c); });
+    if (cenarios.length === 2 && cenarios.every((c) => !c.erro)) {
+      const cents = cenarios.map((c) => Math.round(num(c.tax_difference) * 100)), gap = Math.abs(cents[0] - cents[1]);
+      const text = gap ? `O cenário ${cents[0] < cents[1] ? "A" : "B"} tem ${money(gap / 100)} a menos de imposto.` : "Os dois cenários têm o mesmo imposto.";
+      answer.innerHTML = `<div class="msg info"><strong>${text}</strong></div>`;
+    }
+  } catch (err) { answer.innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
+}
+function outcome(c) {
+  if (c.erro) return `<div class="msg bad" style="margin-top:12px">${esc(c.erro)}</div>`;
+  const total = (x) => x.categories.reduce((s, k) => s + num(k.result), 0);
+  const losses = (x) => Object.values(x.assessment.loss_balances).reduce((s, v) => s + num(v), 0);
+  const row = (k, v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`;
+  return `<div style="margin-top:14px">${row("Imposto a mais no mês", money(c.tax_difference))}
+    ${row("Valor da venda", money(c.sales.reduce((s, x) => s + num(x.quantity) * num(x.unit_price), 0)))}
+    ${row("Lucro ou prejuízo da venda", money(total(c.after) - total(c.before)))}
+    ${row("Prejuízo a compensar depois", money(losses(c.after)))}
+    ${row("Ações que ainda cabem na isenção do mês", money(c.exemption.remaining))}
+    ${c.exemption.crossed ? `<p class="note"><span class="state erro">!</span> A venda passa do limite de ${money(c.exemption.limit)} no mês, e todo o lucro do mês com ações deixa de ser isento.</p>` : ""}
+    ${c.day_trades.length ? `<p class="note">Conta como day trade: ${esc(c.day_trades.join(", "))} foi comprado no mesmo dia.</p>` : ""}</div>`;
 }
 function renderWarnings() {
   const block = (items, cls) => items.map((i) => `<div class="msg ${cls}">${esc(i)}</div>`).join("");

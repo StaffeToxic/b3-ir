@@ -15,6 +15,7 @@ from b3_ir.domain.classify import asset_class_of, classify
 from b3_ir.domain.models import (
     AssetClass,
     CorporateEvent,
+    DarfPayment,
     IncomeEntry,
     IncomeKind,
     LedgerEvent,
@@ -43,6 +44,7 @@ class Inputs:
     events: list[LedgerEvent] = field(default_factory=list)
     prior_losses: list[PriorLoss] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
+    payments: list[DarfPayment] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
     ignored: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -79,6 +81,7 @@ class _PerFile:
     statement_events: list[list[CorporateEvent]] = field(default_factory=list)
     prior_losses: list[list[PriorLoss]] = field(default_factory=list)
     income: list[list[IncomeEntry]] = field(default_factory=list)
+    payments: list[list[DarfPayment]] = field(default_factory=list)
 
     def add_notes(self, operations: Sequence[Operation]) -> int:
         """Add the notes of one PDF; return how many had already been read.
@@ -111,6 +114,7 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
                 per_file.typed.append(parsed.operations)
                 per_file.typed_events.append(parsed.events)
                 per_file.prior_losses.append(parsed.prior_losses)
+                per_file.payments.append(parsed.payments)
                 continue
             if suffix == ".pdf":
                 # Notes carry no broker id in correpy; the folder name stands for it.
@@ -146,6 +150,8 @@ def _merge(inputs: Inputs, per_file: _PerFile) -> None:
     typed, repeated_ops = merge_files(per_file.typed)
     typed_events, repeated_events = merge_files(per_file.typed_events)
     inputs.prior_losses, repeated_losses = merge_files(per_file.prior_losses)
+    # A payment list sent twice is the normal case (the page exports it): no warning.
+    inputs.payments, _ = merge_files(per_file.payments)
     if repeated := repeated_ops + repeated_events + repeated_losses:
         inputs.warnings.append(
             f"{repeated} linha(s) iguais em mais de um CSV foram contadas uma vez só; se forem "

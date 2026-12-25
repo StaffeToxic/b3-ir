@@ -1,6 +1,7 @@
 """Options from the CSV to the monthly and annual results."""
 
 import json
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from b3_ir.domain.assessment import assess_years
 from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import Category
 from b3_ir.inputs import Inputs, load_inputs
-from b3_ir.web.server import analyze_files
+from b3_ir.web.analysis import analyze_files
 
 HEADER = "data;tipo;ticker;quantidade;preco;custos;irrf;novo_ticker\n"
 
@@ -53,7 +54,8 @@ def test_expiry_in_a_year_without_trades(tmp_path: Path) -> None:
     after = build_annual_report(operations, inputs.events, [], 2026)
     assert after.assets[0].cost == Decimal(0)
 
-    result = analyze_files([("a/op.csv", (HEADER + "\n".join(rows)).encode())])
+    upload = ("a/op.csv", (HEADER + "\n".join(rows)).encode())
+    result = analyze_files([upload], date(2026, 12, 25))
     assert result["anos"] == [2025, 2026]
     january = result["mensal"]["2026"][0]["results"]
     assert Decimal(january[Category.OPTION_SWING.value]) == Decimal("-152")
