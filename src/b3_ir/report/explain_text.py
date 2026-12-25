@@ -95,6 +95,8 @@ def _no_sales(explanation: MonthExplanation, name: str) -> list[str]:
 
 
 def _trade(trade: TradeStep) -> list[str]:
+    if trade.unknown_cost:
+        return _unknown_cost_trade(trade)
     if trade.asset_class is AssetClass.OPTION:
         return _option_trade(trade)
     if trade.trade_type is TradeType.DAY:
@@ -107,6 +109,13 @@ def _trade(trade: TradeStep) -> list[str]:
         f"  {trade.date:%d/%m/%Y}  {trade.ticker}, {kind}",
         f"    vendeu por {brl(trade.sale_value)}, custo de {brl(trade.cost_basis)}: "
         f"{_result(trade.result)}",
+    ]
+
+
+def _unknown_cost_trade(trade: TradeStep) -> list[str]:
+    return [
+        f"  {trade.date:%d/%m/%Y}  {trade.ticker}, venda sem custo conhecido",
+        f"    vendeu por {brl(trade.sale_value)}; o lucro ou prejuízo ficou fora do cálculo",
     ]
 
 

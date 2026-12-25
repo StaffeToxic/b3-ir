@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import csv
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 
 from b3_ir.domain.models import (
@@ -27,6 +28,7 @@ from b3_ir.money import ZERO, parse_number
 from b3_ir.parsers.option_rows import parse_option_row
 
 REQUIRED_COLUMNS = ("data", "tipo", "ticker", "quantidade")
+OPTIONAL_COLUMNS = ("preco", "custos", "irrf", "corretora", "novo_ticker")
 SETTLEMENT_DAYS = 2
 
 _SIDES = {"compra": Side.BUY, "venda": Side.SELL}
@@ -84,27 +86,58 @@ def _read_text(path: Path) -> str:
 def parse_operations_csv(path: Path) -> CsvParseResult:
     lines = _read_text(path).splitlines()
     delimiter = ";" if lines and ";" in lines[0] else ","
-    reader = csv.DictReader(lines, delimiter=delimiter)
-    columns = {(name or "").strip().lower() for name in reader.fieldnames or []}
-    missing = [c for c in REQUIRED_COLUMNS if c not in columns]
-    if missing:
-        raise ParseError(path.name, f"colunas ausentes: {', '.join(missing)}")
-
+    # Strict: an unclosed quote would otherwise swallow the rows after it.
+    reader = csv.reader(lines, delimiter=delimiter, strict=True)
     result = CsvParseResult()
-    for line_no, raw_row in enumerate(reader, start=2):
-        # DictReader puts cells beyond the header under None, as a list.
-        extra = raw_row.pop(None, None)
-        if extra and any(cell.strip() for cell in extra):
+    try:
+        columns = _columns(path, next(reader, []))
+        _parse_rows(path, reader, columns, result)
+    except csv.Error as exc:
+        raise ParseError(
+            path.name,
+            f"linha {reader.line_num}: aspas sem par ou campo grande demais ({exc}); confira as "
+            "aspas do arquivo",
+        ) from exc
+    return result
+
+
+def _columns(path: Path, header: list[str]) -> list[str]:
+    """Column names in order; an unknown or repeated one is refused.
+
+    Ignoring "custo" where "custos" was meant would drop the costs without a word.
+    """
+    columns = [_plain(name.strip()) for name in header]
+    named = [name for name in columns if name]
+    if missing := [c for c in REQUIRED_COLUMNS if c not in named]:
+        raise ParseError(path.name, f"colunas ausentes: {', '.join(missing)}")
+    known = (*REQUIRED_COLUMNS, *OPTIONAL_COLUMNS)
+    if unknown := [name for name in named if name not in known]:
+        raise ParseError(
+            path.name,
+            f"colunas desconhecidas: {', '.join(unknown)}; as aceitas são {', '.join(known)}",
+        )
+    if repeated := sorted({name for name in named if named.count(name) > 1}):
+        raise ParseError(path.name, f"colunas repetidas: {', '.join(repeated)}")
+    return columns
+
+
+def _parse_rows(
+    path: Path, reader: Iterable[list[str]], columns: list[str], result: CsvParseResult
+) -> None:
+    for line_no, cells in enumerate(reader, start=2):
+        values = [cell.strip() for cell in cells]
+        # Spreadsheets export trailing empty columns; a value there has no meaning.
+        beyond = [v for i, v in enumerate(values) if i >= len(columns) or not columns[i]]
+        if any(beyond):
             raise ParseError(path.name, f"linha {line_no}: mais valores que colunas no cabeçalho")
-        row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw_row.items()}
+        row = dict.fromkeys(columns, "") | dict(zip(columns, values, strict=False))
         if not any(row.values()):
             continue
         source = f"{path.name}#linha{line_no}"
         try:
             _parse_row(row, source, result)
-        except (ValueError, InvalidOperation, TypeError) as exc:
+        except (ValueError, ArithmeticError, TypeError) as exc:
             raise ParseError(path.name, f"linha {line_no}: {exc}") from exc
-    return result
 
 
 def _require_empty(row: dict[str, str], *columns: str) -> None:

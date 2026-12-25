@@ -21,15 +21,17 @@ import unicodedata
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from b3_ir.domain.models import CorporateEvent, EventKind, IncomeEntry, IncomeKind, Operation, Side
 from b3_ir.errors import ParseError
-from b3_ir.money import ZERO, parse_number
+from b3_ir.money import ZERO, brl_text, parse_number
 
 SETTLEMENT_DAYS = 2
+CENT = Decimal("0.01")
+HALF_CENT = Decimal("0.005")
 
 TRADE_COLUMNS = {
     "data": ("data do negocio", "data negocio", "data"),
@@ -39,6 +41,7 @@ TRADE_COLUMNS = {
     "ticker": ("codigo de negociacao", "codigo", "ticker", "ativo"),
     "quantidade": ("quantidade", "qtd", "quant"),
     "preco": ("preco", "preco unitario"),
+    "valor": ("valor", "valor total", "valor da operacao"),
 }
 MOVEMENT_COLUMNS = {
     "direcao": ("entrada/saida", "entrada / saida", "credito/debito"),
@@ -160,10 +163,26 @@ def _rows(path: Path) -> Iterator[tuple[int, list[object]]]:
         raise ParseError(path.name, f"planilha inválida: {exc}") from exc
     try:
         sheet = workbook.worksheets[0]
+        # The file states its own size, and rows beyond a wrong one would be skipped.
+        sheet.reset_dimensions()
         for index, row in enumerate(sheet.iter_rows(values_only=True), start=1):
             yield index, list(row)
+        if ignored := [other.title for other in workbook.worksheets[1:] if _has_rows(other)]:
+            raise ParseError(
+                path.name,
+                f"há dados em mais de uma aba ({', '.join(ignored)}); salve cada aba em um arquivo",
+            )
+    except ParseError:
+        raise
+    except Exception as exc:  # a truncated sheet only fails while its rows are read
+        raise ParseError(path.name, f"planilha inválida: {exc}") from exc
     finally:
         workbook.close()
+
+
+def _has_rows(sheet: Any) -> bool:
+    sheet.reset_dimensions()
+    return any(cell not in (None, "") for row in sheet.iter_rows(values_only=True) for cell in row)
 
 
 def parse_b3_statement(path: Path) -> StatementParseResult:
@@ -204,21 +223,29 @@ def _parse_trades(
                 raise ValueError(f"tipo de negócio desconhecido: {kind!r}")
             day = _date(_cell(row, cols, "data"))
             broker = str(_cell(row, cols, "instituicao") or "").strip() or None
-            result.operations.append(
-                Operation(
-                    trade_date=day,
-                    settlement_date=day + timedelta(days=SETTLEMENT_DAYS),
-                    ticker=_ticker(_cell(row, cols, "ticker")).removesuffix("F"),
-                    side=side,
-                    quantity=_required(_cell(row, cols, "quantidade"), "quantidade"),
-                    unit_price=_required(_cell(row, cols, "preco"), "preço"),
-                    costs=ZERO,
-                    irrf=ZERO,
-                    source=label,
-                    broker=broker,
-                )
+            operation = Operation(
+                trade_date=day,
+                settlement_date=day + timedelta(days=SETTLEMENT_DAYS),
+                ticker=_ticker(_cell(row, cols, "ticker")).removesuffix("F"),
+                side=side,
+                quantity=_required(_cell(row, cols, "quantidade"), "quantidade"),
+                unit_price=_required(_cell(row, cols, "preco"), "preço"),
+                costs=ZERO,
+                irrf=ZERO,
+                source=label,
+                broker=broker,
             )
-        except (ValueError, InvalidOperation, TypeError) as exc:
+            result.operations.append(operation)
+            stated = _number(_cell(row, cols, "valor"))
+            # The price may be shown rounded to cents: half a cent for each share.
+            tolerance = operation.quantity * HALF_CENT + CENT
+            if stated and abs(operation.gross_value - stated) > tolerance:
+                result.warnings.append(
+                    f"{label}: {operation.ticker}: quantidade vezes preço dá "
+                    f"R$ {brl_text(operation.gross_value)}, mas o extrato diz "
+                    f"R$ {brl_text(stated)}; confira a linha"
+                )
+        except (ValueError, ArithmeticError, TypeError) as exc:
             raise ParseError(path.name, f"linha {line}: {exc}") from exc
     if result.operations:
         result.warnings.append(
@@ -259,7 +286,7 @@ def _parse_movements(
                 (reversals if debit else result.income).append(entry)
             else:
                 result.unsupported.append(f"{label}: movimentação '{movement}' não suportada")
-        except (ValueError, InvalidOperation, TypeError) as exc:
+        except (ValueError, ArithmeticError, TypeError) as exc:
             raise ParseError(path.name, f"linha {line}: {exc}") from exc
     for reversal in reversals:
         _reverse_income(result, reversal)

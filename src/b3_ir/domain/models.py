@@ -98,6 +98,9 @@ class Operation:
     # Trade made by exercising an option: never day trade (IN RFB 1.585/2015, art. 65,
     # § 13, I) and, for sales, outside the R$ 20 mil exemption (art. 59, § 2º, IV).
     exercise: bool = False
+    # The history of the ticker does not add up (e.g. a sale without its purchase), so
+    # its swing sales count for the exemption limit but have no result.
+    unknown_cost: bool = False
 
     def __post_init__(self) -> None:
         if not self.ticker or self.ticker != self.ticker.strip().upper():

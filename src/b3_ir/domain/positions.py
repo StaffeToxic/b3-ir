@@ -38,6 +38,7 @@ class RealizedResult:
     result: Decimal  # sale value - sale costs - cost basis
     irrf: Decimal
     exercise: bool = False  # shares delivered in an option exercise
+    unknown_cost: bool = False  # ``result`` and ``irrf`` are left at zero, not computed
 
 
 @dataclass

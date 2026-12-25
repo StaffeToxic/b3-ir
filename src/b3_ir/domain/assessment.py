@@ -33,6 +33,7 @@ BUCKET_FII = LossBucket.FII.value
 
 # IN RFB 1.585/2015, art. 63, §§ 4º and 5º: monthly withholding up to this is waived.
 IRRF_WAIVER = Decimal("1.00")
+REPEATING_DECIMAL_NOISE = Decimal("1e-12")
 
 _RATE_RULE = {
     BUCKET_COMMON: "stock_swing_rate",
@@ -177,6 +178,28 @@ def _exemption_warnings(
     return warnings
 
 
+def _unknown_cost_warnings(results: Sequence[RealizedResult]) -> list[str]:
+    sold: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for item in results:
+        if item.unknown_cost:
+            sold[item.ticker] += item.sale_value
+    if not sold:
+        return []
+    names = ", ".join(f"{ticker} (R$ {brl_text(value)})" for ticker, value in sorted(sold.items()))
+    return [
+        f"mês incompleto: vendas de {names} sem custo conhecido. O valor das ações conta no limite "
+        "de isenção, mas o lucro ou prejuízo e o IRRF dessas vendas ficaram de fora"
+    ]
+
+
+def monthly_total(tax_due: Decimal, carried_in: Decimal) -> Decimal:
+    """Amount to round to cents, without the noise of average prices.
+
+    A repeating decimal leaves 29.065 as 29.06499..., which would be rounded down.
+    """
+    return (tax_due + carried_in).quantize(REPEATING_DECIMAL_NOISE)
+
+
 def assess_month(
     year: int, month: int, results: Iterable[RealizedResult], carry: CarryState
 ) -> tuple[MonthlyAssessment, CarryState]:
@@ -220,7 +243,7 @@ def assess_month(
     irrf_available = irrf + carry.irrf
     irrf_used = min(tax, irrf_available)
     tax_due = tax - irrf_used
-    exact = tax_due + carry.tax_below_minimum
+    exact = monthly_total(tax_due, carry.tax_below_minimum)
     rounding = rules.get("money_rounding", month_start)
     payable = quantize_cents(exact, str(rounding.value))
     if payable != exact:
@@ -252,6 +275,7 @@ def assess_month(
             f"IRRF de R$ {brl_text(common_irrf)} no mês: até R$ 1,00 a retenção é dispensada "
             "(IN RFB 1.585/2015, art. 63, § 4º); confira se foi mesmo descontado"
         )
+    warnings[:0] = _unknown_cost_warnings(results)
     if r.unverified:
         warnings.insert(0, f"{rules.UNVERIFIED}: regras não confirmadas: {', '.join(r.unverified)}")
 
@@ -316,7 +340,9 @@ def opening_carry(
     result, so all of them can be loaded before the first month, whatever their dates.
     """
     losses = dict(CarryState().losses)
-    first = min(realized, key=lambda r: r.date, default=None)
+    # A sale of unknown cost has no result to count twice.
+    known = (r for r in realized if not r.unknown_cost)
+    first = min(known, key=lambda r: r.date, default=None)
     seen: set[LossBucket] = set()
     for prior in prior_losses:
         label = f"prejuízo anterior {prior.bucket.upper()} em {prior.date}"

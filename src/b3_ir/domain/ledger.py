@@ -5,9 +5,17 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from datetime import date
 
-from b3_ir.domain.models import AssetClass, LedgerEvent, Operation, OptionEvent, Position, Side
+from b3_ir.domain.models import (
+    AssetClass,
+    LedgerEvent,
+    Operation,
+    OptionEvent,
+    Position,
+    Side,
+    TradeType,
+)
 from b3_ir.domain.options import settle_options
-from b3_ir.domain.positions import PositionLedger, build_positions
+from b3_ir.domain.positions import PositionLedger, RealizedResult, build_positions
 from b3_ir.money import ZERO
 from b3_ir.rules import UNVERIFIED
 
@@ -39,6 +47,30 @@ def _exercise_day_warnings(
     ]
 
 
+def _unknown_cost_results(operations: Sequence[Operation]) -> list[RealizedResult]:
+    """Results of tickers whose average cost is unknown.
+
+    Day trades do not depend on it and are computed. A swing sale keeps its value,
+    because the R$ 20 mil limit is on every stock sale of the month, but no result.
+    """
+    results = build_positions([op for op in operations if op.trade_type is TradeType.DAY]).realized
+    results.extend(
+        RealizedResult(
+            op.trade_date,
+            op.ticker,
+            op.asset_class,
+            TradeType.SWING,
+            op.gross_value,
+            ZERO,
+            ZERO,
+            unknown_cost=True,
+        )
+        for op in operations
+        if op.trade_type is TradeType.SWING and op.side is Side.SELL and op.asset_class
+    )
+    return results
+
+
 def build_ledger(
     operations: Sequence[Operation],
     events: Iterable[LedgerEvent] = (),
@@ -50,6 +82,8 @@ def build_ledger(
     the holder's open options become positions: the writer owes them, does not own them.
     """
     events = list(events)
+    unknown = [op for op in operations if op.unknown_cost]
+    operations = [op for op in operations if not op.unknown_cost]
     options = [op for op in operations if op.asset_class is AssetClass.OPTION]
     others = [op for op in operations if op.asset_class is not AssetClass.OPTION]
     outcome = settle_options(
@@ -71,6 +105,9 @@ def build_ledger(
                 held.ticker, AssetClass.OPTION, held.quantity, held.total_premium
             )
     ledger.realized.extend(outcome.realized)
+    ledger.realized.extend(
+        _unknown_cost_results([op for op in unknown if until is None or op.trade_date <= until])
+    )
     ledger.realized.sort(key=lambda r: (r.date, r.ticker, r.trade_type))
     ledger.warnings.extend(outcome.warnings)
     ledger.warnings.extend(_exercise_day_warnings(outcome.exercises, others, until))

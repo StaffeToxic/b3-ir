@@ -12,6 +12,7 @@ from pathlib import Path
 
 from b3_ir.catalog import load_catalog
 from b3_ir.domain.classify import asset_class_of, classify
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import (
     AssetClass,
     CorporateEvent,
@@ -125,6 +126,7 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
                         "contada(s) uma vez só"
                     )
                 inputs.unsupported.extend(notes.unsupported)
+                inputs.warnings.extend(notes.warnings)
                 continue
             if suffix == ".xlsx":
                 statement = parse_b3_statement(path)
@@ -139,9 +141,16 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
             # One bad file must not hide the others (spec, edge cases).
             inputs.unsupported.append(str(exc))
             continue
+        except Exception as exc:
+            # Whatever a broken file raises, the user must learn that it was left out.
+            inputs.unsupported.append(
+                f"{path.name}: não foi possível ler o arquivo ({type(exc).__name__}: {exc})"
+            )
+            continue
         inputs.ignored.append(path.name)
     _merge(inputs, per_file)
     _drop_unsupported(inputs)
+    _set_aside_unbalanced(inputs)
     return inputs
 
 
@@ -285,9 +294,44 @@ def _drop_unsupported(inputs: Inputs) -> None:
     inputs.income = kept
 
 
-def _refuse_linked(events: Sequence[LedgerEvent], refused: dict[str, str]) -> None:
-    """Extend the refusal to assets whose cost depends on a refused one."""
-    links = [
+def _set_aside_unbalanced(inputs: Inputs) -> None:
+    """Keep a ticker whose history does not add up from stopping the others.
+
+    A sale without its purchase is the usual case: old notes are missing. The trades
+    stay, marked, because their value counts for the exemption limit of the month.
+    """
+    overrides = load_catalog().asset_classes
+    groups = {op.ticker: {op.ticker} for op in inputs.operations}
+    for event in inputs.events:
+        groups.setdefault(event.ticker, {event.ticker})
+    for first, second, _ in _links(inputs.events):
+        joined = groups.setdefault(first, {first}) | groups.setdefault(second, {second})
+        for ticker in joined:
+            groups[ticker] = joined
+    broken: set[str] = set()
+    for tickers in sorted({frozenset(group) for group in groups.values()}, key=sorted):
+        operations, _ = classify((o for o in inputs.operations if o.ticker in tickers), overrides)
+        try:
+            build_ledger(operations, [e for e in inputs.events if e.ticker in tickers])
+        except UnsupportedOperationError as exc:
+            broken |= tickers
+            names = ", ".join(sorted(tickers))
+            inputs.unsupported.append(
+                f"{exc}. {names} ficou fora do cálculo, exceto day trade; os outros ativos foram "
+                "calculados, mas o imposto pode mudar. Corrija o arquivo, envie as notas que "
+                "faltam ou informe um saldo_inicial no CSV"
+            )
+    if not broken:
+        return
+    inputs.events = [event for event in inputs.events if event.ticker not in broken]
+    inputs.operations = [
+        replace(op, unknown_cost=True) if op.ticker in broken else op for op in inputs.operations
+    ]
+
+
+def _links(events: Sequence[LedgerEvent]) -> list[tuple[str, str, str]]:
+    """Pairs of tickers where the cost of one depends on the other."""
+    return [
         (event.ticker, event.new_ticker, "troca de ticker")
         for event in events
         if isinstance(event, TickerChange)
@@ -296,6 +340,11 @@ def _refuse_linked(events: Sequence[LedgerEvent], refused: dict[str, str]) -> No
         for event in events
         if isinstance(event, OptionEvent) and event.underlying
     ]
+
+
+def _refuse_linked(events: Sequence[LedgerEvent], refused: dict[str, str]) -> None:
+    """Extend the refusal to assets whose cost depends on a refused one."""
+    links = _links(events)
     for _ in links:  # a chain of n links needs at most n passes
         for first, second, kind in links:
             for ticker, other in ((first, second), (second, first)):
