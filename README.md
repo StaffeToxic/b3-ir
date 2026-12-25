@@ -7,90 +7,131 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
-**Calcule o Imposto de Renda de ações, FIIs e ETFs da B3 no seu computador**:
-preço médio, apuração mensal, DARF, day trade, isenção de vendas de ações e os
-dados da declaração anual (DIRPF). Interface no navegador, linha de comando e
-biblioteca Python — com cada regra ligada ao texto da lei.
+**Do extrato da B3 à declaração: o Imposto de Renda de ações, FIIs, ETFs, BDRs, Fiagros e
+opções, calculado no seu computador.** Você abre os arquivos e vê o DARF de cada mês, o que
+falta resolver e cada valor da declaração com o campo onde informar. Cada regra está ligada
+ao texto da lei.
 
-![b3-ir em uso: aceite do termo, dados de exemplo, resumo, apuração mensal e declaração anual](docs/img/demo.gif)
+![Demonstração: aceite do termo, resumo do ano, DARFs, conferência, declaração e simulação](docs/img/demo.gif)
 
-> 🇺🇸 **English summary below** — [jump to it](#english).
+<sub>Todas as imagens usam dados fictícios.</sub>
+
+[Baixar](#baixar) · [O que ele faz](#o-que-ele-faz) · [Seus arquivos](#seus-arquivos) ·
+[Linha de comando](#linha-de-comando) · [O que ele não calcula](#o-que-ele-não-calcula) ·
+[English](#english)
+
+> [!WARNING]
+> O b3-ir **não é consultoria tributária**. Você é o único responsável por conferir os
+> valores e pela sua declaração. Leia o
+> [Termo de Isenção de Responsabilidade](DISCLAIMER.md) antes de usar.
 
 ## Baixar
 
 | Para | Como |
 |---|---|
-| **Windows, sem instalar nada** | Baixe o `b3-ir-windows-x64.exe` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest) e dê dois cliques: o navegador abre com a interface. |
+| **Windows, sem instalar nada** | Baixe o `b3-ir-windows-x64.exe` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest) e dê dois cliques: o navegador abre com a página. |
 | **macOS (Apple Silicon) e Linux (x64)** | Baixe `b3-ir-macos-arm64` ou `b3-ir-linux-x64` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest), dê permissão com `chmod +x` e execute no terminal. |
-| **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ https://github.com/StaffeToxic/b3-ir/releases/download/v0.2.0/b3_ir-0.2.0-py3-none-any.whl"` e depois `b3-ir web` |
+| **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ git+https://github.com/StaffeToxic/b3-ir"` e depois `b3-ir web` |
 
-O executável não é assinado digitalmente, então o Windows pode mostrar "O Windows
-protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
-Para conferir que o arquivo saiu deste repositório, use o atestado de origem
+> [!NOTE]
+> Este README descreve a **versão 0.3, ainda não lançada**. Os executáveis publicados são da
+> 0.2 e não têm as telas de DARFs, Conferência e Simulação, os gráficos nem o guia da
+> declaração. As mudanças estão no [CHANGELOG](CHANGELOG.md).
+
+<details>
+<summary>O Windows mostrou "O Windows protegeu o computador"?</summary>
+
+O executável não é assinado digitalmente. Clique em **Mais informações → Executar assim
+mesmo**. Para conferir que o arquivo saiu deste repositório, use o atestado de origem
 (`gh attestation verify b3-ir-windows-x64.exe --repo StaffeToxic/b3-ir`) ou compare o
 SHA-256 publicado na página da versão. Veja [SECURITY.md](SECURITY.md).
 
-> [!WARNING]
-> **Versão 0.2.** O b3-ir **não é consultoria tributária**. Você é o único responsável por
-> conferir os valores e pela sua declaração. Leia o
-> [Termo de Isenção de Responsabilidade](DISCLAIMER.md) antes de usar.
+</details>
 
-## Princípios
+## O que ele faz
 
-- **Toda regra fiscal tem fonte legal citada** em [`docs/regras-fiscais.md`](docs/regras-fiscais.md),
-  e o texto da lei está versionado em [`legislacao/`](legislacao/) (Planalto e Receita
-  Federal, com SHA-256 da fonte). Um teste falha se uma lei citada não estiver lá.
-  Regra não confirmada aparece como `UNVERIFIED` no relatório.
-- **Valores exatos**: dinheiro em `Decimal`, nunca ponto flutuante.
-- **Privacidade**: tudo roda localmente, sem acesso à internet e sem telemetria.
-- **Escopo honesto**: futuros, termo, FI-Infra, FIP, FIDC, ETFs de renda fixa, renda fixa, criptoativos, ativos no
-  exterior, aluguel de ações e venda a descoberto ficam de fora e são **recusados
-  explicitamente**, nunca calculados em silêncio.
+### Mostra o ano inteiro
 
-> **Sobre o extra `pdf`:** a leitura de notas usa o correpy, que depende do
-> PyMuPDF, licenciado como **AGPL-3.0**. Por isso ele é opcional: o b3-ir em si
-> continua MIT, e só quem instala `b3-ir[pdf]` passa a usar código AGPL.
+Resultado de cada mês, vendas de ações contra o limite de isenção de R$ 20 mil, prejuízo a
+compensar e proventos. Cada gráfico também abre como tabela.
 
-## Uso
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/resumo-escuro.png">
+  <img src="docs/img/resumo-claro.png" alt="Resumo do ano com quatro cartões e quatro gráficos: resultado, limite de isenção, prejuízo e proventos">
+</picture>
 
-### Interface no navegador
+### Controla os DARFs
 
-```bash
-b3-ir web
-```
+Cada DARF aparece como pago, a vencer ou vencido, com a multa e os juros para pagamento
+hoje. Registre os que você já pagou e baixe o arquivo para usar na próxima vez.
 
-Abre uma página no seu navegador. Marque o aceite do termo de isenção de
-responsabilidade (pedido a cada uso), arraste as notas, os extratos ou uma pasta
-inteira e veja a apuração mensal, a carteira e a declaração anual. Há um botão para
-testar com dados de exemplo.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/darfs-escuro.png">
+  <img src="docs/img/darfs-claro.png" alt="Lista de DARFs com um pago, dois vencidos com multa e juros e um a vencer">
+</picture>
 
-O servidor escuta só em `127.0.0.1`, exige um token (guardado na sua pasta de
-configuração, para que uma aba aberta continue valendo depois de reiniciar), não
-carrega nada da internet e apaga os arquivos ao fim de cada análise.
+### Aponta o que resolver antes de declarar
 
-![Tela inicial com o aceite do termo](docs/img/interface-inicio.png)
+DARF sem pagamento, ativo sem custo conhecido, negócio sem taxas, regra sem confirmação
+oficial: o que muda os valores vem primeiro.
 
-![Resumo do ano: DARF, isentos, prejuízo a compensar e pendências](docs/img/interface-resultado.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/conferencia-escuro.png">
+  <img src="docs/img/conferencia-claro.png" alt="Conferência com um item a resolver, três a conferir e os demais certos">
+</picture>
 
-![Apuração mensal com a guia de DARF](docs/img/interface-mensal.png)
+### Diz onde informar cada valor
 
-### Linha de comando
+Cada bem, rendimento e mês de renda variável vem com o campo da declaração, a descrição
+pronta e um botão de copiar. Marque "Já preenchi" para não se perder. Dali você também imprime
+o relatório ou baixa um **pacote para o contador**, com planilhas e o cálculo de cada mês.
 
-As entradas podem ser notas de corretagem em PDF (com o extra `pdf`), os extratos
-da Área do Investidor da B3 em XLSX ou um CSV simples, todos juntos:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/declaracao-escuro.png">
+  <img src="docs/img/declaracao-claro.png" alt="Guia da declaração com os bens, o campo de cada um e botões de copiar">
+</picture>
 
-- **Negociação** (XLSX): operações, quando você não tem todas as notas. Não traz
-  custos; se a nota da mesma operação existir, a nota prevalece.
-- **Movimentação** (XLSX): desdobramentos, grupamentos, bonificações e proventos.
+### Simula uma venda antes de você vender
 
-Para as notas, **use uma pasta por corretora**: o nome da pasta identifica a
-corretora, e day trade só existe dentro da mesma corretora.
+Compare dois cenários lado a lado. No exemplo, vender 100 ações a menos mantém o mês dentro
+da isenção. É uma estimativa do imposto, não uma recomendação de investimento.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/simulacao-escuro.png">
+  <img src="docs/img/simulacao-claro.png" alt="Dois cenários de venda lado a lado, com o imposto de cada um">
+</picture>
+
+### E explica a conta
+
+A apuração mensal mostra o cálculo passo a passo, com a lei de cada etapa: preço médio com
+custos e eventos da B3, day trade separado por corretora, compensação de prejuízos e IRRF.
+
+## Privacidade
+
+- Tudo roda no seu computador: nada é enviado para a internet e não há telemetria.
+- A página só responde neste computador (`127.0.0.1`) e exige uma chave de acesso.
+- Os arquivos são apagados ao fim de cada análise. A página não guarda nada.
+
+## Seus arquivos
+
+| Arquivo | O que traz |
+|---|---|
+| **Notas de corretagem** (PDF) | Negócios com custos e IRRF. É a fonte mais completa. |
+| **Negociação**, da Área do Investidor da B3 (XLSX) | Negócios, para quando faltam notas. Não traz custos; se a nota do mesmo negócio existir, ela prevalece. |
+| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações e proventos. |
+| **CSV manual** | O que não estiver nos outros, como opções, saldo inicial e DARFs pagos. |
+
+Envie todos juntos: linhas repetidas contam uma vez só. **Use uma pasta por corretora**,
+porque day trade só existe dentro da mesma corretora:
 
 ```text
 notas/
 ├── xp/        nota-2026-03-02.pdf ...
 └── clear/     nota-2026-03-05.pdf ...
 ```
+
+<details>
+<summary><strong>Como montar o CSV manual</strong></summary>
 
 O CSV manual está em [`examples/operacoes.csv`](examples/operacoes.csv):
 
@@ -107,6 +148,7 @@ O CSV também aceita, com a coluna opcional `novo_ticker`:
 |---|---|---|
 | `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
 | `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
+| `darf_pago` | DARF que você já pagou | `data` do pagamento; mês do DARF (`2026-05`) em `ticker`; imposto em `preco`; multa e juros em `custos` |
 | `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
 | `restituicao_capital` | Redução de capital de ações | valor total recebido em `preco` |
 | `vencimento` | Opção que venceu sem exercício | `quantidade` |
@@ -123,22 +165,38 @@ data;tipo;ticker;quantidade;preco;custos;irrf;novo_ticker
 Opções entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
 recusada: ainda não houve uma nota real para conferir a leitura.
 
+</details>
+
+## Linha de comando
+
+| Comando | Para quê |
+|---|---|
+| `b3-ir web` | Abrir a página no navegador |
+| `b3-ir mensal` | Apuração e DARF de cada mês |
+| `b3-ir explicar` | Passo a passo de um mês, com a lei de cada etapa |
+| `b3-ir posicoes` | Carteira e preço médio |
+| `b3-ir simular` | Imposto estimado de uma venda |
+| `b3-ir darf` | Multa e juros de um DARF atrasado |
+| `b3-ir conferir` | O que resolver antes de declarar |
+| `b3-ir declaracao` | Cada valor da declaração e o campo onde informar |
+| `b3-ir anual` | Dados da declaração em texto, JSON ou CSV |
+| `b3-ir pacote` | ZIP com planilhas e relatório para o contador |
+
+Os exemplos usam o arquivo de [`examples/`](examples/):
+
 ```bash
 b3-ir mensal examples/operacoes.csv
-b3-ir posicoes examples/operacoes.csv --data 2026-04-30
-b3-ir mensal examples/operacoes.csv --formato json
-b3-ir anual examples/operacoes.csv --ano 2026
-b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
-
-# passo a passo de um mês, com a lei de cada etapa
 b3-ir explicar 2026-05 examples/operacoes.csv
-# quanto de imposto uma venda geraria (estimativa, não é recomendação)
+b3-ir posicoes examples/operacoes.csv --data 2026-04-30
 b3-ir simular examples/operacoes.csv --vender ITSA4:60:13,50 --data 2026-06-10
-# multa e juros de um DARF atrasado
 b3-ir darf --valor 91,81 --periodo 2026-05 --pagamento 2026-08-10
+b3-ir conferir examples/operacoes.csv --ano 2026
+b3-ir declaracao examples/operacoes.csv --ano 2026
+b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
+b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
 ```
 
-Saída (trecho):
+Trecho da saída de `mensal`:
 
 ```text
 == 2026-05 ==
@@ -148,13 +206,40 @@ Saída (trecho):
   DARF 6015: R$ 91,81 (período 2026-05, vence 30/06/2026)
 ```
 
-Código de saída `3` indica resultado incompleto: arquivo não suportado ou regra
-ainda `UNVERIFIED`. O contrato completo está em
-[`specs/001-ir-mvp/contracts/cli.md`](specs/001-ir-mvp/contracts/cli.md).
+O código de saída `3` indica que há algo a resolver: arquivo não suportado, regra sem
+confirmação ou item bloqueante na conferência. Os contratos estão em
+[`specs/001-ir-mvp/contracts/cli.md`](specs/001-ir-mvp/contracts/cli.md) e
+[`specs/004-declaration-guide/spec.md`](specs/004-declaration-guide/spec.md).
+
+## O que ele não calcula
+
+Ficam de fora futuros, termo, aluguel de ações, venda a descoberto, FI-Infra, FIP, FIDC, ETFs
+de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
+**recusa e avisa**, em vez de calcular errado em silêncio.
+
+Também há limites que você precisa conhecer:
+
+- **Venda sem a compra:** se faltar a compra de um ativo vendido, o cálculo inteiro para e diz
+  qual é. Informe a compra ou o `saldo_inicial` pelo CSV.
+- **Nomes dos campos da declaração:** são os de 2026. Para os anos seguintes, a página avisa
+  que eles podem mudar.
+- **Opções:** entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
+  recusada, porque ainda não houve uma nota real para conferir a leitura.
+- **Pontos em que a lei não é clara:** aparecem como `UNVERIFIED` ou como aviso, para você
+  conferir.
+
+## Por que confiar na conta
+
+- **Toda regra fiscal tem fonte legal citada** em [`docs/regras-fiscais.md`](docs/regras-fiscais.md),
+  e o texto da lei está em [`legislacao/`](legislacao/), com o SHA-256 da fonte oficial. Um
+  teste falha se uma lei citada não estiver lá.
+- **Valores exatos:** dinheiro em `Decimal`, nunca ponto flutuante.
+- **Testes** no Windows, macOS e Linux, incluindo carteiras geradas ao acaso para conferir se
+  as contas fecham.
 
 ## Ajude a validar
 
-O b3-ir está na versão 0.2 e precisa de testes com arquivos reais. Não é preciso programar:
+O b3-ir precisa de testes com arquivos reais. Não é preciso programar:
 
 - **Extrato de Negociação da B3:** o leitor foi escrito sem um arquivo real em mãos.
   Confirme os títulos das colunas na [issue 5](https://github.com/StaffeToxic/b3-ir/issues/5).
@@ -166,14 +251,10 @@ O b3-ir está na versão 0.2 e precisa de testes com arquivos reais. Não é pre
 
 ## Projetos parecidos
 
-- [COIR](https://github.com/MarceloPCF/COIR): aplicativo para Windows, mais completo
-  (opções, futuros, multa e juros do DARF). Licença AGPL-3.0.
-- [correpy](https://github.com/thiagosalvatore/correpy): biblioteca Python que lê
-  notas SINACOR, sem cálculo de imposto. Licença Apache-2.0.
-
-O b3-ir é uma **biblioteca + CLI multiplataforma** com licença MIT, para quem quer
-integrar o cálculo em scripts, planilhas ou outros sistemas, com cada regra
-rastreável até o texto da lei.
+- [COIR](https://github.com/MarceloPCF/COIR): aplicativo para Windows, que também calcula
+  futuros. Licença AGPL-3.0.
+- [correpy](https://github.com/thiagosalvatore/correpy): biblioteca Python que lê notas
+  SINACOR, sem cálculo de imposto. Licença Apache-2.0.
 
 ## English
 
@@ -181,7 +262,10 @@ rastreável até o texto da lei.
 your own computer.** It reads SINACOR brokerage notes (PDF) and B3 investor-area
 statements (XLSX), keeps the weighted average cost through splits and bonus
 shares, pairs day trades per broker, and produces the monthly tax slips (DARF) and
-the annual return (DIRPF) data.
+the annual return (DIRPF) data. The local web page shows charts of the year, tracks paid
+and overdue DARFs with fine and interest, lists what to fix before filing, gives each value
+with the form field it goes in, compares two sales before you make them, and exports a
+package for your accountant.
 
 What makes it different:
 
@@ -212,3 +296,7 @@ since the tax rules are Brazilian.
 
 [MIT](LICENSE) © 2026 Anthony Oliveira. Uso sujeito ao
 [Termo de Isenção de Responsabilidade](DISCLAIMER.md).
+
+A leitura de notas em PDF (extra `pdf`) usa o correpy, que depende do PyMuPDF, licenciado
+como **AGPL-3.0**. Por isso ela é opcional: o b3-ir em si continua MIT, e só quem instala
+`b3-ir[pdf]` passa a usar código AGPL.

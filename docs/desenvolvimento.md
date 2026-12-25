@@ -19,7 +19,8 @@ src/b3_ir/
 ├── parsers/     entradas: CSV manual, notas SINACOR (PDF), extratos da B3 (XLSX), deduplicação
 ├── data/        tabela de ativos gerada do COTAHIST da B3
 ├── catalog.py   nome de pregão → ticker → classe
-├── report/      saídas em texto, JSON e CSV
+├── report/      saídas em texto, JSON, CSV, HTML e pacote ZIP
+├── overview.py  visão de cada ano: gráficos, DARFs, guia e conferência (CLI e web)
 ├── inputs.py    leitura e unificação de todas as entradas (CLI e web)
 ├── web/         interface local: servidor só em 127.0.0.1 e página única
 ├── rules.py     registro único de regras fiscais com fonte legal

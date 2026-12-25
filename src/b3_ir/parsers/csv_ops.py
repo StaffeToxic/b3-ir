@@ -12,6 +12,7 @@ from pathlib import Path
 from b3_ir.domain.models import (
     CapitalReturn,
     CorporateEvent,
+    DarfPayment,
     EventKind,
     LedgerEvent,
     LossBucket,
@@ -41,6 +42,7 @@ class CsvParseResult:
     operations: list[Operation] = field(default_factory=list)
     events: list[LedgerEvent] = field(default_factory=list)
     prior_losses: list[PriorLoss] = field(default_factory=list)
+    payments: list[DarfPayment] = field(default_factory=list)
 
 
 def _number(text: str | None, default: Decimal | None = None) -> Decimal:
@@ -144,6 +146,10 @@ def _parse_ledger_row(
             _require_empty(row, "quantidade", "custos", "irrf")
             amount = _number(row.get("preco"))
             result.events.append(CapitalReturn(day, ticker, amount, source))
+        case "darf_pago":
+            _require_empty(row, "quantidade", "irrf")
+            principal, additions = _number(row.get("preco")), _number(row.get("custos"), ZERO)
+            result.payments.append(DarfPayment(day, ticker, principal, additions, source))
         case "vencimento" | "exercicio":
             result.events.append(parse_option_row({**row, "tipo": kind}, day, source))
         case _:

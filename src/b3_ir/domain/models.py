@@ -277,6 +277,27 @@ class PriorLoss:
 
 
 @dataclass(frozen=True, slots=True)
+class DarfPayment:
+    """A DARF the investor says was paid; ``additions`` is the fine plus the interest."""
+
+    date: date
+    period: str  # month of the assessment, YYYY-MM
+    principal: Decimal
+    additions: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("valor do DARF", self.principal)
+        _require_non_negative("multa e juros", self.additions)
+        try:
+            first = date.fromisoformat(f"{self.period}-01")
+        except ValueError:
+            raise ValueError(f"mês do DARF inválido: {self.period!r}; use AAAA-MM") from None
+        if self.date < first:
+            raise ValueError(f"pagamento em {self.date:%d/%m/%Y}, antes do mês {self.period}")
+
+
+@dataclass(frozen=True, slots=True)
 class IncomeEntry:
     payment_date: date
     ticker: str

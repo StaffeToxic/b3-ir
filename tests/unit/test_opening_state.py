@@ -15,7 +15,7 @@ from b3_ir.domain.models import AnnualReport, AssetClass, LossBucket, PriorLoss,
 from b3_ir.domain.positions import PositionLedger, RealizedResult, build_positions
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.inputs import Inputs, load_inputs
-from b3_ir.web.server import analyze_files
+from b3_ir.web.analysis import analyze_files
 
 HEADER = "data;tipo;ticker;quantidade;preco;custos;irrf;novo_ticker\n"
 
@@ -324,8 +324,8 @@ def test_web_and_cli_agree_with_prior_losses(
         "2026-03-02;venda;BOVA11;80;130;;;\n",
         encoding="cp1252",
     )
-    web = analyze_files([("ops.csv", path.read_bytes())])
-    assert web["anos"] == [2024, 2026]
+    web = analyze_files([("ops.csv", path.read_bytes())], date(2026, 12, 25))
+    assert web["anos"] == [2024, 2025, 2026]
     assert Decimal(web["mensal"]["2024"][0]["loss_balances"]["comum"]) == Decimal("600")
     assert web["mensal"]["2026"][0]["darf"]["amount"] == "270.00"
     for year in ("2024", "2026"):
