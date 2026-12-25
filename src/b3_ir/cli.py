@@ -42,6 +42,8 @@ def _print_notes(inputs: Inputs) -> None:
 
 
 def cmd_posicoes(args: argparse.Namespace) -> int:
+    if args.formato == "csv" and not args.saida:
+        raise B3IRError("--formato csv exige --saida PASTA")
     inputs = load_inputs(args.entradas)
     until = date.fromisoformat(args.data) if args.data else None
     ledger = _ledger(inputs, until)
@@ -57,6 +59,8 @@ def cmd_posicoes(args: argparse.Namespace) -> int:
                 }
             )
         )
+    elif args.formato == "csv":
+        print(csv_out.write_positions_csv(positions, Path(args.saida)))
     else:
         print(text.positions_report(positions))
     _print_notes(inputs)
@@ -145,7 +149,8 @@ def build_parser() -> argparse.ArgumentParser:
     posicoes = sub.add_parser("posicoes", help="posições e preço médio")
     posicoes.add_argument("entradas", nargs="+", metavar="ENTRADAS")
     posicoes.add_argument("--data", help="data de corte AAAA-MM-DD")
-    posicoes.add_argument("--formato", choices=["texto", "json"], default="texto")
+    posicoes.add_argument("--formato", choices=["texto", "json", "csv"], default="texto")
+    posicoes.add_argument("--saida", help="pasta do arquivo CSV")
     posicoes.set_defaults(handler=cmd_posicoes)
 
     web = sub.add_parser("web", help="abre a interface no navegador (só neste computador)")
