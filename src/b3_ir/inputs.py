@@ -6,24 +6,34 @@ Shared by the CLI and the local web interface, so both compute the same result.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from b3_ir.catalog import load_catalog
 from b3_ir.domain.classify import asset_class_of, classify
-from b3_ir.domain.models import AssetClass, CorporateEvent, IncomeEntry, Operation
+from b3_ir.domain.models import (
+    AssetClass,
+    IncomeEntry,
+    LedgerEvent,
+    OpeningPosition,
+    Operation,
+    PriorLoss,
+    TickerChange,
+)
 from b3_ir.errors import B3IRError, ParseError, UnsupportedOperationError
 from b3_ir.parsers.b3_statements import parse_b3_statement
 from b3_ir.parsers.csv_ops import parse_operations_csv
 from b3_ir.parsers.dedup import deduplicate
 from b3_ir.parsers.sinacor import parse_sinacor
+from b3_ir.rules import UNVERIFIED
 
 
 @dataclass
 class Inputs:
     operations: list[Operation] = field(default_factory=list)
     statement_operations: list[Operation] = field(default_factory=list)
-    events: list[CorporateEvent] = field(default_factory=list)
+    events: list[LedgerEvent] = field(default_factory=list)
+    prior_losses: list[PriorLoss] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
     ignored: list[str] = field(default_factory=list)
@@ -58,6 +68,7 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
                 parsed = parse_operations_csv(path)
                 inputs.operations.extend(parsed.operations)
                 inputs.events.extend(parsed.events)
+                inputs.prior_losses.extend(parsed.prior_losses)
                 continue
             if suffix == ".pdf":
                 # Notes carry no broker id in correpy; the folder name stands for it.
@@ -94,18 +105,27 @@ def _drop_unsupported(inputs: Inputs) -> None:
     """
     catalog = load_catalog()
     classes: dict[str, AssetClass] = {}
+    heuristics: dict[str, str | None] = {}
     refused: dict[str, str] = {}
     tickers = {op.ticker for op in inputs.operations}
     tickers |= {event.ticker for event in inputs.events}
+    tickers |= {event.new_ticker for event in inputs.events if isinstance(event, TickerChange)}
     tickers |= {entry.ticker for entry in inputs.income}
     for ticker in sorted(tickers):
         try:
-            classes[ticker], _ = asset_class_of(ticker, catalog.asset_classes, catalog.refused)
+            classes[ticker], heuristics[ticker] = asset_class_of(
+                ticker, catalog.asset_classes, catalog.refused
+            )
         except UnsupportedOperationError as exc:
             refused[ticker] = str(exc)
+    _refuse_linked(inputs.events, refused)
     inputs.unsupported.extend(refused.values())
     inputs.operations = [op for op in inputs.operations if op.ticker not in refused]
-    inputs.events = [event for event in inputs.events if event.ticker not in refused]
+    inputs.events = [
+        _with_class(event, classes, heuristics, inputs.warnings)
+        for event in inputs.events
+        if event.ticker not in refused
+    ]
     kept: list[IncomeEntry] = []
     for entry in inputs.income:
         if entry.ticker in refused:
@@ -119,3 +139,42 @@ def _drop_unsupported(inputs: Inputs) -> None:
             continue
         kept.append(entry)
     inputs.income = kept
+
+
+def _refuse_linked(events: Sequence[LedgerEvent], refused: dict[str, str]) -> None:
+    """Extend the refusal through ticker changes: the cost of one side comes from the other."""
+    changes = [event for event in events if isinstance(event, TickerChange)]
+    for _ in changes:  # a chain of n changes needs at most n passes
+        for change in changes:
+            pair = (change.ticker, change.new_ticker)
+            for ticker, other in (pair, pair[::-1]):
+                if other in refused and ticker not in refused:
+                    reason = f"troca de ticker com {other}, que não é suportado"
+                    refused[ticker] = str(UnsupportedOperationError(ticker, reason))
+
+
+def _with_class(
+    event: LedgerEvent,
+    classes: dict[str, AssetClass],
+    heuristics: dict[str, str | None],
+    warnings: list[str],
+) -> LedgerEvent:
+    """Fill the asset class of events that open a position, recording doubts about it."""
+    if isinstance(event, OpeningPosition):
+        ticker = event.ticker
+        event = replace(event, asset_class=classes[ticker])
+    elif isinstance(event, TickerChange):
+        ticker = event.new_ticker
+        event = replace(event, new_asset_class=classes[ticker])
+        old_class, new_class = classes[event.ticker], classes[ticker]
+        if old_class is not new_class:
+            warnings.append(
+                f"{UNVERIFIED}: troca de {event.ticker} ({old_class}) por {ticker} ({new_class}): "
+                "a manutenção do custo entre classes diferentes não foi confirmada"
+            )
+    else:
+        return event
+    warning = heuristics[ticker]
+    if warning and warning not in warnings:
+        warnings.append(warning)
+    return event

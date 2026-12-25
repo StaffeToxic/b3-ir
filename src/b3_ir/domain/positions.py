@@ -11,15 +11,19 @@ from decimal import Decimal
 from b3_ir.domain.classify import require_classified
 from b3_ir.domain.models import (
     AssetClass,
+    CapitalReturn,
     CorporateEvent,
     EventKind,
+    LedgerEvent,
+    OpeningPosition,
     Operation,
     Position,
     Side,
+    TickerChange,
     TradeType,
 )
 from b3_ir.errors import UnsupportedOperationError
-from b3_ir.money import ZERO
+from b3_ir.money import ZERO, brl_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,19 +51,81 @@ class PositionLedger:
         )
 
 
-def _event_rank(item: Operation | CorporateEvent) -> int:
-    # Same day: corporate events and buys (credits) before sells (debits).
-    if isinstance(item, CorporateEvent):
-        return 0
-    return 1 if item.side is Side.BUY else 2
+def _event_rank(item: Operation | LedgerEvent) -> int:
+    """Order of items on the same day; items of equal rank keep the input order.
+
+    1. splits, reverse splits and bonuses; 2. capital returns; 3. ticker changes, so
+    trades of that day already find the new ticker; 4. buys; 5. sells; 6. opening
+    positions, which are the state at the end of the day.
+    """
+    match item:
+        case CorporateEvent():
+            return 1
+        case CapitalReturn():
+            return 2
+        case TickerChange():
+            return 3
+        case Operation():
+            return 4 if item.side is Side.BUY else 5
+        case OpeningPosition():
+            return 6
 
 
-def _apply_event(ledger: PositionLedger, event: CorporateEvent) -> None:
-    current = ledger.positions.get(event.ticker)
+def _held(ledger: PositionLedger, ticker: str, label: str) -> Position:
+    current = ledger.positions.get(ticker)
     if current is None or current.quantity == ZERO:
+        raise UnsupportedOperationError(label, "evento sem posição aberta")
+    return current
+
+
+def _apply_opening(ledger: PositionLedger, opening: OpeningPosition) -> None:
+    if opening.asset_class is None:
+        raise ValueError(f"saldo inicial não classificado: {opening.ticker}")
+    ledger.positions[opening.ticker] = Position(
+        opening.ticker,
+        opening.asset_class,
+        opening.quantity,
+        opening.quantity * opening.unit_cost,
+    )
+
+
+def _apply_ticker_change(ledger: PositionLedger, change: TickerChange) -> None:
+    """Move the whole cost to the new ticker (IN RFB 1.585/2015, art. 58, § 6º)."""
+    if change.new_asset_class is None:
+        raise ValueError(f"troca de ticker não classificada: {change.new_ticker}")
+    label = f"troca de {change.ticker} por {change.new_ticker} em {change.date}"
+    old = _held(ledger, change.ticker, label)
+    new = ledger.positions.get(change.new_ticker)
+    ledger.positions[change.ticker] = Position(change.ticker, old.asset_class, ZERO, ZERO)
+    ledger.positions[change.new_ticker] = Position(
+        change.new_ticker,
+        change.new_asset_class,
+        (new.quantity if new else ZERO) + change.quantity,
+        (new.total_cost if new else ZERO) + old.total_cost,
+    )
+
+
+def _apply_capital_return(ledger: PositionLedger, event: CapitalReturn) -> None:
+    """Reduce the cost by the cash received (IN RFB 1.585/2015, art. 58, § 8º)."""
+    label = f"restituição de capital de {event.ticker} em {event.date}"
+    current = _held(ledger, event.ticker, label)
+    if current.asset_class is not AssetClass.STOCK:
         raise UnsupportedOperationError(
-            f"{event.kind} {event.ticker} em {event.date}", "evento sem posição aberta"
+            label, "a regra confirmada (IN RFB 1.585/2015, art. 58, § 8º) só trata de ações"
         )
+    if event.amount > current.total_cost:
+        raise UnsupportedOperationError(
+            label,
+            f"valor de R$ {brl_text(event.amount)} maior que o custo de "
+            f"R$ {brl_text(current.total_cost)}; tratamento do excesso não confirmado",
+        )
+    ledger.positions[event.ticker] = Position(
+        event.ticker, current.asset_class, current.quantity, current.total_cost - event.amount
+    )
+
+
+def _apply_corporate_event(ledger: PositionLedger, event: CorporateEvent) -> None:
+    current = _held(ledger, event.ticker, f"{event.kind} {event.ticker} em {event.date}")
     quantity = current.quantity + event.quantity_delta
     if quantity <= ZERO:
         raise UnsupportedOperationError(
@@ -142,31 +208,66 @@ def _day_trade_results(operations: Sequence[Operation]) -> list[RealizedResult]:
     return results
 
 
+def _check_openings(operations: Sequence[Operation], events: Sequence[LedgerEvent]) -> None:
+    """Refuse an opening position whose cost would be counted twice."""
+    openings: dict[str, OpeningPosition] = {}
+    activity = [(op.ticker, op.trade_date) for op in operations]
+    for event in events:
+        if isinstance(event, OpeningPosition):
+            if event.ticker in openings:
+                raise UnsupportedOperationError(
+                    f"saldo inicial de {event.ticker} em {event.date}",
+                    f"já existe outro saldo inicial em {openings[event.ticker].date}",
+                )
+            openings[event.ticker] = event
+            continue
+        activity.append((event.ticker, event.date))
+        if isinstance(event, TickerChange):
+            activity.append((event.new_ticker, event.date))
+    for ticker, day in activity:
+        opening = openings.get(ticker)
+        if opening is not None and day <= opening.date:
+            raise UnsupportedOperationError(
+                f"saldo inicial de {ticker} em {opening.date}",
+                f"há operação ou evento de {ticker} em {day}, até a data do saldo: o custo "
+                "seria contado duas vezes; mantenha só um dos dois",
+            )
+
+
 def build_positions(
     operations: Sequence[Operation],
-    events: Iterable[CorporateEvent] = (),
+    events: Iterable[LedgerEvent] = (),
     until: date | None = None,
 ) -> PositionLedger:
-    """Replay classified operations and corporate events in date order."""
+    """Replay classified operations and events in date order (same day: _event_rank)."""
     require_classified(operations)
+    events = list(events)
+    _check_openings(operations, events)
     in_range_ops = [op for op in operations if until is None or op.trade_date <= until]
-    timeline: list[Operation | CorporateEvent] = [
+    timeline: list[Operation | LedgerEvent] = [
         op for op in in_range_ops if op.trade_type is TradeType.SWING
     ]
     timeline.extend(ev for ev in events if until is None or ev.date <= until)
     timeline.sort(
         key=lambda item: (
-            item.date if isinstance(item, CorporateEvent) else item.trade_date,
+            item.trade_date if isinstance(item, Operation) else item.date,
             _event_rank(item),
         )
     )
 
     ledger = PositionLedger()
     for item in timeline:
-        if isinstance(item, CorporateEvent):
-            _apply_event(ledger, item)
-        else:
-            _apply_swing(ledger, item)
+        match item:
+            case Operation():
+                _apply_swing(ledger, item)
+            case CorporateEvent():
+                _apply_corporate_event(ledger, item)
+            case OpeningPosition():
+                _apply_opening(ledger, item)
+            case TickerChange():
+                _apply_ticker_change(ledger, item)
+            case CapitalReturn():
+                _apply_capital_return(ledger, item)
     ledger.realized.extend(_day_trade_results(in_range_ops))
     ledger.realized.sort(key=lambda r: (r.date, r.ticker, r.trade_type))
     return ledger

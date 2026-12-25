@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, urlparse
 
 from b3_ir import __version__
 from b3_ir.domain.annual import build_annual_report
-from b3_ir.domain.assessment import CarryState, assess_year
+from b3_ir.domain.assessment import assess_years
 from b3_ir.domain.positions import build_positions
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import load_inputs
@@ -90,11 +90,12 @@ def analyze_files(uploads: list[tuple[str, bytes]]) -> dict[str, Any]:
     )
     monthly: dict[str, Any] = {}
     annual: dict[str, Any] = {}
-    carry: CarryState | None = None
+    assessed = assess_years(ledger.realized, years[-1], inputs.prior_losses) if years else {}
     for year in years:
-        months, carry = assess_year(ledger.realized, year, carry)
-        monthly[str(year)] = months
-        annual[str(year)] = build_annual_report(operations, inputs.events, inputs.income, year)
+        monthly[str(year)] = assessed.get(year, [])
+        annual[str(year)] = build_annual_report(
+            operations, inputs.events, inputs.income, year, inputs.prior_losses
+        )
     result = to_jsonable(
         {
             "anos": years,

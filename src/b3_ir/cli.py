@@ -10,7 +10,7 @@ from pathlib import Path
 
 from b3_ir import __version__, commands, rules
 from b3_ir.domain.annual import build_annual_report
-from b3_ir.domain.assessment import assess_year
+from b3_ir.domain.assessment import assess_years
 from b3_ir.domain.models import MonthlyAssessment
 from b3_ir.domain.positions import PositionLedger, build_positions
 from b3_ir.errors import B3IRError
@@ -70,10 +70,7 @@ def cmd_mensal(args: argparse.Namespace) -> int:
     year: int | None = args.ano or (years[-1] if years else None)
     assessments: list[MonthlyAssessment] = []
     if year is not None:
-        opening = None
-        for previous in (y for y in years if y < year):
-            _, opening = assess_year(ledger.realized, previous, opening)
-        assessments, _ = assess_year(ledger.realized, year, opening)
+        assessments = assess_years(ledger.realized, year, inputs.prior_losses)[year]
     if args.formato == "json":
         print(
             json_out.dumps(
@@ -94,7 +91,9 @@ def cmd_mensal(args: argparse.Namespace) -> int:
 
 def cmd_anual(args: argparse.Namespace) -> int:
     inputs = load_inputs(args.entradas)
-    report = build_annual_report(inputs.classified(), inputs.events, inputs.income, args.ano)
+    report = build_annual_report(
+        inputs.classified(), inputs.events, inputs.income, args.ano, inputs.prior_losses
+    )
     if args.formato == "csv":
         if not args.saida:
             raise B3IRError("--formato csv exige --saida PASTA")
