@@ -78,6 +78,12 @@ Componentes:
 """
 
 
+PRIVACY = """<strong>Privacidade:</strong> esta página baixa só o próprio programa. Antes de
+  ler seus arquivos, ela bloqueia a própria conexão, e o cálculo roda aqui no navegador. O
+  GitHub, que hospeda o site, vê o endereço IP de quem o abre, nunca os arquivos.<br>
+  """
+
+
 def fetch(url: str, sha256: str, cache: Path) -> Path:
     target = cache / url.rpartition("/")[2]
     if not target.exists():
@@ -109,8 +115,9 @@ def build_page(source: str) -> str:
     scripts = re.findall(r"<script>(.*?)</script>", page, re.DOTALL)
     if len(scripts) != 1:
         raise SystemExit(f"expected one inline script, found {len(scripts)}")
+    script = integrity(scripts[0].encode())
     policy = (
-        f"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '{integrity(scripts[0].encode())}'; "
+        f"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '{script}'; "
         "style-src 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src 'self'; "
         "form-action 'none'; base-uri 'none'"
     )
@@ -125,7 +132,7 @@ def build_page(source: str) -> str:
     return swap(
         page,
         "b3-ir · software livre (MIT) · os arquivos",
-        f'b3-ir · <a href="{html.escape(source)}">código-fonte</a> · '
+        f'{PRIVACY}b3-ir · <a href="{html.escape(source)}">código-fonte</a> · '
         '<a href="licencas.txt">licenças</a> · os arquivos',
     )
 
