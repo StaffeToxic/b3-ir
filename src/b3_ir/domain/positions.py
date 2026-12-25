@@ -33,6 +33,7 @@ class RealizedResult:
     sale_value: Decimal  # gross sale value, used for the stock exemption test
     result: Decimal  # sale value - sale costs - cost basis
     irrf: Decimal
+    exercise: bool = False  # shares delivered in an option exercise
 
 
 @dataclass
@@ -108,6 +109,7 @@ def _apply_swing(ledger: PositionLedger, op: Operation) -> None:
             op.gross_value,
             op.gross_value - op.costs - cost_basis,
             op.irrf,
+            op.exercise,
         )
     )
 

@@ -21,11 +21,13 @@ from b3_ir.money import ZERO, brl_text, quantize_cents
 BUCKET_COMMON = "comum"
 BUCKET_DAY = "day_trade"
 BUCKET_FII = "fii"
+BUCKET_FIAGRO = "fiagro"
 
 _RATE_RULE = {
     BUCKET_COMMON: "stock_swing_rate",
     BUCKET_DAY: "day_trade_rate",
     BUCKET_FII: "fii_rate",
+    BUCKET_FIAGRO: "fiagro_rate",
 }
 
 
@@ -37,21 +39,32 @@ class CarryState:
         (BUCKET_COMMON, ZERO),
         (BUCKET_DAY, ZERO),
         (BUCKET_FII, ZERO),
+        (BUCKET_FIAGRO, ZERO),
     )
     irrf: Decimal = ZERO
     tax_below_minimum: Decimal = ZERO
 
     def loss(self, bucket: str) -> Decimal:
-        return dict(self.losses)[bucket]
+        return dict(self.losses).get(bucket, ZERO)
+
+
+# (swing, day trade) category of each class. FII and Fiagro have a single one: both
+# kinds of trade are taxed at 20% and their losses share one balance.
+_CATEGORIES = {
+    AssetClass.STOCK: (Category.STOCK_SWING, Category.STOCK_DAY),
+    AssetClass.ETF: (Category.ETF_SWING, Category.ETF_DAY),
+    AssetClass.BDR: (Category.BDR_SWING, Category.BDR_DAY),
+    AssetClass.OPTION: (Category.OPTION_SWING, Category.OPTION_DAY),
+    AssetClass.FII: (Category.FII, Category.FII),
+    AssetClass.FIAGRO: (Category.FIAGRO, Category.FIAGRO),
+}
+_COMMON = (Category.ETF_SWING, Category.BDR_SWING, Category.OPTION_SWING)
+_DAY = (Category.STOCK_DAY, Category.ETF_DAY, Category.BDR_DAY, Category.OPTION_DAY)
 
 
 def category_of(result: RealizedResult) -> Category:
-    if result.asset_class is AssetClass.FII:
-        return Category.FII
-    day = result.trade_type is TradeType.DAY
-    if result.asset_class is AssetClass.ETF:
-        return Category.ETF_DAY if day else Category.ETF_SWING
-    return Category.STOCK_DAY if day else Category.STOCK_SWING
+    swing, day = _CATEGORIES[result.asset_class]
+    return day if result.trade_type is TradeType.DAY else swing
 
 
 def _easter(year: int) -> date:
@@ -134,23 +147,30 @@ def assess_month(
     r = _Rules(month_start)
     per_category: dict[Category, Decimal] = defaultdict(lambda: ZERO)
     stock_swing_sales = ZERO
+    exercised = ZERO
     irrf = ZERO
     for item in results:
         category = category_of(item)
         per_category[category] += item.result
         irrf += item.irrf
         if category is Category.STOCK_SWING:
-            stock_swing_sales += item.sale_value
+            if item.exercise:
+                # Shares delivered in an option exercise are outside the exemption
+                # (IN RFB 1.585/2015, art. 59, § 2º, IV).
+                exercised += item.result
+            else:
+                stock_swing_sales += item.sale_value
 
-    stock_swing = per_category[Category.STOCK_SWING]
+    stock_swing = per_category[Category.STOCK_SWING] - exercised
     exempt = ZERO
     if stock_swing > ZERO and stock_swing_sales <= r.number("stock_sale_exemption_limit"):
         exempt, stock_swing = stock_swing, ZERO
 
     bucket_values = {
-        BUCKET_COMMON: stock_swing + per_category[Category.ETF_SWING],
-        BUCKET_DAY: per_category[Category.STOCK_DAY] + per_category[Category.ETF_DAY],
+        BUCKET_COMMON: stock_swing + exercised + sum((per_category[c] for c in _COMMON), ZERO),
+        BUCKET_DAY: sum((per_category[c] for c in _DAY), ZERO),
         BUCKET_FII: per_category[Category.FII],
+        BUCKET_FIAGRO: per_category[Category.FIAGRO],
     }
     tax = ZERO
     losses: dict[str, Decimal] = {}

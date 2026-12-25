@@ -31,22 +31,32 @@ KNOWN_UNITS = frozenset(
 )  # fmt: skip
 
 _STOCK = re.compile(r"^[A-Z]{4}([3-8])$")
+_BDR = re.compile(r"^[A-Z0-9]{4}3[1-9]$")
 _ELEVEN = re.compile(r"^[A-Z]{4}11$")
 
 
 def asset_class_of(
-    ticker: str, overrides: Mapping[str, AssetClass] | None = None
+    ticker: str,
+    overrides: Mapping[str, AssetClass] | None = None,
+    refused: Mapping[str, str] | None = None,
 ) -> tuple[AssetClass, str | None]:
-    """Return the asset class and, when it came from a heuristic, a warning."""
+    """Return the asset class and, when it came from a heuristic, a warning.
+
+    ``refused`` maps tickers known to be out of scope to the reason shown to the user.
+    """
+    if refused and ticker in refused:
+        raise UnsupportedOperationError(ticker, refused[ticker])
     if overrides and ticker in overrides:
         return overrides[ticker], None
     if _STOCK.match(ticker) or ticker in KNOWN_UNITS:
         return AssetClass.STOCK, None
     if ticker in KNOWN_ETFS:
         return AssetClass.ETF, None
+    if _BDR.match(ticker):
+        return AssetClass.BDR, None
     if _ELEVEN.match(ticker):
         return AssetClass.FII, f"{ticker} classificado como FII por heurística; confirme"
-    raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo (ações, FIIs, ETFs)")
+    raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo")
 
 
 def _split(op: Operation, day_qty: Decimal) -> list[Operation]:
@@ -103,11 +113,15 @@ def classify(
     seen_warnings: set[str] = set()
     groups: dict[tuple[date, str, str | None], list[Operation]] = defaultdict(list)
     order: list[tuple[date, str, str | None]] = []
+    exercises: list[Operation] = []
     for op in operations:
         asset_class, warning = asset_class_of(op.ticker, overrides)
         if warning and warning not in seen_warnings:
             seen_warnings.add(warning)
             warnings.append(warning)
+        if op.exercise:
+            exercises.append(replace(op, asset_class=asset_class, trade_type=TradeType.SWING))
+            continue
         key = (op.trade_date, op.ticker, op.broker)
         if key not in groups:
             order.append(key)
@@ -116,7 +130,7 @@ def classify(
     classified: list[Operation] = []
     for key in order:
         classified.extend(_split_day(groups[key]))
-    return classified, warnings
+    return classified + exercises, warnings
 
 
 def require_classified(operations: Sequence[Operation]) -> None:

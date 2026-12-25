@@ -17,6 +17,9 @@ class AssetClass(StrEnum):
     STOCK = "acao"
     FII = "fii"
     ETF = "etf"
+    BDR = "bdr"
+    FIAGRO = "fiagro"
+    OPTION = "opcao"
 
 
 class Side(StrEnum):
@@ -47,6 +50,11 @@ class Category(StrEnum):
     FII = "fii"
     ETF_SWING = "etf_comum"
     ETF_DAY = "etf_day_trade"
+    BDR_SWING = "bdr_comum"
+    BDR_DAY = "bdr_day_trade"
+    FIAGRO = "fiagro"
+    OPTION_SWING = "opcoes_comum"
+    OPTION_DAY = "opcoes_day_trade"
 
 
 def _require_decimal(name: str, value: object) -> None:
@@ -80,6 +88,9 @@ class Operation:
     asset_class: AssetClass | None = None
     trade_type: TradeType | None = None
     broker: str | None = None
+    # Trade made by exercising an option: never day trade (IN RFB 1.585/2015, art. 65,
+    # § 13, I) and, for sales, outside the R$ 20 mil exemption (art. 59, § 2º, IV).
+    exercise: bool = False
 
     def __post_init__(self) -> None:
         if not self.ticker or self.ticker != self.ticker.strip().upper():

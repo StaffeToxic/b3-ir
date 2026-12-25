@@ -13,7 +13,12 @@ _CATEGORY_LABELS = {
     Category.STOCK_DAY: "Ações (day trade)",
     Category.ETF_SWING: "ETFs (comum)",
     Category.ETF_DAY: "ETFs (day trade)",
+    Category.BDR_SWING: "BDRs (comum)",
+    Category.BDR_DAY: "BDRs (day trade)",
+    Category.OPTION_SWING: "Opções (comum)",
+    Category.OPTION_DAY: "Opções (day trade)",
     Category.FII: "FIIs",
+    Category.FIAGRO: "Fiagros",
 }
 
 
@@ -81,7 +86,14 @@ _EXEMPT_LABELS = {
     "rendimentos_fii": "Rendimentos de fundos imobiliários (FII)",
 }
 _EXCLUSIVE_LABELS = {"jcp": "Juros sobre capital próprio"}
-_CLASS_LABELS = {"acao": "ações", "fii": "cotas de FII", "etf": "cotas de ETF"}
+_CLASS_LABELS = {
+    "acao": "ações",
+    "fii": "cotas de FII",
+    "etf": "cotas de ETF",
+    "bdr": "BDRs",
+    "fiagro": "cotas de Fiagro",
+    "opcao": "opções",
+}
 
 
 def annual_report(report: AnnualReport) -> str:

@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from b3_ir import __version__, rules
+from b3_ir import __version__, commands, rules
 from b3_ir.domain.annual import build_annual_report
 from b3_ir.domain.assessment import assess_year
 from b3_ir.domain.models import MonthlyAssessment
@@ -152,6 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     web.add_argument("--porta", type=int, default=0, help="porta local (padrão: livre)")
     web.add_argument("--nao-abrir", action="store_true", help="não abre o navegador")
     web.set_defaults(handler=cmd_web)
+    commands.register(sub)
     return parser
 
 

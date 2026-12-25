@@ -10,9 +10,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from b3_ir.catalog import load_catalog
-from b3_ir.domain.classify import classify
-from b3_ir.domain.models import CorporateEvent, IncomeEntry, Operation
-from b3_ir.errors import B3IRError, ParseError
+from b3_ir.domain.classify import asset_class_of, classify
+from b3_ir.domain.models import AssetClass, CorporateEvent, IncomeEntry, Operation
+from b3_ir.errors import B3IRError, ParseError, UnsupportedOperationError
 from b3_ir.parsers.b3_statements import parse_b3_statement
 from b3_ir.parsers.csv_ops import parse_operations_csv
 from b3_ir.parsers.dedup import deduplicate
@@ -82,4 +82,40 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
     inputs.operations, report = deduplicate(inputs.operations, inputs.statement_operations)
     inputs.statement_operations = []
     inputs.warnings.extend(report)
+    _drop_unsupported(inputs)
     return inputs
+
+
+def _drop_unsupported(inputs: Inputs) -> None:
+    """Move assets b3-ir cannot compute to ``unsupported``, keeping the others.
+
+    One unsupported ticker must not hide the result of the rest, and its trades,
+    events and income must not be half-computed either.
+    """
+    catalog = load_catalog()
+    classes: dict[str, AssetClass] = {}
+    refused: dict[str, str] = {}
+    tickers = {op.ticker for op in inputs.operations}
+    tickers |= {event.ticker for event in inputs.events}
+    tickers |= {entry.ticker for entry in inputs.income}
+    for ticker in sorted(tickers):
+        try:
+            classes[ticker], _ = asset_class_of(ticker, catalog.asset_classes, catalog.refused)
+        except UnsupportedOperationError as exc:
+            refused[ticker] = str(exc)
+    inputs.unsupported.extend(refused.values())
+    inputs.operations = [op for op in inputs.operations if op.ticker not in refused]
+    inputs.events = [event for event in inputs.events if event.ticker not in refused]
+    kept: list[IncomeEntry] = []
+    for entry in inputs.income:
+        if entry.ticker in refused:
+            continue
+        if classes[entry.ticker] is AssetClass.BDR:
+            # The exemptions of Leis 9.249/1995 and 11.033/2004 do not cover it.
+            inputs.unsupported.append(
+                f"{entry.source}: rendimento de BDR ({entry.ticker}) vem do exterior e não é "
+                "isento; não calculado"
+            )
+            continue
+        kept.append(entry)
+    inputs.income = kept

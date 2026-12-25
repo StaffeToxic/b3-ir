@@ -62,6 +62,15 @@ _RULES: tuple[Rule, ...] = (
         description="Alíquota sobre ganho na alienação de cotas de FII.",
     ),
     Rule(
+        "fiagro_rate",
+        Decimal("0.20"),
+        "Lei 8.668/1993, art. 20-D",
+        date(2021, 3, 30),
+        None,
+        verified=True,
+        description="Alíquota sobre ganho na alienação de cotas de Fiagro.",
+    ),
+    Rule(
         "stock_sale_exemption_limit",
         Decimal("20000.00"),
         "Lei 11.033/2004, art. 3º, I; IN RFB 1.585/2015, art. 59, I e § 2º",

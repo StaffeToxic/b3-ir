@@ -19,6 +19,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | `stock_swing_rate` | 15% | Lei 11.033/2004, art. 2º, II; IN RFB 1.585/2015, art. 57 | VERIFIED |
 | `day_trade_rate` | 20% | Lei 11.033/2004, art. 2º, I; IN RFB 1.585/2015, art. 65, § 11, I | VERIFIED |
 | `fii_rate` | 20% | Lei 8.668/1993, art. 18 (redação da Lei 9.779/1999); IN RFB 1.585/2015, art. 37 | VERIFIED |
+| `fiagro_rate` | 20% | Lei 8.668/1993, art. 20-D | VERIFIED |
 | `stock_sale_exemption_limit` | R$ 20.000,00 de vendas de ações no mês | Lei 11.033/2004, art. 3º, I; IN RFB 1.585/2015, art. 59, I e § 2º | VERIFIED |
 | `irrf_swing_rate` | 0,005% sobre o valor de venda | Lei 11.033/2004, art. 2º, § 1º, IV; IN RFB 1.585/2015, art. 63 | VERIFIED |
 | `irrf_day_trade_rate` | 1% sobre o resultado positivo | Lei 9.959/2000, art. 8º; IN RFB 1.585/2015, art. 65 | VERIFIED |
@@ -44,6 +45,9 @@ Federal) com o SHA-256 do arquivo de origem.
 | Prejuízo comum (ações e ETFs) | Compensa ganhos de operações comuns no mês e nos meses e anos seguintes; não compensa day trade | IN 1.585, art. 64 e parágrafo único |
 | Prejuízo de day trade | Só compensa ganhos de day trade, no mês e nos meses seguintes | IN 1.585, art. 65, §§ 10 e 11 |
 | Prejuízo de FII | Só compensa ganhos com cotas de FII | IN 1.585, art. 37, § 2º |
+| Fiagro | Alíquota de 20%, sem a isenção de R$ 20 mil | Lei 8.668/1993, art. 20-D, II |
+| BDR | Operações em bolsa como ações, 15%, sem a isenção de R$ 20 mil (que só alcança ações) | IN 1.585, art. 56, § 1º, I, a; arts. 57 e 59, I |
+| ETF de renda fixa | Recusado: o imposto é retido na fonte e não entra no DARF mensal | IN 1.585, art. 28 |
 | IRRF 0,005% | Deduzido no mês, compensado nos meses seguintes; saldo no fim do ano vai para a declaração de ajuste | Lei 11.033/2004, art. 2º, § 7º |
 | IRRF de day trade | Deduzido no mês, compensado nos meses seguintes; saldo no fim do ano só por pedido de restituição | IN 1.585, art. 65, §§ 8º e 9º |
 | DARF abaixo de R$ 10 | Não é emitido; o valor soma ao período seguinte até atingir R$ 10 | Lei 9.430/1996, art. 68 |
@@ -59,6 +63,9 @@ Federal) com o SHA-256 do arquivo de origem.
   operações comuns, já que a isenção não se aplica ao day trade (IN 1.585, art. 59,
   § 2º, I). Há quem some também as vendas de day trade; confira com um contador
   se você opera os dois no mesmo mês.
+- **Prejuízo com Fiagro**: a lei manda aplicar as normas da renda variável, mas não diz se
+  a perda compensa ganho com outros ativos. O b3-ir usa a leitura mais restrita, a mesma do
+  FII: só compensa ganho com Fiagro.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do
   "Perguntas e Respostas IRPF 2026". O relatório anual usa os nomes dos campos.

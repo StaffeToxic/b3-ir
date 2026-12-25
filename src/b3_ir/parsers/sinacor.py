@@ -138,7 +138,7 @@ def notes_to_operations(
                 skipped = True
                 continue
             try:
-                asset_class_of(ticker, catalog.asset_classes)
+                asset_class_of(ticker, catalog.asset_classes, catalog.refused)
             except UnsupportedOperationError as exc:
                 result.unsupported.append(f"{label}: {exc}")
                 skipped = True
