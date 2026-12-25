@@ -384,7 +384,12 @@ async function analyze(body, count) {
     result = data;
     render(count);
   } catch (err) {
-    showError(err.message);
+    // An old result next to the error would look like the answer for the new files.
+    const hadResult = Boolean(result);
+    result = null;
+    $("#window").classList.remove("on");
+    showError(err.message + (hadResult ? " O resultado anterior foi retirado da tela." : ""));
+    $("#error").scrollIntoView({ behavior: "smooth", block: "center" });
   } finally {
     $("#busy").classList.remove("on");
   }
@@ -456,9 +461,14 @@ function renderSummary(year) {
   const exempt = report ? num(report.exempt_income.ganhos_acoes_ate_20_mil) : 0;
   const last = months[months.length - 1];
   const losses = last ? Object.values(last.loss_balances).reduce((s, v) => s + num(v), 0) : 0;
-  const next = darfs.map((m) => m.darf).find((d) => d.due_date >= new Date().toISOString().slice(0, 10));
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const next = darfs.map((m) => m.darf).find((d) => d.due_date >= today);
+  const past = darfs.map((m) => m.darf).filter((d) => d.due_date < today);
   const pending = [
+    ...past.map((d) => `DARF de ${money(d.amount)} venceu em ${dateBR(d.due_date)}. O b3-ir não sabe se você pagou; se não pagou, há multa e juros.`),
     ...result.nao_suportados,
+    ...result.avisos,
     ...months.flatMap((m) => m.warnings.filter((w) => w.startsWith("UNVERIFIED") || w.startsWith("saldo de IRRF"))),
   ];
   $("#v-resumo").innerHTML = `
@@ -466,7 +476,7 @@ function renderSummary(year) {
     <p class="sub">${months.length} ${months.length === 1 ? "mês" : "meses"} com vendas · ${result.posicoes.length} ativo(s) na carteira</p>
     <div class="cards">
       <div class="card dark"><div class="k">DARF no ano</div><div class="v">${money(totalDarf)}</div><div class="d">${darfs.length} guia(s) · código 6015</div></div>
-      <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.due_date) : "—"}</div><div class="d">${next ? money(next.amount) : "nenhum DARF pendente"}</div></div>
+      <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.due_date) : "—"}</div><div class="d">${next ? money(next.amount) : past.length ? `nenhum a vencer · ${past.length} já vencido(s)` : "nenhum DARF a vencer"}</div></div>
       <div class="card"><div class="k">Ganhos isentos (ações)</div><div class="v">${money(exempt)}</div><div class="d">vendas até R$ 20 mil no mês</div></div>
       <div class="card"><div class="k">Prejuízo a compensar</div><div class="v">${money(losses)}</div><div class="d">saldo no fim do período</div></div>
     </div>
@@ -478,7 +488,7 @@ function renderSummary(year) {
           <li>IRRF deduzido e compensado</li>
         </ul></div>
       <div class="card"><strong>${pending.length ? "Precisa da sua atenção" : "Nada pendente"}</strong>
-        <ul class="list">${pending.length ? pending.slice(0, 4).map((p) => `<li>${esc(p)}</li>`).join("") : "<li>Nenhum arquivo recusado nem regra não confirmada</li>"}</ul>
+        <ul class="list">${pending.length ? pending.slice(0, 4).map((p) => `<li>${esc(p)}</li>`).join("") : "<li>Nenhum arquivo recusado, aviso ou DARF vencido</li>"}</ul>
         ${pending.length > 4 ? `<button class="btn btn-ghost" type="button" onclick="show('avisos')">Ver todos (${pending.length}) →</button>` : ""}
       </div>
     </div>`;

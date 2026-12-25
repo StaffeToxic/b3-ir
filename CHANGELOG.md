@@ -21,6 +21,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
   entrava como rendimento isento de FII.
 - JSON: `incompleto` e `nao_suportados` indicam quando algum arquivo ou ativo ficou de fora.
 - Limite de dividendos de R$ 50 mil por mês somado por empresa, e não por ticker.
+- Interface web: um erro não deixa mais o resultado anterior na tela, e DARF já vencido aparece
+  como pendência.
 
 ### Adicionado
 - BDRs e Fiagros. FI-Infra, FIP, FIDC e ETF de renda fixa são recusados com o motivo.
