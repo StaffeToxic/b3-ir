@@ -63,11 +63,22 @@ async function sameAnswers(page) {
   }
 }
 
+async function scrollEnds(page) {
+  let still = 0;
+  for (let last = NaN; still < 5; await sleep(100)) {
+    const now = await page.evaluate("scrollY");
+    still = now === last ? still + 1 : 0;
+    last = now;
+  }
+}
+
 async function pageWorks(page) {
   // The area ignores the mouse until the disclaimer is accepted; the script click goes around it.
-  await page.evaluate("document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('#demo').click()");
+  await page.evaluate("document.querySelector('#demo').click()");
   check(/termo/.test(await page.$eval("#error", (e) => e.textContent)), "the disclaimer is required");
+  await scrollEnds(page); // the message scrolls smoothly to the box, and a click would miss it
   await page.click("#aceite");
+  await page.waitForFunction("!document.querySelector('#drop').classList.contains('locked')", { timeout: 10_000 });
   await page.click("#demo");
   await page.waitForFunction("result", { timeout: 60_000 });
   check((await page.$eval("#v-mensal", (e) => e.textContent.replace(/\s/g, " "))).includes("R$ 91,81"), "the example shows its DARF");
@@ -151,6 +162,7 @@ const browser = await puppeteer.launch({ executablePath: CHROME, userDataDir: pr
 try {
   const page = await browser.newPage();
   page.messages = [];
+  if (process.env.CPU_SLOWDOWN) await page.emulateCPUThrottling(Number(process.env.CPU_SLOWDOWN));
   page.on("console", (message) => page.messages.push(message.text()));
   page.on("pageerror", (error) => page.messages.push(`page error: ${error.message}`));
   await open(page, own.url);

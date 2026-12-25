@@ -24,7 +24,7 @@ leaving the computer.
 - **FR-B05**: After the first visit the site works offline, from a copy checked by hash.
 - **FR-B06**: The site links the source of the exact version and the licenses. It carries
   PyMuPDF, so the combined work is distributed under the AGPL-3.0, like the executables.
-- **FR-B07**: Publication needs the owner: the workflow deploys only from a version tag, and only
+- **FR-B07**: Publication needs the owner: the workflow deploys from a version tag, or by hand from `main`, and only
   with the repository variable `PAGES_ENABLED=true`.
 
 ## Known limits
@@ -41,5 +41,5 @@ leaving the computer.
 |---|---|---|
 | Pyodide 0.29.5 (Python 3.13) | Only line with a published PyMuPDF wheel for the browser | 314.x: newer, but no PDF reading |
 | PDF reader loaded with the page | The page is sealed before it takes files, so nothing can load later | Load on demand: would keep the network open with files in memory |
-| Deploy from tags | The site is always a released version | Deploy each merge: unreleased tax rules in use |
+| Deploy from tags or by hand | The owner chooses when new rules reach the site | Deploy each merge: unreleased tax rules in use |
 | Test in a real browser | CSP and WebAssembly do not exist in unit tests | Node only |
