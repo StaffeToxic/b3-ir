@@ -106,7 +106,7 @@ def last_business_day(year: int, month: int) -> date:
     return on_or_before(last - timedelta(days=1)) if month == 12 else last
 
 
-def _due_date(year: int, month: int) -> date:
+def due_date(year: int, month: int) -> date:
     return last_business_day(year + month // 12, month % 12 + 1)
 
 
@@ -203,7 +203,7 @@ def assess_month(
         darf = Darf(
             code=r.text("darf_code_variable_income"),
             period=f"{year:04d}-{month:02d}",
-            due_date=_due_date(year, month),
+            due_date=due_date(year, month),
             amount=payable,
         )
     if r.unverified:
