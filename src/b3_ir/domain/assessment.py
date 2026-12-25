@@ -269,7 +269,7 @@ def assess_year(
     return assessments, carry
 
 
-def _opening_carry(
+def opening_carry(
     realized: Sequence[RealizedResult], prior_losses: Sequence[PriorLoss]
 ) -> CarryState:
     """Carry state made of the stated losses.
@@ -304,7 +304,7 @@ def assess_years(
     The carry state goes from each year to the next, years without results included.
     ``year`` is always a key of the answer.
     """
-    carry = _opening_carry(realized, prior_losses)
+    carry = opening_carry(realized, prior_losses)
     first = min((r.date.year for r in realized), default=year)
     assessed: dict[int, list[MonthlyAssessment]] = {}
     for current in range(min(first, year), year + 1):

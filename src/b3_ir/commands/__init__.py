@@ -10,12 +10,16 @@ import argparse
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from b3_ir.commands import darf
+from b3_ir.commands import darf, explicar, simular
 
 if TYPE_CHECKING:
     Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
-_REGISTER: tuple[Callable[[Subparsers], None], ...] = (darf.register,)
+_REGISTER: tuple[Callable[[Subparsers], None], ...] = (
+    explicar.register,
+    simular.register,
+    darf.register,
+)
 
 
 def register(sub: Subparsers) -> None:

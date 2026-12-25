@@ -34,6 +34,14 @@ Federal) com o SHA-256 do arquivo de origem.
 | `late_fine_daily_rate` | 0,33% por dia de atraso | Lei 9.430/1996, art. 61, caput e § 1º | VERIFIED |
 | `late_fine_cap` | multa de mora limitada a 20% | Lei 9.430/1996, art. 61, § 2º | VERIFIED |
 | `late_interest_payment_month_rate` | 1% no mês do pagamento | Lei 9.430/1996, art. 61, § 3º, e art. 5º, § 3º | VERIFIED |
+| `average_cost` | média ponderada das compras, com os custos da operação | Lei 8.981/1995, art. 72, § 2º, a; IN RFB 1.585/2015, arts. 56, § 3º, e 58 | VERIFIED |
+| `option_premium` | prêmio é resultado no encerramento ou no vencimento; no exercício, entra no custo ou na venda do ativo | IN RFB 1.585/2015, art. 60 | VERIFIED |
+| `day_trade_matching` | mesmo dia, mesmo ativo, mesma instituição | Lei 9.959/2000, art. 8º, § 1º; IN RFB 1.585/2015, art. 65, §§ 1º a 3º | VERIFIED |
+| `loss_offset_common` | só compensa ganhos de operações comuns | IN RFB 1.585/2015, art. 64 e parágrafo único | VERIFIED |
+| `loss_offset_day_trade` | só compensa ganhos de day trade | IN RFB 1.585/2015, art. 65, §§ 10 e 11 | VERIFIED |
+| `loss_offset_fii` | só compensa ganhos com FII | IN RFB 1.585/2015, art. 37, § 2º | VERIFIED |
+| `loss_offset_fiagro` | só compensa ganhos com Fiagro (interpretação) | Lei 8.668/1993, art. 20-D, II (sem regra expressa: leitura mais restritiva) | UNVERIFIED |
+| `irrf_offset` | deduz do imposto do mês e, se sobrar, dos meses seguintes do ano | Lei 11.033/2004, art. 2º, § 7º; IN RFB 1.585/2015, art. 65, §§ 8º e 9º | VERIFIED |
 
 ## Regras de cálculo
 
@@ -72,6 +80,10 @@ Federal) com o SHA-256 do arquivo de origem.
 - **Prejuízo com Fiagro**: a lei manda aplicar as normas da renda variável, mas não diz se
   a perda compensa ganho com outros ativos. O b3-ir usa a leitura mais restrita, a mesma do
   FII: só compensa ganho com Fiagro.
+- **Venda no dia do exercício de uma opção**: a IN 1.585, art. 60, II, compara o exercício
+  com a venda do ativo no mesmo dia. O b3-ir usa o preço médio de toda a posição; o
+  resultado só é idêntico se não havia ações antes. Essa venda também entra na conta da
+  isenção de R$ 20 mil como venda comum. Não confirmado: confira com um contador.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do
   "Perguntas e Respostas IRPF 2026". O relatório anual usa os nomes dos campos.

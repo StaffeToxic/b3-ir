@@ -134,7 +134,10 @@
   tr:hover td { background: var(--chrome); }
   .neg { color: var(--bad); } .pos { color: var(--good); }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 3px 8px; border-radius: var(--pill); text-transform: uppercase; }
-  .tag.acao { background: #eef2ff; color: #3730a3; } .tag.fii { background: #ecfdf5; color: #065f46; } .tag.etf { background: #fef3f2; color: #9f1239; }
+  .tag.acao { background: #eef2ff; color: #3730a3; } .tag.fii { background: #ecfdf5; color: #065f46; } .tag.etf { background: #fef3f2; color: #9f1239; } .tag.bdr { background: #fef9e7; color: #854d0e; } .tag.fiagro { background: #f0fdf4; color: #3f6212; } .tag.opcao { background: #f5f3ff; color: #6b21a8; }
+  .explain td { padding-top: 0; }
+  .explain summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+  .explain pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; margin: 10px 0 4px; }
   .darf { display: inline-flex; flex-direction: column; align-items: flex-end; }
   .darf b { background: var(--solid); color: var(--on-solid); padding: 4px 10px; border-radius: var(--pill); font-size: 13px; }
   .darf small { color: var(--faint); font-size: 11px; margin-top: 3px; }
@@ -181,7 +184,7 @@
       --shadow: 0 4px 24px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
     }
     .card.dark { background: #26302b; }
-    .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; }
+    .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -326,8 +329,8 @@ const money = (s) => brl.format(Number(s || 0));
 const num = (s) => Number(s || 0);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dateBR = (iso) => iso.split("-").reverse().join("/");
-const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs" };
-const CLASS = { acao: "Ação", fii: "FII", etf: "ETF" };
+const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade" };
+const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção" };
 let result = null;
 
 /* ---------- reading files ---------- */
@@ -502,7 +505,8 @@ function renderMonthly(year) {
       <td class="num">${num(m.exempt) ? money(m.exempt) : '<span class="muted">—</span>'}</td>
       <td class="num">${loss || '<span class="muted">—</span>'}</td>
       <td class="num">${num(m.irrf_used) ? money(m.irrf_used) : '<span class="muted">—</span>'}</td>
-      <td class="num">${darf}</td></tr>`;
+      <td class="num">${darf}</td></tr>
+      <tr class="explain"><td colspan="6"><details><summary>Como foi calculado</summary><pre>${esc(result.explicacoes[m.month])}</pre></details></td></tr>`;
   }).join("");
   $("#v-mensal").innerHTML = `<h3>Apuração mensal</h3><p class="sub">Resultado de cada mês por categoria, já com custos, compensação de prejuízo e IRRF.</p>
     <table><thead><tr><th>Mês</th><th>Resultado</th><th class="num">Isento</th><th class="num">Prejuízo a compensar</th><th class="num">IRRF deduzido</th><th class="num">DARF</th></tr></thead><tbody>${rows}</tbody></table>`;

@@ -57,6 +57,7 @@ def test_expiry_in_a_year_without_trades(tmp_path: Path) -> None:
     assert result["anos"] == [2025, 2026]
     january = result["mensal"]["2026"][0]["results"]
     assert Decimal(january[Category.OPTION_SWING.value]) == Decimal("-152")
+    assert "prejuízo de R$ 152,00" in result["explicacoes"]["2026-01"]
 
 
 def test_option_loss_offsets_share_gain(tmp_path: Path) -> None:
@@ -99,3 +100,41 @@ def test_open_series_is_reported(tmp_path: Path, capsys: pytest.CaptureFixture[s
     output = json.loads(capsys.readouterr().out)
     assert output["posicoes"] == []  # the writer owes the options, does not own them
     assert "lançador" in output["avisos"][0]
+
+
+def test_explain_uses_prior_losses_and_options(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Written option expires: 100 x 5 = 500 gain. Prior loss 200: (500 - 200) x 15% = 45.
+    load(
+        tmp_path,
+        "2025-12-31;prejuizo_anterior;COMUM;;200;;;",
+        "2026-01-05;venda;PETRA30;100;5;0;0,02;",
+        "2026-01-16;vencimento;PETRA30;100;;;;",
+    )
+    path = str(tmp_path / "operacoes.csv")
+    main(["explicar", "2026-01", path])
+    text = capsys.readouterr().out
+    assert "prêmio recebido de R$ 500,00" in text
+    assert "só com IRRF de R$ 0,02; sem resultado ainda" in text
+    assert "R$ 200,00 no início, R$ 200,00 usados" in text
+    assert "Imposto: 15% de R$ 300,00 = R$ 45,00" in text
+    assert "IN RFB 1.585/2015, art. 60" in text
+
+
+def test_simulation_sells_shares_received_in_an_exercise(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Cost 100 x 30 + 200 = 3200. Sale of 100 x 300 = 30000, above R$ 20 mil.
+    # (30000 - 3200 - 800 of prior loss) x 15% = 3900
+    load(
+        tmp_path,
+        "2025-12-31;prejuizo_anterior;COMUM;;800;;;",
+        "2026-01-05;compra;PETRA30;100;2;0;0;",
+        "2026-01-16;exercicio;PETRA30;100;30;0;;PETR4",
+    )
+    args = ["simular", str(tmp_path / "operacoes.csv"), "--vender", "PETR4:100:300"]
+    main([*args, "--data", "2026-02-02", "--formato", "json"])
+    simulation = json.loads(capsys.readouterr().out)["simulacao"]
+    assert Decimal(simulation["tax_difference"]) == Decimal("3900")
+    assert main([*args, "--data", "2026-01-10"]) == 1  # before the exercise
