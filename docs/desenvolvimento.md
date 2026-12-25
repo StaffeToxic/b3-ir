@@ -45,8 +45,8 @@ cd browser && npm ci --ignore-scripts && cd ..
 node browser/test.mjs build/site build/reference   # Node 22+ e Chrome
 ```
 
-Publicar depende do dono do repositório: ativar o GitHub Pages (fonte: GitHub Actions) e criar
-a variável `PAGES_ENABLED=true`. Depois disso, cada tag `v*` publica o
+O site fica no GitHub Pages (fonte: GitHub Actions) e só é publicado com a variável do
+repositório `PAGES_ENABLED=true`. Cada tag `v*` publica o
 site; para publicar a `main` sem versão nova, use **Actions → Browser version → Run workflow**.
 
 ## Processo e verificações

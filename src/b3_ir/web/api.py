@@ -14,7 +14,13 @@ from datetime import date
 from http import HTTPStatus
 
 from b3_ir.errors import B3IRError
-from b3_ir.web.analysis import Uploads, analyze_files, package_files, simulate_files
+from b3_ir.web.analysis import (
+    Uploads,
+    analyze_files,
+    minimum_tax_files,
+    package_files,
+    simulate_files,
+)
 
 JSON = "application/json"
 ZIP = "application/zip"
@@ -63,6 +69,12 @@ def _simulate(payload: dict[str, object], today: date) -> Answer:
     return json_answer(HTTPStatus.OK, result)
 
 
+def _minimum_tax(payload: dict[str, object], today: date) -> Answer:
+    uploads = _decode_uploads(payload)
+    result = minimum_tax_files(uploads, payload.get("ano"), payload.get("valores"), today)
+    return json_answer(HTTPStatus.OK, result)
+
+
 def _package(payload: dict[str, object], today: date) -> Answer:
     content = package_files(_decode_uploads(payload), payload.get("ano"), today)
     return Answer(HTTPStatus.OK, content, ZIP)
@@ -71,6 +83,7 @@ def _package(payload: dict[str, object], today: date) -> Answer:
 ROUTES: dict[str, Callable[[dict[str, object], date], Answer]] = {
     "analisar": _analyze,
     "simular": _simulate,
+    "minimo": _minimum_tax,
     "pacote": _package,
 }
 

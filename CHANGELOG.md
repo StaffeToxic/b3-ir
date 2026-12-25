@@ -7,7 +7,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 - Versão para navegador (`browser/`): o mesmo cálculo em uma página estática, sem instalar nada
-  e sem enviar os arquivos, com leitura de PDF e uso sem internet. **Ainda não publicada.**
+  e sem enviar os arquivos, com leitura de PDF e uso sem internet. Em
+  <https://staffetoxic.github.io/b3-ir/>.
+- **Imposto mínimo de altas rendas (IRPFM)**: `b3-ir imposto-minimo` e a seção "Altas rendas" da
+  página estimam o imposto a mais de quem recebe acima de R$ 600 mil no ano, a partir de 2026.
+  O redutor pelo imposto da empresa não é calculado.
 
 ## [0.3.0] - 2026-12-25
 

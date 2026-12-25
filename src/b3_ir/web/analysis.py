@@ -15,6 +15,7 @@ from typing import Any
 
 from b3_ir.catalog import load_catalog
 from b3_ir.domain.explain import explain
+from b3_ir.domain.minimum_tax import OtherAmounts, exchange_income, minimum_tax, verdict
 from b3_ir.domain.simulate import HypotheticalSale, simulate
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import Inputs, load_inputs
@@ -104,6 +105,28 @@ def _amount(label: str, value: object, default: Decimal | None = None) -> Decima
         return parse_number(value)
     except (ValueError, ArithmeticError) as exc:
         raise B3IRError(f"{label}: {exc}") from None
+
+
+def minimum_tax_files(
+    uploads: Uploads, year: object, amounts: object, today: date
+) -> dict[str, Any]:
+    if not isinstance(year, int) or not isinstance(amounts, dict):
+        raise ValueError("informe 'ano' e 'valores'")
+    overview = Overview.build(_load(uploads), today)
+    withheld = amounts.get("irrf_dividendos")
+    other = OtherAmounts(
+        _amount("os outros rendimentos", amounts.get("outros_rendimentos"), ZERO),
+        _amount("o imposto da declaração anual", amounts.get("imposto_ajuste"), ZERO),
+        _amount("os outros impostos", amounts.get("outros_impostos"), ZERO),
+        _amount("os dividendos fora da conta", amounts.get("dividendos_fora"), ZERO),
+        _amount("o imposto retido sobre dividendos", withheld) if withheld else None,
+    )
+    inputs = overview.inputs
+    exchange = exchange_income(overview.ledger.realized, inputs.income, year, inputs.prior_losses)
+    result = minimum_tax(exchange, other, year)
+    answer = to_jsonable({"imposto_minimo": result, "conclusao": verdict(result)})
+    assert isinstance(answer, dict)
+    return answer
 
 
 def _sales(scenario: dict[str, Any]) -> list[HypotheticalSale]:
