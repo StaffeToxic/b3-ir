@@ -11,6 +11,7 @@ import pytest
 from b3_ir.cli import EXIT_ERROR, EXIT_OK, main
 from b3_ir.domain.annual import build_annual_report
 from b3_ir.domain.assessment import assess_years
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import AnnualReport, AssetClass, LossBucket, PriorLoss, TradeType
 from b3_ir.domain.positions import PositionLedger, RealizedResult, build_positions
 from b3_ir.errors import UnsupportedOperationError
@@ -38,6 +39,12 @@ def annual(inputs: Inputs, year: int) -> AnnualReport:
     return build_annual_report(
         inputs.classified(), inputs.events, inputs.income, year, inputs.prior_losses
     )
+
+
+@pytest.fixture
+def unchecked(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hand the ledger a history that load_inputs would set aside, to test its own refusal."""
+    monkeypatch.setattr("b3_ir.inputs._set_aside_unbalanced", lambda inputs: None)
 
 
 # --- opening position
@@ -75,6 +82,7 @@ def test_until_before_the_opening_date_leaves_it_out(tmp_path: Path) -> None:
         "2025-06-30;troca_ticker;PETR4;10;;;;ITSA4",
     ],
 )
+@pytest.mark.usefixtures("unchecked")
 def test_history_up_to_the_opening_date_is_refused(tmp_path: Path, row: str) -> None:
     inputs = load(tmp_path, "2025-06-30;saldo_inicial;ITSA4;100;10;;;", row)
     with pytest.raises(UnsupportedOperationError, match=r"ITSA4 em 2025-06-30.*duas vezes"):
@@ -82,6 +90,26 @@ def test_history_up_to_the_opening_date_is_refused(tmp_path: Path, row: str) -> 
     # Also refused when the cut-off date hides the opening row.
     with pytest.raises(UnsupportedOperationError, match="duas vezes"):
         ledger(inputs, date(2025, 1, 31))
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        (
+            ("2025-06-30;saldo_inicial;ITSA4;1;10;;;", "2025-03-03;compra;ITSA4;1;9;;;"),
+            "duas vezes",
+        ),
+        (("2026-02-02;troca_ticker;ITSA4;10;;;;BHIA3",), "sem posição"),
+    ],
+)
+def test_inconsistent_history_is_reported_and_left_out(
+    tmp_path: Path, rows: tuple[str, ...], message: str
+) -> None:
+    inputs = load(tmp_path, *rows, "2026-01-05;compra;PETR4;10;30;;;")
+    assert len(inputs.unsupported) == 1
+    assert message in inputs.unsupported[0]
+    kept = build_ledger(inputs.classified(), inputs.events)
+    assert [p.ticker for p in kept.open_positions()] == ["PETR4"]
 
 
 def test_history_of_other_tickers_is_accepted(tmp_path: Path) -> None:
@@ -93,6 +121,7 @@ def test_history_of_other_tickers_is_accepted(tmp_path: Path) -> None:
     assert set(held(ledger(inputs))) == {"ITSA4", "PETR4"}
 
 
+@pytest.mark.usefixtures("unchecked")
 def test_two_openings_for_a_ticker_are_refused(tmp_path: Path) -> None:
     inputs = load(
         tmp_path,
@@ -171,6 +200,7 @@ def test_ticker_change_takes_the_class_of_the_new_ticker(tmp_path: Path) -> None
     assert "UNVERIFIED: troca de JBSS3 (acao) por JBSS32 (bdr)" in inputs.warnings[0]
 
 
+@pytest.mark.usefixtures("unchecked")
 def test_ticker_change_without_position_is_refused(tmp_path: Path) -> None:
     inputs = load(tmp_path, "2026-02-02;troca_ticker;VIIA3;10;;;;BHIA3")
     with pytest.raises(UnsupportedOperationError, match="sem posição"):
@@ -207,6 +237,7 @@ def test_capital_return_reduces_the_cost_before_a_sale_of_the_day(tmp_path: Path
     assert held(result) == {"ITSA4": (Decimal("50"), Decimal("400"))}
 
 
+@pytest.mark.usefixtures("unchecked")
 def test_capital_return_can_take_the_whole_cost_but_not_more(tmp_path: Path) -> None:
     buy = "2026-01-05;compra;ITSA4;100;10;;;"
     whole = load(tmp_path, buy, "2026-02-02;restituicao_capital;ITSA4;;1000;;;")
@@ -216,6 +247,7 @@ def test_capital_return_can_take_the_whole_cost_but_not_more(tmp_path: Path) -> 
         ledger(excess)
 
 
+@pytest.mark.usefixtures("unchecked")
 def test_capital_return_is_confirmed_for_shares_only(tmp_path: Path) -> None:
     inputs = load(
         tmp_path,

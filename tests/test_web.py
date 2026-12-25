@@ -116,15 +116,35 @@ def test_api_rejects_bad_requests(server: Any, body: object, message: str) -> No
     assert message in result["erro"]
 
 
-def test_unprocessable_data_returns_422(server: Any) -> None:
-    csv = "data;tipo;ticker;quantidade;preco\n2026-01-05;venda;PETR4;10;30\n"
+def test_sale_without_purchase_is_reported_and_the_rest_computed(server: Any) -> None:
+    csv = (
+        "data;tipo;ticker;quantidade;preco\n"
+        "2026-01-05;compra;ITSA4;10;9\n2026-01-05;venda;PETR4;10;30\n"
+    )
     body = {
         "arquivos": [{"caminho": "x.csv", "base64": base64.b64encode(csv.encode()).decode()}],
         "aceite_termo": True,
     }
     status, result = post(server, body, server.token)
-    assert status == 422
-    assert "descoberto" in result["erro"]
+    assert status == 200
+    assert "PETR4" in result["nao_suportados"][0]
+    assert [p["ticker"] for p in result["posicoes"]] == ["ITSA4"]
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"), [(B3IRError("dado ruim"), 422), (RuntimeError("segredo"), 500)]
+)
+def test_processing_errors_get_an_answer(
+    server: Any, monkeypatch: pytest.MonkeyPatch, error: Exception, expected: int
+) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise error
+
+    monkeypatch.setattr("b3_ir.web.server.analyze_files", fail)
+    body = {"arquivos": [{"caminho": "a.csv", "base64": "YQ=="}], "aceite_termo": True}
+    status, result = post(server, body, server.token)
+    assert status == expected
+    assert "segredo" not in result["erro"]
 
 
 @pytest.mark.parametrize(

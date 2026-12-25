@@ -486,8 +486,9 @@ function showError(message) {
 const drop = $("#drop");
 document.querySelectorAll("[data-pick]").forEach((b) =>
   b.addEventListener("click", (e) => { e.stopPropagation(); if (accepted()) $(b.dataset.pick === "folder" ? "#pickFolder" : "#pickFiles").click(); }));
-$("#pickFiles").addEventListener("change", (e) => send([...e.target.files].map((f) => ({ file: f, path: f.name }))));
-$("#pickFolder").addEventListener("change", (e) => send([...e.target.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))));
+// Cleared after reading: choosing the same file again must fire "change".
+$("#pickFiles").addEventListener("change", (e) => { const chosen = [...e.target.files].map((f) => ({ file: f, path: f.name })); e.target.value = ""; send(chosen); });
+$("#pickFolder").addEventListener("change", (e) => { const chosen = [...e.target.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name })); e.target.value = ""; send(chosen); });
 $("#demo").addEventListener("click", (e) => {
   e.stopPropagation();
   analyze({ arquivos: [{ caminho: "exemplo/operacoes.csv", base64: btoa(EXAMPLE_CSV) }] }, 1);

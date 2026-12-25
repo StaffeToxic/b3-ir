@@ -25,6 +25,7 @@ from b3_ir.domain.assessment import (
     assess_month,
     assess_year,
     category_of,
+    monthly_total,
     opening_carry,
 )
 from b3_ir.domain.models import AssetClass, Category, Darf, MonthlyAssessment, PriorLoss, TradeType
@@ -72,6 +73,7 @@ class TradeStep:
     trade_type: TradeType
     category: Category
     exercise: bool
+    unknown_cost: bool  # no result: ``cost_basis`` means nothing
     sale_value: Decimal
     cost_basis: Decimal  # acquisition cost plus the costs of the sale
     result: Decimal
@@ -243,6 +245,7 @@ def _trade(item: RealizedResult, on: date) -> TradeStep:
         trade_type=item.trade_type,
         category=category_of(item),
         exercise=item.exercise,
+        unknown_cost=item.unknown_cost,
         sale_value=item.sale_value,
         cost_basis=item.sale_value - item.result,
         result=item.result,
@@ -349,7 +352,7 @@ def _payment(
     tax: Decimal, carry: CarryState, assessment: MonthlyAssessment, on: date
 ) -> PaymentStep:
     darf = assessment.darf
-    total = assessment.tax_due + carry.tax_below_minimum
+    total = monthly_total(assessment.tax_due, carry.tax_below_minimum)
     payable = darf.amount if darf else assessment.carryover
     used_rules = []
     if payable != total:
@@ -396,7 +399,9 @@ def _check(explanation: MonthExplanation) -> None:
         "imposto por grupo": all(_close(b.taxable * b.rate, b.tax) for b in explanation.buckets),
         "IRRF": irrf.used == min(payment.tax, irrf.withheld + irrf.opening),
         "imposto do mês": payment.tax - irrf.used == assessment.tax_due,
-        "valor a pagar": quantize_cents(payment.tax_due + payment.carried_in, rounding)
+        "valor a pagar": quantize_cents(
+            monthly_total(payment.tax_due, payment.carried_in), rounding
+        )
         == payment.payable,
         "DARF": (payment.darf is not None)
         == (payment.payable > ZERO and payment.payable >= payment.minimum),

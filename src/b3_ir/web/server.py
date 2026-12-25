@@ -160,6 +160,14 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"erro": str(exc)})
         except ValueError as exc:  # includes malformed JSON
             self._json(HTTPStatus.BAD_REQUEST, {"erro": str(exc)})
+        except Exception as exc:  # the page must get an answer, not a dropped connection
+            self._json(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                {
+                    "erro": f"erro interno do b3-ir ({type(exc).__name__}). Nada foi calculado; "
+                    "relate o problema sem enviar seus arquivos"
+                },
+            )
 
 
 class _Server(ThreadingHTTPServer):
