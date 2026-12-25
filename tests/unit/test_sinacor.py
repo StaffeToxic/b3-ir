@@ -1,7 +1,6 @@
 """SINACOR adapter, tested with fakes shaped like correpy's entities (no AGPL dependency)."""
 
 import builtins
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -14,6 +13,7 @@ import pytest
 from b3_ir.domain.models import Side
 from b3_ir.errors import ParseError
 from b3_ir.parsers.sinacor import INSTALL_HINT, notes_to_operations, parse_sinacor
+from tests.unit.note_pdf import pdf_page
 
 
 class FakeType(Enum):
@@ -192,35 +192,6 @@ def test_unknown_name_warns_only_the_paper_name() -> None:
     assert result.unsupported == ["n.pdf#nota8: ticker não identificado em 'FII KINEA'"]
 
 
-def _synthetic_pdf(lines: Sequence[tuple[float, float, str]]) -> bytes:
-    """Build a minimal PDF with a text layer, shaped like a SINACOR note."""
-    stream = (
-        "BT /F1 8 Tf\n"
-        + "\n".join(f"1 0 0 1 {x} {y} Tm ({text}) Tj" for x, y, text in lines)
-        + "\nET\n"
-    ).encode("latin-1")
-    objects = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 601 842] "
-        b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"endstream",
-    ]
-    pdf = bytearray(b"%PDF-1.4\n")
-    offsets = [0]
-    for index, obj in enumerate(objects, 1):
-        offsets.append(len(pdf))
-        pdf += f"{index} 0 obj\n".encode() + obj + b"\nendobj\n"
-    xref = len(pdf)
-    pdf += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
-    pdf += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets[1:])
-    pdf += (
-        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
-    )
-    return bytes(pdf)
-
-
 def test_synthetic_pdf_note_from_another_brokerage(tmp_path: Path) -> None:
     # Synthetic B3/SINACOR layout (as printed by XP, Clear, etc.) whose names include
     # two that correpy's ticker regex mangles, plus one it cannot resolve at all.
@@ -228,7 +199,7 @@ def test_synthetic_pdf_note_from_another_brokerage(tmp_path: Path) -> None:
     pdf = tmp_path / "xp" / "nota.pdf"
     pdf.parent.mkdir()
     pdf.write_bytes(
-        _synthetic_pdf(
+        pdf_page(
             [
                 (20, 790, "XP INVESTIMENTOS CCTVM S/A"),
                 (20, 775, "Nr. nota"),
@@ -244,7 +215,8 @@ def test_synthetic_pdf_note_from_another_brokerage(tmp_path: Path) -> None:
                 (20, 575, "Taxa de liquidação 1,00"),
                 (20, 560, "Emolumentos 0,40"),
                 (20, 545, "I.R.R.F 0,05"),
-                (20, 530, "Líquido para 3.599,35"),
+                (20, 530, "Valor líquido das operações 2.100,00 D"),
+                (20, 515, "Líquido para 04/03/2026 2.101,45 D"),
             ]
         )
     )

@@ -8,12 +8,15 @@ What b3-ir takes from correpy is only what the note states: trades, fees and the
 IRRF line. correpy's own per-trade IRRF estimate is ignored; the note's IRRF is
 allocated to the sales proportionally to their value, and note fees are allocated
 to all trades proportionally to their value (IN RFB 1.585/2015, art. 56, § 4º).
+
+correpy reads what it cannot understand as zero, or not at all. So each note is checked
+against the totals printed on it (note_totals.py) and refused when they disagree.
 """
 
 from __future__ import annotations
 
 import io
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
@@ -26,6 +29,7 @@ from b3_ir.domain.costs import allocate_costs
 from b3_ir.domain.models import AssetClass, Operation, Side
 from b3_ir.errors import ParseError, UnsupportedOperationError
 from b3_ir.money import ZERO
+from b3_ir.parsers.note_totals import check_totals
 
 SETTLEMENT_DAYS = 2
 FEE_FIELDS = (
@@ -78,6 +82,7 @@ class _Note(Protocol):
 class NoteParseResult:
     operations: list[Operation] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def _side(transaction: _Transaction) -> Side:
@@ -91,6 +96,23 @@ def _side(transaction: _Transaction) -> Side:
 
 def _fees(note: _Note) -> Decimal:
     return sum((Decimal(getattr(note, name, ZERO)) for name in FEE_FIELDS), ZERO)
+
+
+def _trades_value(note: _Note) -> Decimal:
+    """Sales minus purchases, as in "Valor líquido das operações"."""
+    return sum(
+        (t.amount * t.unit_price * (1 if _side(t) is Side.SELL else -1) for t in note.transactions),
+        ZERO,
+    )
+
+
+def _unreadable(note: _Note) -> str | None:
+    if not note.transactions:
+        return "nenhum negócio reconhecido"
+    for transaction in note.transactions:
+        if transaction.amount <= ZERO or transaction.unit_price <= ZERO:
+            return f"quantidade ou preço de '{transaction.security.name}' não reconhecido"
+    return None
 
 
 def _allocate_irrf(operations: list[Operation], irrf: Decimal, label: str) -> list[Operation]:
@@ -115,6 +137,7 @@ def notes_to_operations(
     source: str,
     broker: str | None = None,
     catalog: Catalog | None = None,
+    printed: Mapping[int, str] | None = None,
 ) -> NoteParseResult:
     """Convert parsed notes into operations; out-of-scope trades are listed, not guessed.
 
@@ -122,12 +145,27 @@ def notes_to_operations(
     bundled catalog resolves it. correpy's ticker is only a fallback for notes that
     print the ticker itself, because its regex can extract a bogus ticker from a
     trading name. An unknown or ambiguous name is refused.
+
+    ``printed`` has the text of each note, by position, to check its totals.
     """
     catalog = catalog or load_catalog()
     result = NoteParseResult()
-    for note in notes:
+    for position, note in enumerate(notes):
         label = f"{source}#nota{note.reference_id}"
         day = note.reference_date
+        if problem := _unreadable(note):
+            result.unsupported.append(f"{label}: {problem}; nota ignorada inteira")
+            continue
+        fees, irrf = _fees(note), Decimal(note.irrf)
+        if printed is not None:
+            check = check_totals(
+                printed.get(position, ""), _trades_value(note), len(note.transactions), fees, irrf
+            )
+            if check.problem:
+                result.unsupported.append(f"{label}: {check.problem}; nota ignorada inteira")
+                continue
+            result.warnings.extend(f"{label}: {warning}" for warning in check.warnings)
+            fees, irrf = check.fees, check.irrf
         operations: list[Operation] = []
         skipped = False
         for transaction in note.transactions:
@@ -170,8 +208,8 @@ def notes_to_operations(
             continue
         if not operations:
             continue
-        with_costs = allocate_costs(operations, _fees(note))
-        result.operations.extend(_allocate_irrf(with_costs, Decimal(note.irrf), label))
+        with_costs = allocate_costs(operations, fees)
+        result.operations.extend(_allocate_irrf(with_costs, irrf, label))
     return result
 
 
@@ -184,7 +222,44 @@ def parse_sinacor(
         raise ParseError(path.name, INSTALL_HINT) from exc
     try:
         content = io.BytesIO(path.read_bytes())
-        notes = ParserFactory(brokerage_note=content, password=password).parse()
+        parser = ParserFactory(brokerage_note=content, password=password).get_parser()
+        notes = parser.parse_brokerage_note()
+        printed, unknown_pages = _printed_text(parser, notes)
     except Exception as exc:  # correpy raises assorted errors on unsupported layouts
-        raise ParseError(path.name, f"nota não reconhecida pelo correpy: {exc}") from exc
-    return notes_to_operations(notes, path.name, broker)
+        if type(exc).__name__ == "InvalidPasswordException":
+            raise ParseError(path.name, "o PDF pede senha; salve uma cópia sem senha") from exc
+        detail = str(exc) or type(exc).__name__
+        raise ParseError(path.name, f"nota não reconhecida pelo correpy: {detail}") from exc
+    if not notes:
+        raise ParseError(
+            path.name, "nenhuma nota de corretagem reconhecida; lance os negócios no CSV"
+        )
+    result = notes_to_operations(notes, path.name, broker, printed=printed)
+    if unknown_pages:
+        result.warnings.append(
+            f"{path.name}: página(s) sem nota reconhecida: "
+            f"{', '.join(map(str, unknown_pages))}; confira se há negócios nelas"
+        )
+    return result
+
+
+def _printed_text(parser: Any, notes: Sequence[_Note]) -> tuple[dict[int, str], list[int]]:
+    """Text of each note, by its position in ``notes``, and the pages of no note."""
+    lines: dict[int, list[str]] = {}
+    unknown_pages = []
+    for page, words in zip(parser.fitz_parser.document, parser.fitz_parser.words, strict=True):
+        try:
+            # Finds the note correpy put this page in; every note already exists here.
+            note = parser._get_or_create_brokerage_note_by_page(page.get_textpage(), page.number)
+        except Exception:  # correpy skips such pages without a word
+            unknown_pages.append(page.number + 1)
+            continue
+        position = next((i for i, known in enumerate(notes) if known is note), None)
+        if position is None:
+            unknown_pages.append(page.number + 1)
+            continue
+        grouped = parser._sort_and_group_elements_by_line_on_file(words)
+        lines.setdefault(position, []).extend(
+            " ".join(word.value for word in line) for line in grouped
+        )
+    return {position: "\n".join(text) for position, text in lines.items()}, unknown_pages
