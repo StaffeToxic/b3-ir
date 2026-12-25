@@ -31,6 +31,13 @@ Federal) com o SHA-256 do arquivo de origem.
 | `dividend_monthly_threshold` | R$ 50.000,00 por empresa no mês, a partir de 2026 | Lei 9.250/1995, art. 6º-A (incluído pela Lei 15.270/2025) | VERIFIED |
 | `dividend_withholding_rate` | 10% sobre o total do mês acima do limite | Lei 9.250/1995, art. 6º-A (incluído pela Lei 15.270/2025) | VERIFIED |
 | `money_rounding` | arredondamento para cima a partir de meio centavo | a confirmar (Sicalc / IN RFB) | UNVERIFIED |
+| `average_cost` | média ponderada das compras, com os custos da operação | Lei 8.981/1995, art. 72, § 2º, a; IN RFB 1.585/2015, arts. 56, § 3º, e 58 | VERIFIED |
+| `day_trade_matching` | mesmo dia, mesmo ativo, mesma instituição | Lei 9.959/2000, art. 8º, § 1º; IN RFB 1.585/2015, art. 65, §§ 1º a 3º | VERIFIED |
+| `loss_offset_common` | só compensa ganhos de operações comuns | IN RFB 1.585/2015, art. 64 e parágrafo único | VERIFIED |
+| `loss_offset_day_trade` | só compensa ganhos de day trade | IN RFB 1.585/2015, art. 65, §§ 10 e 11 | VERIFIED |
+| `loss_offset_fii` | só compensa ganhos com FII | IN RFB 1.585/2015, art. 37, § 2º | VERIFIED |
+| `loss_offset_fiagro` | só compensa ganhos com Fiagro (interpretação) | Lei 8.668/1993, art. 20-D, II (sem regra expressa: leitura mais restritiva) | UNVERIFIED |
+| `irrf_offset` | deduz do imposto do mês e, se sobrar, dos meses seguintes do ano | Lei 11.033/2004, art. 2º, § 7º; IN RFB 1.585/2015, art. 65, §§ 8º e 9º | VERIFIED |
 
 ## Regras de cálculo
 
