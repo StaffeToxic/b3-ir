@@ -140,7 +140,7 @@ def test_processing_errors_get_an_answer(
     def fail(*args: object, **kwargs: object) -> None:
         raise error
 
-    monkeypatch.setattr("b3_ir.web.server.analyze_files", fail)
+    monkeypatch.setattr("b3_ir.web.api.analyze_files", fail)
     body = {"arquivos": [{"caminho": "a.csv", "base64": "YQ=="}], "aceite_termo": True}
     status, result = post(server, body, server.token)
     assert status == expected

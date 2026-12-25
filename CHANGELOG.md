@@ -5,6 +5,10 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- Versão para navegador (`browser/`): o mesmo cálculo em uma página estática, sem instalar nada
+  e sem enviar os arquivos, com leitura de PDF e uso sem internet. **Ainda não publicada.**
+
 ## [0.3.0] - 2026-12-25
 
 ### Corrigido

@@ -19,3 +19,4 @@ htmlcov/
 # PyInstaller
 *.spec
 .hypothesis/
+node_modules/

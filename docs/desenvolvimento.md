@@ -22,13 +22,31 @@ src/b3_ir/
 ├── report/      saídas em texto, JSON, CSV, HTML e pacote ZIP
 ├── overview.py  visão de cada ano: gráficos, DARFs, guia e conferência (CLI e web)
 ├── inputs.py    leitura e unificação de todas as entradas (CLI e web)
-├── web/         interface local: servidor só em 127.0.0.1 e página única
+├── web/         interface local: servidor só em 127.0.0.1, página única e api.py, que responde
+│                aos pedidos da página (também na versão para navegador)
 ├── rules.py     registro único de regras fiscais com fonte legal
 └── cli.py       comando b3-ir
 ```
 
 Testes de arquitetura garantem que o domínio não faz I/O, não acessa a rede e não
 usa `float`.
+
+## Versão para navegador
+
+[`browser/`](../browser/) monta um site estático que roda este mesmo pacote dentro da página,
+com o [Pyodide](https://pyodide.org). Antes de ler qualquer arquivo, a página bloqueia a
+própria conexão. As decisões estão em
+[`specs/005-browser-version`](../specs/005-browser-version/spec.md).
+
+```bash
+python browser/build.py build/site            # baixa os componentes, conferindo o SHA-256
+python browser/reference.py build/reference   # respostas do programa instalado (extra pdf)
+cd browser && npm ci --ignore-scripts && cd ..
+node browser/test.mjs build/site build/reference   # Node 22+ e Chrome
+```
+
+Publicar depende do dono do repositório: ativar o GitHub Pages (fonte: GitHub Actions) e criar
+a variável `PAGES_ENABLED=true`. Depois disso, cada tag `v*` publica o site.
 
 ## Processo e verificações
 

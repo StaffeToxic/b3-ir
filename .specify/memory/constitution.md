@@ -1,6 +1,8 @@
 <!--
 Sync Impact Report
-- Version: 1.0.0 → 1.0.1 (PATCH, 2026-11-12): Principle IV clarifies that a
+- Version: 1.0.1 → 1.1.0 (MINOR, 2026-12-25): Principle IV allows a browser version, as
+  static files that compute on the visitor's computer (specs/005-browser-version).
+- Previous: 1.0.0 → 1.0.1 (PATCH, 2026-11-12): Principle IV clarifies that a
   loopback-only local web UI is allowed; outbound requests stay forbidden.
 - Previous: (template) → 1.0.0 (initial ratification)
 - Principles added: I–VII (all new)
@@ -47,6 +49,9 @@ apply to this project.
 All processing is local. No outbound network calls, telemetry, or uploads at
 runtime. The optional local web interface (`b3-ir web`) may listen on the loopback
 interface only, and its page loads nothing from outside (no CDN, fonts or scripts).
+The browser version is static files only: it downloads its own program from its own
+site, then cuts its network access before reading any user file. No server ever
+receives user data. Third-party files in it are pinned by version and SHA-256.
 No real user document (brokerage note, B3 statement) is ever committed: fixtures
 are synthetic or fully anonymized (no CPF, account number, name, or real
 broker client code). Logs never print CPF or account numbers.
@@ -104,4 +109,4 @@ removed/redefined principles, MINOR for added ones, PATCH for wording) and a new
 Sync Impact Report. Every review checks compliance with the NON-NEGOTIABLE
 principles before merge.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-12
+**Version**: 1.1.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-12-25
