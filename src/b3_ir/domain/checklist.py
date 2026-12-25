@@ -98,7 +98,7 @@ def build_checklist(
         _check(
             CheckLevel.ATTENTION,
             [
-                f"{month.month}: {warning.removeprefix(rules.UNVERIFIED + ': ')}"
+                f"{month.month}: {_plain(warning)}"
                 for month in report.monthly_table
                 for warning in month.warnings
                 if warning.startswith(rules.UNVERIFIED)
@@ -148,6 +148,13 @@ def build_checklist(
         items.append(CheckItem(CheckLevel.ATTENTION, "Arquivos ignorados", tuple(notes.ignored)))
     order = list(CheckLevel)
     return sorted(items, key=lambda item: order.index(item.level))
+
+
+def _plain(warning: str) -> str:
+    text = warning.removeprefix(f"{rules.UNVERIFIED}: ")
+    if text == "regras não confirmadas: money_rounding":
+        return "o último centavo pode variar: a norma não diz como arredondar o imposto"
+    return text
 
 
 def _without_costs(operations: Sequence[Operation], year: int) -> list[str]:

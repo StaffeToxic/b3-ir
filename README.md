@@ -61,8 +61,20 @@ b3-ir web
 
 Abre uma página no seu navegador. Marque o aceite do termo de isenção de
 responsabilidade (pedido a cada uso), arraste as notas, os extratos ou uma pasta
-inteira e veja a apuração mensal, a carteira e a declaração anual. Há um botão para
-testar com dados de exemplo.
+inteira. Há um botão para testar com dados de exemplo. A página mostra:
+
+- **Resumo**: resultado por mês, vendas de ações e o limite de R$ 20 mil, prejuízo a
+  compensar e proventos, em gráficos que também abrem como tabela.
+- **DARFs**: pagos, a vencer e vencidos, com multa e juros para pagamento hoje.
+- **Apuração mensal** e **carteira**, com o cálculo de cada mês passo a passo.
+- **Conferência**: o que resolver antes de declarar.
+- **Declaração**: cada valor com o campo onde informar, um botão de copiar e a marca
+  "Já preenchi". Dali sai também o pacote para o contador (planilhas e relatório) e a
+  versão para imprimir ou salvar em PDF.
+- **Simulação**: o imposto de uma venda antes de fazê-la, com dois cenários lado a lado.
+
+A página não guarda nada: baixe o arquivo de pagamentos de DARF e envie-o junto com os
+outros na próxima vez.
 
 O servidor escuta só em `127.0.0.1`, exige um token (guardado na sua pasta de
 configuração, para que uma aba aberta continue valendo depois de reiniciar), não
@@ -107,6 +119,7 @@ O CSV também aceita, com a coluna opcional `novo_ticker`:
 |---|---|---|
 | `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
 | `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
+| `darf_pago` | DARF que você já pagou | `data` do pagamento; mês do DARF (`2026-05`) em `ticker`; imposto em `preco`; multa e juros em `custos` |
 | `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
 | `restituicao_capital` | Redução de capital de ações | valor total recebido em `preco` |
 | `vencimento` | Opção que venceu sem exercício | `quantidade` |
@@ -130,6 +143,12 @@ b3-ir mensal examples/operacoes.csv --formato json
 b3-ir anual examples/operacoes.csv --ano 2026
 b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
 
+# cada valor da declaração e o campo onde informar
+b3-ir declaracao examples/operacoes.csv --ano 2026
+# o que resolver antes de declarar
+b3-ir conferir examples/operacoes.csv --ano 2026
+# planilhas e relatório para o contador
+b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
 # passo a passo de um mês, com a lei de cada etapa
 b3-ir explicar 2026-05 examples/operacoes.csv
 # quanto de imposto uma venda geraria (estimativa, não é recomendação)

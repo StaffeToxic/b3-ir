@@ -255,6 +255,13 @@ def test_checklist_reports_trades_without_costs_and_unconfirmed_fields(tmp_path:
     assert "BOVA11" in found["Campos da declaração a confirmar"][0]
 
 
+def test_checklist_explains_the_rounding_doubt(tmp_path: Path) -> None:
+    # 100 x (10.01 - 9) - 0.33 = 100.67; 15% = 15.1005, not a whole cent.
+    rows = "2026-01-05;compra;BOVA11;100;9;0;0\n2026-02-05;venda;BOVA11;100;10,01;0,33;0\n"
+    found = {c.title: c.details for c in overview(tmp_path, rows).year(2026).checks}
+    assert "último centavo" in found["Regras sem confirmação oficial"][0]
+
+
 # --- package and commands ------------------------------------------------------------
 
 

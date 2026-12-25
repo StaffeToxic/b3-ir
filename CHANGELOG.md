@@ -23,6 +23,9 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Limite de dividendos de R$ 50 mil por mês somado por empresa, e não por ticker.
 - Interface web: um erro não deixa mais o resultado anterior na tela, e DARF já vencido aparece
   como pendência.
+- Interface web: com a sessão expirada, a página podia mostrar um erro de rede no lugar da
+  explicação.
+- Anos sem negócios, mas com ativos em carteira, não apareciam na interface web.
 
 ### Adicionado
 - BDRs e Fiagros. FI-Infra, FIP, FIDC e ETF de renda fixa são recusados com o motivo.
@@ -33,6 +36,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - `b3-ir simular`: imposto estimado de uma venda antes de fazê-la.
 - `b3-ir darf`: multa e juros de um DARF pago em atraso.
 - `b3-ir posicoes --formato csv`.
+- `b3-ir declaracao` e aba **Declaração**: cada valor com o campo onde informar, descrição
+  pronta, botão de copiar e marca de "Já preenchi".
+- Gráficos do ano: resultado, limite de isenção, prejuízo a compensar e proventos por mês.
+- CSV `darf_pago` e aba **DARFs**: pago, a vencer ou vencido, com multa e juros.
+- `b3-ir conferir` e aba **Conferência**: o que falta ou parece errado antes de declarar.
+- `b3-ir pacote`: zip com planilhas, cálculo de cada mês e relatório para imprimir.
+- Aba **Simulação**, com dois cenários lado a lado.
 - Avisos para casos que mudam o imposto: negócios perto da data de um desdobramento, compras
   que só aparecem na Movimentação, código de opção reutilizado e pontos em que a norma não é
   clara (units, day trade no limite de R$ 20 mil, venda no dia do exercício).

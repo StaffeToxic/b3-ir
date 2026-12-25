@@ -63,7 +63,7 @@ def guide_text(guide: FilingGuide) -> str:
         for entry in entries:
             lines += ["", f"  {entry.title}", f"    Onde: {entry.where}"]
             for value in entry.values:
-                amount = "não calculado" if value.amount is None else brl(value.amount)
+                amount = "não informado" if value.amount is None else brl(value.amount)
                 lines.append(f"    {value.label}: {amount}")
             if entry.description:
                 lines.append(f"    Descrição: {entry.description}")

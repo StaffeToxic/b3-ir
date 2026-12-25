@@ -153,7 +153,7 @@ def _entries(entries: Sequence[GuideEntry]) -> str:
     rows = []
     for entry in entries:
         values = "; ".join(
-            f"{v.label}: {'não calculado' if v.amount is None else brl(v.amount)}"
+            f"{v.label}: {'não informado' if v.amount is None else brl(v.amount)}"
             for v in entry.values
         )
         notes = " ".join((entry.description, *entry.notes)).strip()

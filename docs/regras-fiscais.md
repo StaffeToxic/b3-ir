@@ -92,6 +92,16 @@ Federal) com o SHA-256 do arquivo de origem.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do
   "Perguntas e Respostas IRPF 2026". O relatório anual usa os nomes dos campos.
+- **Nomes dos campos da declaração**: vêm do manual do Meu Imposto de Renda de 2026 e ficam
+  em `src/b3_ir/data/dirpf/2026.toml`, com a página e a data da consulta. O manual não diz em
+  qual tipo entram ETF de ações e BDR: o programa sugere um caminho e pede para conferir.
+  Também não diz se o "Prejuízo do Ano Anterior" leva sinal de menos.
+- **Valor mínimo para declarar um bem**: participações societárias e ativos de bolsa a partir
+  de R$ 1.000,00 de custo; fundos, acima de R$ 140,00
+  ([manual, Bens Financeiros](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/manual-mir/patrimonio/bens-financeiros)).
+  O b3-ir soma os tickers da mesma empresa e usa o maior valor entre os dois anos.
+- **Imposto pago**: o guia usa só o imposto, sem multa e juros. O manual não detalha o campo;
+  confira com o comprovante do DARF.
 - **Dia útil do vencimento**: o b3-ir recua o vencimento quando o fim do mês cai em
   Carnaval, Sexta-feira Santa ou Corpus Christi (Resolução CMN 4.880/2020, art. 6º; ADE
   Corat 4/2024). Em dezembro, usa o penúltimo dia útil, porque não há atendimento

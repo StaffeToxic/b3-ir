@@ -787,7 +787,7 @@ function renderAnnual(year) {
   if (!guide) { box.innerHTML = `<h3>Declaração</h3><div class="empty">Sem dados para ${esc(year)}.</div>`; return; }
   const errors = (result.conferencia[year] || []).filter((c) => c.level === "erro");
   const done = guide.entries.filter((e) => filled.has(fillKey(year, e))).length;
-  const copyRow = (label, shown, value) => `<div class="row"><span>${esc(label)}</span>${value === null ? '<b class="muted">não calculado</b>' : `<b>${shown}</b><button class="copy" type="button" data-copy="${esc(value)}" aria-label="Copiar ${esc(label)}">Copiar</button>`}</div>`;
+  const copyRow = (label, shown, value) => `<div class="row"><span>${esc(label)}</span>${value === null ? '<b class="muted">não informado</b>' : `<b>${shown}</b><button class="copy" type="button" data-copy="${esc(value)}" aria-label="Copiar ${esc(label)}">Copiar</button>`}</div>`;
   const entries = guide.entries.filter((e) => e.step === guideStep).map((e) => {
     const key = fillKey(year, e), on = filled.has(key);
     return `<div class="entry ${on ? "done" : ""}"><header><h4>${esc(e.title)}</h4><label class="fill"><input type="checkbox" data-key="${esc(key)}" ${on ? "checked" : ""}> Já preenchi</label></header>
