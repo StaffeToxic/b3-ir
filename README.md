@@ -43,7 +43,7 @@ SHA-256 publicado na página da versão. Veja [SECURITY.md](SECURITY.md).
   Regra não confirmada aparece como `UNVERIFIED` no relatório.
 - **Valores exatos**: dinheiro em `Decimal`, nunca ponto flutuante.
 - **Privacidade**: tudo roda localmente, sem acesso à internet e sem telemetria.
-- **Escopo honesto**: opções, futuros, BDRs, renda fixa, criptoativos, ativos no
+- **Escopo honesto**: futuros, termo, FI-Infra, FIP, FIDC, ETFs de renda fixa, renda fixa, criptoativos, ativos no
   exterior, aluguel de ações e venda a descoberto ficam de fora e são **recusados
   explicitamente**, nunca calculados em silêncio.
 
@@ -101,12 +101,41 @@ data;tipo;ticker;quantidade;preco;custos;irrf
 2026-04-01;bonificacao;ITSA4;60;5,00;;
 ```
 
+O CSV também aceita, com a coluna opcional `novo_ticker`:
+
+| `tipo` | Para quê | Como preencher |
+|---|---|---|
+| `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
+| `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
+| `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
+| `restituicao_capital` | Redução de capital de ações | valor total recebido em `preco` |
+| `vencimento` | Opção que venceu sem exercício | `quantidade` |
+| `exercicio` | Opção exercida | `quantidade` de ações, preço de exercício em `preco` e a ação em `novo_ticker` |
+
+```text
+data;tipo;ticker;quantidade;preco;custos;irrf;novo_ticker
+2025-12-31;saldo_inicial;PETR4;100;25,00;;;
+2025-12-31;prejuizo_anterior;COMUM;;800,00;;;
+2026-01-06;venda;PETRA30;100;2,00;5,00;0,01;
+2026-01-16;exercicio;PETRA30;100;30,00;3,00;;PETR4
+```
+
+Opções entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
+recusada: ainda não houve uma nota real para conferir a leitura.
+
 ```bash
 b3-ir mensal examples/operacoes.csv
 b3-ir posicoes examples/operacoes.csv --data 2026-04-30
 b3-ir mensal examples/operacoes.csv --formato json
 b3-ir anual examples/operacoes.csv --ano 2026
 b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
+
+# passo a passo de um mês, com a lei de cada etapa
+b3-ir explicar 2026-05 examples/operacoes.csv
+# quanto de imposto uma venda geraria (estimativa, não é recomendação)
+b3-ir simular examples/operacoes.csv --vender ITSA4:60:13,50 --data 2026-06-10
+# multa e juros de um DARF atrasado
+b3-ir darf --valor 91,81 --periodo 2026-05 --pagamento 2026-08-10
 ```
 
 Saída (trecho):
@@ -148,7 +177,7 @@ rastreável até o texto da lei.
 
 ## English
 
-**b3-ir computes Brazilian income tax on B3 stock, REIT (FII) and ETF trades, on
+**b3-ir computes Brazilian income tax on B3 stock, REIT (FII), ETF, BDR, Fiagro and option trades, on
 your own computer.** It reads SINACOR brokerage notes (PDF) and B3 investor-area
 statements (XLSX), keeps the weighted average cost through splits and bonus
 shares, pairs day trades per broker, and produces the monthly tax slips (DARF) and

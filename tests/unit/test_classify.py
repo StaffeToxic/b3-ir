@@ -20,6 +20,7 @@ D = date(2026, 3, 2)
         ("TAEE11", AssetClass.STOCK),
         ("BOVA11", AssetClass.ETF),
         ("HGLG11", AssetClass.FII),
+        ("AAPL34", AssetClass.BDR),
     ],
 )
 def test_asset_class(ticker: str, expected: AssetClass) -> None:
@@ -31,7 +32,7 @@ def test_fii_heuristic_warns_and_override_wins() -> None:
     assert asset_class_of("XPTO11", {"XPTO11": AssetClass.ETF}) == (AssetClass.ETF, None)
 
 
-@pytest.mark.parametrize("ticker", ["PETR4F", "BOVA11B", "AAPL34", "PETRA300"])
+@pytest.mark.parametrize("ticker", ["PETR4F", "BOVA11B", "WINZ26"])
 def test_out_of_scope_tickers_are_refused(ticker: str) -> None:
     with pytest.raises(UnsupportedOperationError):
         asset_class_of(ticker)

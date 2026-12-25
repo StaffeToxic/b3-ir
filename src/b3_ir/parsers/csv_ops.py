@@ -3,14 +3,27 @@
 from __future__ import annotations
 
 import csv
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from b3_ir.domain.models import CorporateEvent, EventKind, Operation, Side
+from b3_ir.domain.models import (
+    CapitalReturn,
+    CorporateEvent,
+    EventKind,
+    LedgerEvent,
+    LossBucket,
+    OpeningPosition,
+    Operation,
+    PriorLoss,
+    Side,
+    TickerChange,
+)
 from b3_ir.errors import ParseError
-from b3_ir.money import ZERO, parse_brl, to_decimal
+from b3_ir.money import ZERO, parse_number
+from b3_ir.parsers.option_rows import parse_option_row
 
 REQUIRED_COLUMNS = ("data", "tipo", "ticker", "quantidade")
 SETTLEMENT_DAYS = 2
@@ -20,14 +33,14 @@ _EVENTS = {
     "desdobramento": EventKind.SPLIT,
     "grupamento": EventKind.REVERSE_SPLIT,
     "bonificacao": EventKind.BONUS,
-    "bonificação": EventKind.BONUS,
 }
 
 
 @dataclass
 class CsvParseResult:
     operations: list[Operation] = field(default_factory=list)
-    events: list[CorporateEvent] = field(default_factory=list)
+    events: list[LedgerEvent] = field(default_factory=list)
+    prior_losses: list[PriorLoss] = field(default_factory=list)
 
 
 def _number(text: str | None, default: Decimal | None = None) -> Decimal:
@@ -36,7 +49,7 @@ def _number(text: str | None, default: Decimal | None = None) -> Decimal:
         if default is None:
             raise ValueError("valor obrigatório vazio")
         return default
-    return parse_brl(raw) if "," in raw else to_decimal(raw)
+    return parse_number(raw)
 
 
 def _date(text: str) -> date:
@@ -49,9 +62,25 @@ def _date(text: str) -> date:
     raise ValueError(f"data inválida: {raw!r}")
 
 
+def _plain(text: str) -> str:
+    """Lower case without accents, so "Bonificação" and "bonificacao" are the same."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def _read_text(path: Path) -> str:
+    # Excel in Brazil saves "CSV" as Windows-1252 and "CSV UTF-8" with a BOM.
+    data = path.read_bytes()
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ParseError(path.name, "codificação não reconhecida; salve o arquivo como CSV UTF-8")
+
+
 def parse_operations_csv(path: Path) -> CsvParseResult:
-    text = path.read_text(encoding="utf-8-sig")
-    lines = text.splitlines()
+    lines = _read_text(path).splitlines()
     delimiter = ";" if lines and ";" in lines[0] else ","
     reader = csv.DictReader(lines, delimiter=delimiter)
     columns = {(name or "").strip().lower() for name in reader.fieldnames or []}
@@ -61,6 +90,10 @@ def parse_operations_csv(path: Path) -> CsvParseResult:
 
     result = CsvParseResult()
     for line_no, raw_row in enumerate(reader, start=2):
+        # DictReader puts cells beyond the header under None, as a list.
+        extra = raw_row.pop(None, None)
+        if extra and any(cell.strip() for cell in extra):
+            raise ParseError(path.name, f"linha {line_no}: mais valores que colunas no cabeçalho")
         row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw_row.items()}
         if not any(row.values()):
             continue
@@ -72,10 +105,58 @@ def parse_operations_csv(path: Path) -> CsvParseResult:
     return result
 
 
+def _require_empty(row: dict[str, str], *columns: str) -> None:
+    """Refuse a value the row type does not use, instead of ignoring it silently."""
+    for column in columns:
+        if _number(row.get(column), ZERO) != ZERO:
+            raise ValueError(f"{row['tipo']} não usa a coluna {column}; deixe-a vazia")
+
+
+def _loss_bucket(text: str) -> LossBucket:
+    if text.lower() == "fiagro":
+        return LossBucket.FII  # one balance for both kinds of fund
+    try:
+        return LossBucket(text.lower())
+    except ValueError:
+        names = ", ".join(bucket.value.upper() for bucket in LossBucket)
+        raise ValueError(f"tipo de prejuízo inválido: {text!r}; use {names}") from None
+
+
+def _parse_ledger_row(
+    kind: str, day: date, ticker: str, row: dict[str, str], source: str, result: CsvParseResult
+) -> bool:
+    """Parse the rows of specs/003-expansion that are not trades; False if not one of them."""
+    match kind:
+        case "saldo_inicial":
+            _require_empty(row, "custos", "irrf")
+            quantity, price = _number(row["quantidade"]), _number(row.get("preco"))
+            result.events.append(OpeningPosition(day, ticker, quantity, price, source))
+        case "prejuizo_anterior":
+            _require_empty(row, "quantidade", "custos", "irrf")
+            amount = _number(row.get("preco"))
+            result.prior_losses.append(PriorLoss(day, _loss_bucket(ticker), amount, source))
+        case "troca_ticker":
+            _require_empty(row, "preco", "custos", "irrf")
+            new_ticker = row.get("novo_ticker", "").upper()
+            quantity = _number(row["quantidade"])
+            result.events.append(TickerChange(day, ticker, new_ticker, quantity, source))
+        case "restituicao_capital":
+            _require_empty(row, "quantidade", "custos", "irrf")
+            amount = _number(row.get("preco"))
+            result.events.append(CapitalReturn(day, ticker, amount, source))
+        case "vencimento" | "exercicio":
+            result.events.append(parse_option_row({**row, "tipo": kind}, day, source))
+        case _:
+            return False
+    return True
+
+
 def _parse_row(row: dict[str, str], source: str, result: CsvParseResult) -> None:
-    kind = row["tipo"].lower()
+    kind = _plain(row["tipo"])
     day = _date(row["data"])
     ticker = row["ticker"].upper()
+    if _parse_ledger_row(kind, day, ticker, row, source, result):
+        return
     quantity = _number(row["quantidade"])
     if kind in _SIDES:
         result.operations.append(

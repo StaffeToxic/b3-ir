@@ -28,10 +28,12 @@ from urllib.parse import parse_qs, urlparse
 
 from b3_ir import __version__
 from b3_ir.domain.annual import build_annual_report
-from b3_ir.domain.assessment import CarryState, assess_year
-from b3_ir.domain.positions import build_positions
+from b3_ir.domain.assessment import assess_years
+from b3_ir.domain.explain import explain
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import load_inputs
+from b3_ir.report.explain_text import explanation_report
 from b3_ir.report.json_out import to_jsonable
 
 MAX_BODY = 50 * 1024 * 1024
@@ -83,23 +85,33 @@ def analyze_files(uploads: list[tuple[str, bytes]]) -> dict[str, Any]:
             target.write_bytes(content)
         inputs = load_inputs([root])
     operations = inputs.classified()
-    ledger = build_positions(operations, inputs.events)
+    ledger = build_ledger(operations, inputs.events)
+    inputs.warnings.extend(ledger.warnings)
     years = sorted(
         {op.trade_date.year for op in operations}
         | {item.payment_date.year for item in inputs.income}
+        | {event.date.year for event in inputs.events}
     )
     monthly: dict[str, Any] = {}
+    explanations: dict[str, str] = {}
     annual: dict[str, Any] = {}
-    carry: CarryState | None = None
+    assessed = assess_years(ledger.realized, years[-1], inputs.prior_losses) if years else {}
     for year in years:
-        months, carry = assess_year(ledger.realized, year, carry)
-        monthly[str(year)] = months
-        annual[str(year)] = build_annual_report(operations, inputs.events, inputs.income, year)
+        monthly[str(year)] = assessed.get(year, [])
+        for month in monthly[str(year)]:
+            number = int(month.month[-2:])
+            explanations[month.month] = explanation_report(
+                explain(ledger.realized, year, number, inputs.prior_losses)
+            )
+        annual[str(year)] = build_annual_report(
+            operations, inputs.events, inputs.income, year, inputs.prior_losses
+        )
     result = to_jsonable(
         {
             "anos": years,
             "posicoes": ledger.open_positions(),
             "mensal": monthly,
+            "explicacoes": explanations,
             "anual": annual,
             "avisos": inputs.warnings,
             "nao_suportados": inputs.unsupported,

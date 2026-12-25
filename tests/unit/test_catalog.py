@@ -3,7 +3,7 @@ from importlib.resources import files
 
 import pytest
 
-from b3_ir.catalog import Catalog, load_catalog, normalize_name
+from b3_ir.catalog import REFUSED, Catalog, load_catalog, normalize_name
 from b3_ir.domain.models import AssetClass
 
 
@@ -54,16 +54,40 @@ def test_unknown_or_ambiguous_names_are_not_guessed() -> None:
         ("TAEE11", AssetClass.STOCK),
         ("HGLG11", AssetClass.FII),
         ("BOVA11", AssetClass.ETF),
+        ("HASH11", AssetClass.ETF),
+        ("AAPL34", AssetClass.BDR),
+        # BDI 14, like the ETFs, but a Fiagro; BTRA11 changed from FII to Fiagro.
+        ("AAGR11", AssetClass.FIAGRO),
+        ("BTRA11", AssetClass.FIAGRO),
     ],
 )
 def test_asset_classes_from_bdi_codes(ticker: str, expected: AssetClass) -> None:
     assert load_catalog().asset_classes[ticker] is expected
 
 
-def test_bundled_table_has_no_bdrs_or_fractional_lots() -> None:
+def test_bundled_table_has_known_classes_and_no_fractional_lots() -> None:
     text = files("b3_ir.data").joinpath("ativos.csv").read_text(encoding="utf-8")
     rows = list(csv.DictReader(text.splitlines(), delimiter=";"))
     assert len(rows) > 3000
-    assert not [r for r in rows if r["especificacao"].startswith("DR")]
     assert not [r for r in rows if r["ticker"].endswith("F")]
-    assert {r["classe"] for r in rows} == {"acao", "fii", "etf"}
+    supported = {"acao", "fii", "etf", "bdr", "fiagro"}
+    assert {r["classe"] for r in rows} == supported | set(REFUSED)
+
+
+@pytest.mark.parametrize(
+    ("ticker", "reason"),
+    [
+        ("IMAB11", "etf_rf"),
+        ("LFTS11", "etf_rf"),
+        ("XFIX11", "etf_fii"),
+        ("JURO11", "fi_infra"),
+        ("BDIV11", "fip"),
+        ("CAUT11", "fidc"),
+    ],
+)
+def test_funds_with_their_own_tax_rules_are_refused_not_taken_for_etfs(
+    ticker: str, reason: str
+) -> None:
+    catalog = load_catalog()
+    assert ticker not in catalog.asset_classes
+    assert catalog.refused[ticker] == REFUSED[reason]

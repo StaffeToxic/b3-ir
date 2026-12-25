@@ -7,8 +7,8 @@ Two exports are read:
   warning; brokerage notes, when present, replace them (see dedup.py).
 - **Movimentação**: custody movements. Source of corporate events (split, reverse
   split, bonus) and income (dividends, JCP, FII income). Its "Transferência -
-  Liquidação" rows repeat the trades with the settlement date, so they are ignored
-  to avoid double counting with the wrong date.
+  Liquidação" rows repeat the trades with the settlement date, so they never become
+  operations; they only tell which trades should exist in the other files.
 
 The type of statement is detected from the header row. Column names are matched
 accent- and case-insensitively against known aliases (labels as listed in MonnaIA's
@@ -27,7 +27,7 @@ from typing import Any
 
 from b3_ir.domain.models import CorporateEvent, EventKind, IncomeEntry, IncomeKind, Operation, Side
 from b3_ir.errors import ParseError
-from b3_ir.money import ZERO, parse_brl, to_decimal
+from b3_ir.money import ZERO, parse_number
 
 SETTLEMENT_DAYS = 2
 
@@ -51,7 +51,9 @@ MOVEMENT_COLUMNS = {
     "valor": ("valor da operacao", "valor"),
 }
 
-_SPOT_MARKETS = ("mercado a vista", "a vista", "vista", "")
+_SPOT_MARKETS = ("mercado a vista", "mercado fracionario", "a vista", "vista", "")
+# Exercises have a market of their own and are left out: they need the premium.
+_OPTION_MARKETS = ("opcao de compra", "opcao de venda")
 _EVENT_LABELS = {
     "desdobro": EventKind.SPLIT,
     "desdobramento": EventKind.SPLIT,
@@ -65,7 +67,8 @@ _INCOME_LABELS = {
     "juros sobre capital proprio": IncomeKind.JCP,
     "rendimento": IncomeKind.FII_INCOME,
 }
-_IGNORED_LABELS = ("transferencia - liquidacao", "compra / venda", "compra/venda", "atualizacao")
+_SETTLEMENT_LABELS = ("transferencia - liquidacao", "compra / venda", "compra/venda")
+_CUSTODY_UPDATE = "atualizacao"
 
 
 def _key(text: object) -> str:
@@ -75,9 +78,19 @@ def _key(text: object) -> str:
     return cleaned.removesuffix(" - transferido")
 
 
+@dataclass(frozen=True)
+class Settlement:
+    """Trade seen only through its settlement: date, ticker and side, without a price."""
+
+    date: date
+    ticker: str
+    side: Side
+
+
 @dataclass
 class StatementParseResult:
     operations: list[Operation] = field(default_factory=list)
+    settlements: list[Settlement] = field(default_factory=list)
     events: list[CorporateEvent] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
@@ -121,7 +134,7 @@ def _number(value: object) -> Decimal | None:
     text = str(value).strip()
     if text in {"", "-"}:
         return None
-    return parse_brl(text) if "," in text else to_decimal(text.replace("R$", "").strip())
+    return parse_number(text)
 
 
 def _required(value: object, name: str) -> Decimal:
@@ -182,7 +195,7 @@ def _parse_trades(
         label = f"{path.name}#linha{line}"
         try:
             market = _key(_cell(row, cols, "mercado"))
-            if market not in _SPOT_MARKETS:
+            if market not in _SPOT_MARKETS and not market.startswith(_OPTION_MARKETS):
                 result.unsupported.append(f"{label}: mercado '{market}' fora do escopo")
                 continue
             kind = _key(_cell(row, cols, "tipo"))
@@ -219,29 +232,54 @@ def _parse_movements(
     path: Path, rows: list[tuple[int, list[object]]], cols: dict[str, int]
 ) -> StatementParseResult:
     result = StatementParseResult()
+    reversals: list[IncomeEntry] = []
     for line, row in rows:
         if not any(cell not in (None, "") for cell in row):
             continue
         label = f"{path.name}#linha{line}"
         movement = _key(_cell(row, cols, "movimentacao"))
-        if movement in _IGNORED_LABELS:
-            continue
         try:
             day = _date(_cell(row, cols, "data"))
             ticker = _ticker(_cell(row, cols, "produto"))
             debit = _key(_cell(row, cols, "direcao")).startswith(("debito", "saida"))
-            if movement in _EVENT_LABELS:
+            if movement in _SETTLEMENT_LABELS:
+                result.settlements.append(
+                    Settlement(day, ticker.removesuffix("F"), Side.SELL if debit else Side.BUY)
+                )
+            elif movement == _CUSTODY_UPDATE:
+                result.warnings.append(
+                    f"{label}: 'Atualização' de {ticker} não entra no cálculo; se houve troca de "
+                    "ticker ou outro evento, informe-o no CSV"
+                )
+            elif movement in _EVENT_LABELS:
                 _event(result, label, day, ticker, movement, debit, row, cols)
             elif movement in _INCOME_LABELS:
                 gross = _required(_cell(row, cols, "valor"), "valor")
-                result.income.append(
-                    IncomeEntry(day, ticker, _INCOME_LABELS[movement], gross, ZERO, label)
-                )
+                entry = IncomeEntry(day, ticker, _INCOME_LABELS[movement], gross, ZERO, label)
+                (reversals if debit else result.income).append(entry)
             else:
                 result.unsupported.append(f"{label}: movimentação '{movement}' não suportada")
         except (ValueError, InvalidOperation, TypeError) as exc:
             raise ParseError(path.name, f"linha {line}: {exc}") from exc
+    for reversal in reversals:
+        _reverse_income(result, reversal)
     return result
+
+
+def _reverse_income(result: StatementParseResult, reversal: IncomeEntry) -> None:
+    """Cancel the credit that a debit row takes back; report a debit without one."""
+    for index, entry in enumerate(result.income):
+        if (entry.ticker, entry.kind, entry.gross) == (
+            reversal.ticker,
+            reversal.kind,
+            reversal.gross,
+        ):
+            del result.income[index]
+            return
+    result.unsupported.append(
+        f"{reversal.source}: estorno de {reversal.kind} de {reversal.ticker} sem o crédito "
+        "correspondente no mesmo extrato"
+    )
 
 
 def _event(

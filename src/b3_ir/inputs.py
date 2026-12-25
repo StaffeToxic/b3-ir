@@ -6,24 +6,42 @@ Shared by the CLI and the local web interface, so both compute the same result.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from pathlib import Path
 
 from b3_ir.catalog import load_catalog
-from b3_ir.domain.classify import classify
-from b3_ir.domain.models import CorporateEvent, IncomeEntry, Operation
-from b3_ir.errors import B3IRError, ParseError
-from b3_ir.parsers.b3_statements import parse_b3_statement
+from b3_ir.domain.classify import asset_class_of, classify
+from b3_ir.domain.models import (
+    AssetClass,
+    CorporateEvent,
+    IncomeEntry,
+    IncomeKind,
+    LedgerEvent,
+    OpeningPosition,
+    Operation,
+    OptionEvent,
+    PriorLoss,
+    TickerChange,
+)
+from b3_ir.errors import B3IRError, ParseError, UnsupportedOperationError
+from b3_ir.parsers.b3_statements import Settlement, parse_b3_statement
 from b3_ir.parsers.csv_ops import parse_operations_csv
-from b3_ir.parsers.dedup import deduplicate
+from b3_ir.parsers.dedup import deduplicate, deduplicate_events, merge_files
 from b3_ir.parsers.sinacor import parse_sinacor
+from b3_ir.rules import UNVERIFIED
+
+# Days between the ex date of an event and its credit in the statement, with slack.
+EX_DATE_WINDOW = timedelta(days=10)
+# Days between a trade and its settlement: D+3 until 2019, plus holidays.
+SETTLEMENT_WINDOW = timedelta(days=10)
 
 
 @dataclass
 class Inputs:
     operations: list[Operation] = field(default_factory=list)
-    statement_operations: list[Operation] = field(default_factory=list)
-    events: list[CorporateEvent] = field(default_factory=list)
+    events: list[LedgerEvent] = field(default_factory=list)
+    prior_losses: list[PriorLoss] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
     ignored: list[str] = field(default_factory=list)
@@ -49,27 +67,67 @@ def _files(entries: Sequence[str | Path]) -> list[Path]:
     return files
 
 
+@dataclass
+class _PerFile:
+    """Rows kept apart by file, because files of one kind may overlap."""
+
+    typed: list[list[Operation]] = field(default_factory=list)
+    notes: dict[tuple[object, ...], list[Operation]] = field(default_factory=dict)
+    statements: list[list[Operation]] = field(default_factory=list)
+    settlements: list[Settlement] = field(default_factory=list)
+    typed_events: list[list[LedgerEvent]] = field(default_factory=list)
+    statement_events: list[list[CorporateEvent]] = field(default_factory=list)
+    prior_losses: list[list[PriorLoss]] = field(default_factory=list)
+    income: list[list[IncomeEntry]] = field(default_factory=list)
+
+    def add_notes(self, operations: Sequence[Operation]) -> int:
+        """Add the notes of one PDF; return how many had already been read.
+
+        Two notes of one day may have equal trades, so the whole note is compared,
+        number included. The folder (broker) is not: the copy may be in another one.
+        """
+        by_note: dict[str, list[Operation]] = {}
+        for op in operations:
+            by_note.setdefault(op.source, []).append(op)
+        repeated = 0
+        for source, ops in by_note.items():
+            number = source.rpartition("#")[2]
+            key = (number, *(replace(op, source="", broker=None) for op in ops))
+            if key in self.notes:
+                repeated += 1
+            else:
+                self.notes[key] = ops
+        return repeated
+
+
 def load_inputs(entries: Sequence[str | Path]) -> Inputs:
     inputs = Inputs()
+    per_file = _PerFile()
     for path in _files(entries):
         suffix = path.suffix.lower()
         try:
             if suffix == ".csv":
                 parsed = parse_operations_csv(path)
-                inputs.operations.extend(parsed.operations)
-                inputs.events.extend(parsed.events)
+                per_file.typed.append(parsed.operations)
+                per_file.typed_events.append(parsed.events)
+                per_file.prior_losses.append(parsed.prior_losses)
                 continue
             if suffix == ".pdf":
                 # Notes carry no broker id in correpy; the folder name stands for it.
                 notes = parse_sinacor(path, broker=path.parent.name)
-                inputs.operations.extend(notes.operations)
+                if repeated := per_file.add_notes(notes.operations):
+                    inputs.warnings.append(
+                        f"{path.name}: {repeated} nota(s) já lida(s) em outro arquivo, "
+                        "contada(s) uma vez só"
+                    )
                 inputs.unsupported.extend(notes.unsupported)
                 continue
             if suffix == ".xlsx":
                 statement = parse_b3_statement(path)
-                inputs.statement_operations.extend(statement.operations)
-                inputs.events.extend(statement.events)
-                inputs.income.extend(statement.income)
+                per_file.statements.append(statement.operations)
+                per_file.settlements.extend(statement.settlements)
+                per_file.statement_events.append(statement.events)
+                per_file.income.append(statement.income)
                 inputs.unsupported.extend(statement.unsupported)
                 inputs.warnings.extend(statement.warnings)
                 continue
@@ -78,8 +136,193 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
             inputs.unsupported.append(str(exc))
             continue
         inputs.ignored.append(path.name)
-    # Notes and the manual CSV carry costs; the statement copy of the same trade goes.
-    inputs.operations, report = deduplicate(inputs.operations, inputs.statement_operations)
-    inputs.statement_operations = []
-    inputs.warnings.extend(report)
+    _merge(inputs, per_file)
+    _drop_unsupported(inputs)
     return inputs
+
+
+def _merge(inputs: Inputs, per_file: _PerFile) -> None:
+    """Join the files, counting once what more than one of them brings."""
+    typed, repeated_ops = merge_files(per_file.typed)
+    typed_events, repeated_events = merge_files(per_file.typed_events)
+    inputs.prior_losses, repeated_losses = merge_files(per_file.prior_losses)
+    if repeated := repeated_ops + repeated_events + repeated_losses:
+        inputs.warnings.append(
+            f"{repeated} linha(s) iguais em mais de um CSV foram contadas uma vez só; se forem "
+            "operações diferentes, junte-as em um único arquivo"
+        )
+    statement, repeated_ops = merge_files(per_file.statements)
+    statement_events, repeated_events = merge_files(per_file.statement_events)
+    inputs.income, repeated_income = merge_files(per_file.income)
+    if repeated := repeated_ops + repeated_events + repeated_income:
+        inputs.warnings.append(
+            f"extratos da B3 com períodos sobrepostos: {repeated} linha(s) repetidas foram "
+            "contadas uma vez só"
+        )
+    # Notes and the manual CSV carry costs; the statement copy of the same trade goes.
+    notes = [op for ops in per_file.notes.values() for op in ops]
+    inputs.operations, report = deduplicate([*typed, *notes], statement)
+    inputs.warnings.extend(report)
+    inputs.events, report = deduplicate_events(typed_events, statement_events)
+    inputs.warnings.extend(report)
+    inputs.warnings.extend(_credit_date_warnings(inputs))
+    inputs.warnings.extend(_missing_trade_warnings(inputs.operations, per_file.settlements))
+
+
+def _credit_date_warnings(inputs: Inputs) -> list[str]:
+    """Trades between the ex date, unknown, and the credit date of a statement event."""
+    warnings = []
+    for event in inputs.events:
+        if not isinstance(event, CorporateEvent) or ".xlsx#" not in event.source.lower():
+            continue
+        if any(
+            op.ticker == event.ticker and event.date - EX_DATE_WINDOW <= op.trade_date < event.date
+            for op in inputs.operations
+        ):
+            warnings.append(
+                f"{event.kind} de {event.ticker}: o extrato traz a data do crédito "
+                f"({event.date:%d/%m/%Y}), e há negócios nos dias anteriores. Se algum foi feito "
+                "a partir da data ex, o custo médio está errado: informe o evento no CSV com a "
+                "data ex"
+            )
+    return warnings
+
+
+def _missing_trade_warnings(
+    operations: Sequence[Operation], settlements: Sequence[Settlement]
+) -> list[str]:
+    """Settlements in Movimentação whose trade is in no other file."""
+    trades: dict[tuple[str, object], list[Operation]] = {}
+    for op in operations:
+        trades.setdefault((op.ticker, op.side), []).append(op)
+    missing = {
+        item.ticker
+        for item in settlements
+        if not any(
+            op.trade_date <= item.date <= op.trade_date + SETTLEMENT_WINDOW
+            for op in trades.get((item.ticker, item.side), [])
+        )
+    }
+    if not missing:
+        return []
+    return [
+        "o extrato de Movimentação mostra compras ou vendas que não estão nos outros arquivos "
+        f"({', '.join(sorted(missing))}); envie também o extrato de Negociação ou as notas do "
+        "período"
+    ]
+
+
+def _drop_unsupported(inputs: Inputs) -> None:
+    """Move assets b3-ir cannot compute to ``unsupported``, keeping the others.
+
+    One unsupported ticker must not hide the result of the rest, and its trades,
+    events and income must not be half-computed either.
+    """
+    catalog = load_catalog()
+    classes: dict[str, AssetClass] = {}
+    heuristics: dict[str, str | None] = {}
+    refused: dict[str, str] = {}
+    tickers = {op.ticker for op in inputs.operations}
+    tickers |= {event.ticker for event in inputs.events}
+    tickers |= {event.new_ticker for event in inputs.events if isinstance(event, TickerChange)}
+    tickers |= {
+        event.underlying
+        for event in inputs.events
+        if isinstance(event, OptionEvent) and event.underlying
+    }
+    tickers |= {entry.ticker for entry in inputs.income}
+    for ticker in sorted(tickers):
+        try:
+            classes[ticker], heuristics[ticker] = asset_class_of(
+                ticker, catalog.asset_classes, catalog.refused
+            )
+        except UnsupportedOperationError as exc:
+            refused[ticker] = str(exc)
+    for event in inputs.events:
+        if classes.get(event.ticker) is AssetClass.OPTION and not isinstance(event, OptionEvent):
+            # Dropping only the event would turn the later sales into a written option.
+            refused[event.ticker] = str(
+                UnsupportedOperationError(
+                    event.ticker, f"{event.source}: evento de carteira não se aplica a opção"
+                )
+            )
+    _refuse_linked(inputs.events, refused)
+    inputs.unsupported.extend(refused.values())
+    inputs.operations = [op for op in inputs.operations if op.ticker not in refused]
+    inputs.events = [
+        _with_class(event, classes, heuristics, inputs.warnings)
+        for event in inputs.events
+        if event.ticker not in refused
+    ]
+    kept: list[IncomeEntry] = []
+    for entry in inputs.income:
+        if entry.ticker in refused:
+            continue
+        if classes[entry.ticker] is AssetClass.BDR:
+            # The exemptions of Leis 9.249/1995 and 11.033/2004 do not cover it.
+            inputs.unsupported.append(
+                f"{entry.source}: rendimento de BDR ({entry.ticker}) vem do exterior e não é "
+                "isento; não calculado"
+            )
+            continue
+        if entry.kind is IncomeKind.FII_INCOME and classes[entry.ticker] not in (
+            AssetClass.FII,
+            AssetClass.FIAGRO,
+        ):
+            # The exemption of Lei 11.033/2004, art. 3º, III covers only these funds.
+            inputs.unsupported.append(
+                f"{entry.source}: 'Rendimento' de {entry.ticker} não é de FII nem de Fiagro e "
+                "pode ser tributado; não somado, confira no informe de rendimentos"
+            )
+            continue
+        kept.append(entry)
+    inputs.income = kept
+
+
+def _refuse_linked(events: Sequence[LedgerEvent], refused: dict[str, str]) -> None:
+    """Extend the refusal to assets whose cost depends on a refused one."""
+    links = [
+        (event.ticker, event.new_ticker, "troca de ticker")
+        for event in events
+        if isinstance(event, TickerChange)
+    ] + [
+        (event.ticker, event.underlying, "exercício de opção")
+        for event in events
+        if isinstance(event, OptionEvent) and event.underlying
+    ]
+    for _ in links:  # a chain of n links needs at most n passes
+        for first, second, kind in links:
+            for ticker, other in ((first, second), (second, first)):
+                if other in refused and ticker not in refused:
+                    reason = f"{kind} com {other}, que não é suportado"
+                    refused[ticker] = str(UnsupportedOperationError(ticker, reason))
+
+
+def _with_class(
+    event: LedgerEvent,
+    classes: dict[str, AssetClass],
+    heuristics: dict[str, str | None],
+    warnings: list[str],
+) -> LedgerEvent:
+    """Fill the asset class of events that open a position, recording doubts about it."""
+    if isinstance(event, OpeningPosition):
+        ticker = event.ticker
+        event = replace(event, asset_class=classes[ticker])
+    elif isinstance(event, TickerChange):
+        ticker = event.new_ticker
+        event = replace(event, new_asset_class=classes[ticker])
+        old_class, new_class = classes[event.ticker], classes[ticker]
+        if old_class is not new_class:
+            warnings.append(
+                f"{UNVERIFIED}: troca de {event.ticker} ({old_class}) por {ticker} ({new_class}): "
+                "a manutenção do custo entre classes diferentes não foi confirmada"
+            )
+    elif isinstance(event, OptionEvent) and event.underlying:
+        ticker = event.underlying
+        event = replace(event, underlying_class=classes[ticker])
+    else:
+        return event
+    warning = heuristics[ticker]
+    if warning and warning not in warnings:
+        warnings.append(warning)
+    return event

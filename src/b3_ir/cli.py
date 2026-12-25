@@ -5,14 +5,16 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from b3_ir import __version__, rules
+from b3_ir import __version__, commands, rules
 from b3_ir.domain.annual import build_annual_report
-from b3_ir.domain.assessment import assess_year
+from b3_ir.domain.assessment import assess_years
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import MonthlyAssessment
-from b3_ir.domain.positions import PositionLedger, build_positions
+from b3_ir.domain.positions import PositionLedger
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import Inputs, load_inputs
 from b3_ir.report import csv_out, json_out, text
@@ -29,7 +31,9 @@ EXIT_INCOMPLETE = 3
 
 
 def _ledger(inputs: Inputs, until: date | None = None) -> PositionLedger:
-    return build_positions(inputs.classified(), inputs.events, until)
+    ledger = build_ledger(inputs.classified(), inputs.events, until)
+    inputs.warnings.extend(ledger.warnings)
+    return ledger
 
 
 def _print_notes(inputs: Inputs) -> None:
@@ -42,6 +46,8 @@ def _print_notes(inputs: Inputs) -> None:
 
 
 def cmd_posicoes(args: argparse.Namespace) -> int:
+    if args.formato == "csv" and not args.saida:
+        raise B3IRError("--formato csv exige --saida PASTA")
     inputs = load_inputs(args.entradas)
     until = date.fromisoformat(args.data) if args.data else None
     ledger = _ledger(inputs, until)
@@ -52,11 +58,15 @@ def cmd_posicoes(args: argparse.Namespace) -> int:
                 {
                     "data": until,
                     "posicoes": positions,
+                    "incompleto": bool(inputs.unsupported),
                     "avisos": inputs.warnings,
+                    "nao_suportados": inputs.unsupported,
                     "ignorados": inputs.ignored,
                 }
             )
         )
+    elif args.formato == "csv":
+        print(csv_out.write_positions_csv(positions, Path(args.saida)))
     else:
         print(text.positions_report(positions))
     _print_notes(inputs)
@@ -70,17 +80,19 @@ def cmd_mensal(args: argparse.Namespace) -> int:
     year: int | None = args.ano or (years[-1] if years else None)
     assessments: list[MonthlyAssessment] = []
     if year is not None:
-        opening = None
-        for previous in (y for y in years if y < year):
-            _, opening = assess_year(ledger.realized, previous, opening)
-        assessments, _ = assess_year(ledger.realized, year, opening)
+        assessments = [
+            replace(month, incomplete=bool(inputs.unsupported))
+            for month in assess_years(ledger.realized, year, inputs.prior_losses)[year]
+        ]
     if args.formato == "json":
         print(
             json_out.dumps(
                 {
                     "ano": year,
                     "meses": assessments,
+                    "incompleto": bool(inputs.unsupported),
                     "avisos": inputs.warnings,
+                    "nao_suportados": inputs.unsupported,
                     "ignorados": inputs.ignored,
                 }
             )
@@ -94,14 +106,31 @@ def cmd_mensal(args: argparse.Namespace) -> int:
 
 def cmd_anual(args: argparse.Namespace) -> int:
     inputs = load_inputs(args.entradas)
-    report = build_annual_report(inputs.classified(), inputs.events, inputs.income, args.ano)
+    report = build_annual_report(
+        inputs.classified(), inputs.events, inputs.income, args.ano, inputs.prior_losses
+    )
+    report = replace(
+        report,
+        monthly_table=tuple(
+            replace(month, incomplete=bool(inputs.unsupported)) for month in report.monthly_table
+        ),
+    )
     if args.formato == "csv":
         if not args.saida:
             raise B3IRError("--formato csv exige --saida PASTA")
         for path in csv_out.write_annual_csv(report, Path(args.saida)):
             print(path)
     elif args.formato == "json":
-        print(json_out.dumps({**json_out.to_jsonable(report), "avisos_entrada": inputs.warnings}))
+        print(
+            json_out.dumps(
+                {
+                    **json_out.to_jsonable(report),
+                    "incompleto": bool(inputs.unsupported),
+                    "avisos_entrada": inputs.warnings,
+                    "nao_suportados": inputs.unsupported,
+                }
+            )
+        )
     else:
         print(text.annual_report(report))
     _print_notes(inputs)
@@ -145,13 +174,15 @@ def build_parser() -> argparse.ArgumentParser:
     posicoes = sub.add_parser("posicoes", help="posições e preço médio")
     posicoes.add_argument("entradas", nargs="+", metavar="ENTRADAS")
     posicoes.add_argument("--data", help="data de corte AAAA-MM-DD")
-    posicoes.add_argument("--formato", choices=["texto", "json"], default="texto")
+    posicoes.add_argument("--formato", choices=["texto", "json", "csv"], default="texto")
+    posicoes.add_argument("--saida", help="pasta do arquivo CSV")
     posicoes.set_defaults(handler=cmd_posicoes)
 
     web = sub.add_parser("web", help="abre a interface no navegador (só neste computador)")
     web.add_argument("--porta", type=int, default=0, help="porta local (padrão: livre)")
     web.add_argument("--nao-abrir", action="store_true", help="não abre o navegador")
     web.set_defaults(handler=cmd_web)
+    commands.register(sub)
     return parser
 
 

@@ -92,12 +92,12 @@ def test_note_with_out_of_scope_item_is_refused_whole() -> None:
         settlement_fee=Decimal("1"),
         transactions=[
             trade(FakeType.BUY, "PETR4", "100", "30"),
-            trade(FakeType.BUY, "AAPL34", "10", "50"),  # BDR: out of MVP scope
+            trade(FakeType.BUY, "IMAB11", "10", "50"),  # fixed-income ETF: taxed at source
         ],
     )
     result = notes_to_operations([note], "n.pdf")
     assert result.operations == []
-    assert any("AAPL34" in item for item in result.unsupported)
+    assert any("IMAB11" in item for item in result.unsupported)
     assert any("ignorada inteira" in item for item in result.unsupported)
 
 

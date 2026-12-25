@@ -229,3 +229,23 @@ def test_corrupt_file(tmp_path: Path) -> None:
     path.write_bytes(b"PK")
     with pytest.raises(ParseError, match="planilha inválida"):
         parse_b3_statement(path)
+
+
+def test_fractional_and_option_markets(tmp_path: Path) -> None:
+    def row(market: str, ticker: str) -> list[object]:
+        return ["02/03/2026", "Compra", market, "-", "XP", ticker, 5, 10, 50]
+
+    path = xlsx(
+        tmp_path,
+        [
+            TRADE_HEADER,
+            row("Mercado Fracionário", "PETR4F"),
+            row("Opção de Compra sobre Ações", "PETRC300"),
+            row("Exercício de Opção de Compra", "PETRC300"),
+        ],
+    )
+    result = parse_b3_statement(path)
+    assert [op.ticker for op in result.operations] == ["PETR4", "PETRC300"]
+    # An exercise read as a plain trade would lose the premium.
+    assert len(result.unsupported) == 1
+    assert "exercicio de opcao" in result.unsupported[0]

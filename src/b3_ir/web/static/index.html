@@ -9,7 +9,7 @@
   :root {
     color-scheme: light dark;
     --page: #fff; --glass: rgba(255,255,255,.72); --chrome: #fbfbfd; --hover: rgba(0,0,0,.04);
-    --solid: #171717; --solid-hover: #000; --on-solid: #fff; --hero: #e3f2ea; --hero-mid: #f1f8f4;
+    --solid: #171717; --solid-hover: #000; --on-solid: #fff;
     --ink: #171717; --ink-strong: #1d1d1f; --muted: rgba(0,0,0,.52); --faint: rgba(0,0,0,.36);
     --line: rgba(0,0,0,.08); --card: #fff; --soft: #f3f5f3; --accent: #0f7a5a; --accent-2: #3fb58c;
     --good: #12805c; --good-bg: #e8f6f0; --warn: #9a6200; --warn-bg: #fff4dc; --bad: #b42318; --bad-bg: #fdecea;
@@ -21,13 +21,6 @@
   html { scroll-behavior: smooth; }
   body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; }
   button, input, select { font: inherit; color: inherit; }
-  .hero-bg {
-    position: absolute; inset: 0 0 auto 0; height: 760px; z-index: -1;
-    background:
-      radial-gradient(rgba(15,122,90,.16) 1px, transparent 1.4px) 0 0 / 18px 18px,
-      linear-gradient(180deg, var(--hero) 0%, var(--hero-mid) 45%, var(--page) 100%);
-    mask-image: linear-gradient(180deg, #000 60%, transparent);
-  }
   .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 
   /* Floating pill bar */
@@ -134,7 +127,10 @@
   tr:hover td { background: var(--chrome); }
   .neg { color: var(--bad); } .pos { color: var(--good); }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 3px 8px; border-radius: var(--pill); text-transform: uppercase; }
-  .tag.acao { background: #eef2ff; color: #3730a3; } .tag.fii { background: #ecfdf5; color: #065f46; } .tag.etf { background: #fef3f2; color: #9f1239; }
+  .tag.acao { background: #eef2ff; color: #3730a3; } .tag.fii { background: #ecfdf5; color: #065f46; } .tag.etf { background: #fef3f2; color: #9f1239; } .tag.bdr { background: #fef9e7; color: #854d0e; } .tag.fiagro { background: #f0fdf4; color: #3f6212; } .tag.opcao { background: #f5f3ff; color: #6b21a8; }
+  .explain td { padding-top: 0; }
+  .explain summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+  .explain pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; margin: 10px 0 4px; }
   .darf { display: inline-flex; flex-direction: column; align-items: flex-end; }
   .darf b { background: var(--solid); color: var(--on-solid); padding: 4px 10px; border-radius: var(--pill); font-size: 13px; }
   .darf small { color: var(--faint); font-size: 11px; margin-top: 3px; }
@@ -174,20 +170,19 @@
   @media (prefers-color-scheme: dark) {
     :root {
       --page: #101312; --glass: rgba(28,33,31,.78); --chrome: #1c211f; --hover: rgba(255,255,255,.07);
-      --solid: #e9efec; --solid-hover: #fff; --on-solid: #101312; --hero: #12231c; --hero-mid: #111a16;
+      --solid: #e9efec; --solid-hover: #fff; --on-solid: #101312;
       --ink: #e9efec; --ink-strong: #f5f8f6; --muted: rgba(255,255,255,.68); --faint: rgba(255,255,255,.55);
       --line: rgba(255,255,255,.12); --card: #181c1a; --soft: #222825; --accent: #4cc79d; --accent-2: #2f9c78;
       --good: #57d3a4; --good-bg: #12352a; --warn: #f0b95a; --warn-bg: #3a2c10; --bad: #ff9a8f; --bad-bg: #40201d;
       --shadow: 0 4px 24px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
     }
     .card.dark { background: #26302b; }
-    .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; }
+    .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="hero-bg" aria-hidden="true"></div>
 
 <nav class="bar" aria-label="Navegação">
   <span class="brand"><i aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16"><path d="M2 11l4-4.5 3 2.3L14 3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>b3-ir</span>
@@ -326,8 +321,8 @@ const money = (s) => brl.format(Number(s || 0));
 const num = (s) => Number(s || 0);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dateBR = (iso) => iso.split("-").reverse().join("/");
-const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs" };
-const CLASS = { acao: "Ação", fii: "FII", etf: "ETF" };
+const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade" };
+const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção" };
 let result = null;
 
 /* ---------- reading files ---------- */
@@ -389,7 +384,12 @@ async function analyze(body, count) {
     result = data;
     render(count);
   } catch (err) {
-    showError(err.message);
+    // An old result next to the error would look like the answer for the new files.
+    const hadResult = Boolean(result);
+    result = null;
+    $("#window").classList.remove("on");
+    showError(err.message + (hadResult ? " O resultado anterior foi retirado da tela." : ""));
+    $("#error").scrollIntoView({ behavior: "smooth", block: "center" });
   } finally {
     $("#busy").classList.remove("on");
   }
@@ -461,9 +461,14 @@ function renderSummary(year) {
   const exempt = report ? num(report.exempt_income.ganhos_acoes_ate_20_mil) : 0;
   const last = months[months.length - 1];
   const losses = last ? Object.values(last.loss_balances).reduce((s, v) => s + num(v), 0) : 0;
-  const next = darfs.map((m) => m.darf).find((d) => d.due_date >= new Date().toISOString().slice(0, 10));
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const next = darfs.map((m) => m.darf).find((d) => d.due_date >= today);
+  const past = darfs.map((m) => m.darf).filter((d) => d.due_date < today);
   const pending = [
+    ...past.map((d) => `DARF de ${money(d.amount)} venceu em ${dateBR(d.due_date)}. O b3-ir não sabe se você pagou; se não pagou, há multa e juros.`),
     ...result.nao_suportados,
+    ...result.avisos,
     ...months.flatMap((m) => m.warnings.filter((w) => w.startsWith("UNVERIFIED") || w.startsWith("saldo de IRRF"))),
   ];
   $("#v-resumo").innerHTML = `
@@ -471,7 +476,7 @@ function renderSummary(year) {
     <p class="sub">${months.length} ${months.length === 1 ? "mês" : "meses"} com vendas · ${result.posicoes.length} ativo(s) na carteira</p>
     <div class="cards">
       <div class="card dark"><div class="k">DARF no ano</div><div class="v">${money(totalDarf)}</div><div class="d">${darfs.length} guia(s) · código 6015</div></div>
-      <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.due_date) : "—"}</div><div class="d">${next ? money(next.amount) : "nenhum DARF pendente"}</div></div>
+      <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.due_date) : "—"}</div><div class="d">${next ? money(next.amount) : past.length ? `nenhum a vencer · ${past.length} já vencido(s)` : "nenhum DARF a vencer"}</div></div>
       <div class="card"><div class="k">Ganhos isentos (ações)</div><div class="v">${money(exempt)}</div><div class="d">vendas até R$ 20 mil no mês</div></div>
       <div class="card"><div class="k">Prejuízo a compensar</div><div class="v">${money(losses)}</div><div class="d">saldo no fim do período</div></div>
     </div>
@@ -483,7 +488,7 @@ function renderSummary(year) {
           <li>IRRF deduzido e compensado</li>
         </ul></div>
       <div class="card"><strong>${pending.length ? "Precisa da sua atenção" : "Nada pendente"}</strong>
-        <ul class="list">${pending.length ? pending.slice(0, 4).map((p) => `<li>${esc(p)}</li>`).join("") : "<li>Nenhum arquivo recusado nem regra não confirmada</li>"}</ul>
+        <ul class="list">${pending.length ? pending.slice(0, 4).map((p) => `<li>${esc(p)}</li>`).join("") : "<li>Nenhum arquivo recusado, aviso ou DARF vencido</li>"}</ul>
         ${pending.length > 4 ? `<button class="btn btn-ghost" type="button" onclick="show('avisos')">Ver todos (${pending.length}) →</button>` : ""}
       </div>
     </div>`;
@@ -502,7 +507,8 @@ function renderMonthly(year) {
       <td class="num">${num(m.exempt) ? money(m.exempt) : '<span class="muted">—</span>'}</td>
       <td class="num">${loss || '<span class="muted">—</span>'}</td>
       <td class="num">${num(m.irrf_used) ? money(m.irrf_used) : '<span class="muted">—</span>'}</td>
-      <td class="num">${darf}</td></tr>`;
+      <td class="num">${darf}</td></tr>
+      <tr class="explain"><td colspan="6"><details><summary>Como foi calculado</summary><pre>${esc(result.explicacoes[m.month])}</pre></details></td></tr>`;
   }).join("");
   $("#v-mensal").innerHTML = `<h3>Apuração mensal</h3><p class="sub">Resultado de cada mês por categoria, já com custos, compensação de prejuízo e IRRF.</p>
     <table><thead><tr><th>Mês</th><th>Resultado</th><th class="num">Isento</th><th class="num">Prejuízo a compensar</th><th class="num">IRRF deduzido</th><th class="num">DARF</th></tr></thead><tbody>${rows}</tbody></table>`;

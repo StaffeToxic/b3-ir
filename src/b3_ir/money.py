@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 ZERO = Decimal("0")
@@ -27,11 +28,41 @@ def to_decimal(value: Decimal | int | str) -> Decimal:
     return result
 
 
-def parse_brl(text: str) -> Decimal:
-    """Parse a Brazilian-formatted number such as ``"1.234,56"`` or ``"-0,01"``."""
-    cleaned = text.strip().replace("R$", "").replace(" ", "").replace(".", "").replace(",", ".")
+_BRL = re.compile(r"[+-]?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?")
+_THOUSANDS = re.compile(r"[+-]?[1-9]\d{0,2}(\.\d{3})+")
+
+
+def _clean(text: str) -> str:
+    cleaned = "".join(text.replace("R$", "").split())
     if not cleaned:
         raise ValueError("número vazio")
+    return cleaned
+
+
+def parse_brl(text: str) -> Decimal:
+    """Parse a Brazilian-formatted number such as ``"1.234,56"`` or ``"-0,01"``."""
+    cleaned = _clean(text)
+    if not _BRL.fullmatch(cleaned):
+        raise ValueError(f"número inválido: {text.strip()!r}; escreva 1234,56 ou 1.234,56")
+    return to_decimal(cleaned.replace(".", "").replace(",", "."))
+
+
+def parse_number(text: str) -> Decimal:
+    """Parse a number typed with a decimal comma ("1.234,56") or a decimal point ("1234.56").
+
+    "1.000" is refused: it is a thousand in Brazil and one to a computer, and picking
+    either silently could change the tax a thousandfold.
+    """
+    cleaned = _clean(text)
+    if "," in cleaned:
+        return parse_brl(cleaned)
+    if _THOUSANDS.fullmatch(cleaned):
+        whole, _, last = cleaned.rpartition(".")
+        thousands = cleaned.replace(".", "")
+        hint = f"{thousands} ou {thousands},00"
+        if "." not in whole:
+            hint += f" (ou {whole},{last}, se for decimal)"
+        raise ValueError(f"número ambíguo: {text.strip()!r}; escreva {hint}")
     return to_decimal(cleaned)
 
 

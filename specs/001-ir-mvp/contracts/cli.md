@@ -8,7 +8,10 @@ Messages in pt-BR. Every command prints the not-tax-advice disclaimer to stderr
 ```text
 b3-ir mensal  ENTRADAS... [--ano AAAA] [--formato texto|json]
 b3-ir anual   ENTRADAS... --ano AAAA [--formato texto|json|csv] [--saida DIR]
-b3-ir posicoes ENTRADAS... [--data AAAA-MM-DD] [--formato texto|json]
+b3-ir posicoes ENTRADAS... [--data AAAA-MM-DD] [--formato texto|json|csv] [--saida DIR]
+b3-ir explicar AAAA-MM ENTRADAS... [--formato texto|json]
+b3-ir simular ENTRADAS... --vender TICKER:QTD:PRECO [--vender ...] [--data AAAA-MM-DD] [--custos V] [--irrf V] [--formato texto|json]
+b3-ir darf    --valor V (--vencimento AAAA-MM-DD | --periodo AAAA-MM) --pagamento AAAA-MM-DD [--formato texto|json]
 b3-ir --version
 ```
 
@@ -37,6 +40,7 @@ data;tipo;ticker;quantidade;preco;custos;irrf
 - `tipo`: `compra`, `venda`, `desdobramento`, `grupamento`, `bonificacao`.
   For `grupamento`, `quantidade` is the number of shares removed (positive).
   For `bonificacao`, `preco` is the cost attributed per bonus share.
+- Other row types (`saldo_inicial`, `exercicio`...): [`specs/003-expansion/spec.md`](../../003-expansion/spec.md).
 - `custos`, `irrf` and `corretora` are optional (default 0 / empty). Day trade
   pairs only operations with the same `corretora` (research D-R1-2). Settlement date = trade date + 2
   calendar days (only informative in the MVP).

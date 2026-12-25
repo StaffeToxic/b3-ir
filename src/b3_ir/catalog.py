@@ -10,11 +10,23 @@ from __future__ import annotations
 import csv
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from importlib.resources import files
 
 from b3_ir.domain.models import AssetClass
+
+# Classes in the data file that b3-ir recognizes but does not compute, with the reason.
+# Refusing them matters: their tickers look like FIIs and ETFs ("*11").
+REFUSED = {
+    "etf_rf": "ETF de renda fixa: o imposto é retido na fonte e não entra no DARF mensal "
+    "(IN RFB 1.585/2015, art. 28)",
+    "etf_fii": "ETF de fundos imobiliários: alíquota ainda não confirmada em fonte oficial",
+    "fi_infra": "FI-Infra: tributação própria, ainda não suportada",
+    "fip": "FIP: tributação própria, ainda não suportada",
+    "fidc": "FIDC: tributação própria, ainda não suportada",
+    "outro": "tipo de fundo ainda não suportado",
+}
 
 # Event marks B3 appends to the specification ("ON EJ NM": ex-interest, "ED":
 # ex-dividend, "ATZ": updated...) and the market-segment noise notes may carry.
@@ -31,6 +43,7 @@ def normalize_name(text: str) -> str:
 class Catalog:
     asset_classes: dict[str, AssetClass]
     names: dict[str, frozenset[str]]
+    refused: dict[str, str] = field(default_factory=dict)
 
     def ticker_for_name(self, name: str) -> str | None:
         """The single ticker for a note's trading name, or None if unknown or ambiguous."""
@@ -42,10 +55,20 @@ class Catalog:
 def load_catalog() -> Catalog:
     text = files("b3_ir.data").joinpath("ativos.csv").read_text(encoding="utf-8")
     classes: dict[str, AssetClass] = {}
+    refused: dict[str, str] = {}
+    last_quote: dict[str, str] = {}
     names: dict[str, set[str]] = defaultdict(set)
     for row in csv.DictReader(text.splitlines(), delimiter=";"):
         ticker = row["ticker"]
-        classes[ticker] = AssetClass(row["classe"])
+        # A ticker can change class over time (an FII that became a Fiagro): latest wins.
+        if row["ultima_cotacao"] >= last_quote.get(ticker, ""):
+            last_quote[ticker] = row["ultima_cotacao"]
+            classes.pop(ticker, None)
+            refused.pop(ticker, None)
+            if row["classe"] in REFUSED:
+                refused[ticker] = REFUSED[row["classe"]]
+            else:
+                classes[ticker] = AssetClass(row["classe"])
         if row["nome_pregao"]:
             names[normalize_name(f"{row['nome_pregao']} {row['especificacao']}")].add(ticker)
-    return Catalog(classes, {key: frozenset(value) for key, value in names.items()})
+    return Catalog(classes, {key: frozenset(value) for key, value in names.items()}, refused)

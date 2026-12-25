@@ -1,4 +1,4 @@
-"""Annual report as CSV files for spreadsheets (contracts/cli.md).
+"""Reports as CSV files for spreadsheets (contracts/cli.md).
 
 UTF-8 with BOM, ';' separator and decimal comma, so Excel in Portuguese opens the
 files with the right columns and numbers.
@@ -7,10 +7,11 @@ files with the right columns and numbers.
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
-from b3_ir.domain.models import AnnualReport, Category
+from b3_ir.domain.models import AnnualReport, Category, Position
 from b3_ir.money import quantize_cents
 
 FILES = (
@@ -19,6 +20,7 @@ FILES = (
     "rendimentos_isentos.csv",
     "tributacao_exclusiva.csv",
 )
+POSITIONS_FILE = "posicoes.csv"
 
 
 def _brl(value: Decimal) -> str:
@@ -89,3 +91,23 @@ def write_annual_csv(report: AnnualReport, out_dir: Path) -> list[Path]:
     _write(paths[2], ["tipo", "valor"], [[k, _brl(v)] for k, v in report.exempt_income.items()])
     _write(paths[3], ["tipo", "valor"], [[k, _brl(v)] for k, v in report.exclusive_income.items()])
     return paths
+
+
+def write_positions_csv(positions: Sequence[Position], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / POSITIONS_FILE
+    _write(
+        path,
+        ["ticker", "classe", "quantidade", "preco_medio", "custo_total"],
+        [
+            [
+                p.ticker,
+                p.asset_class.value,
+                _qty(p.quantity),
+                _brl(p.average_price),
+                _brl(p.total_cost),
+            ]
+            for p in positions
+        ],
+    )
+    return path

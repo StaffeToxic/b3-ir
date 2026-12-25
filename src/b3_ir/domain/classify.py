@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from b3_ir.domain.models import AssetClass, Operation, Side, TradeType
+from b3_ir.domain.option_codes import is_option
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO
 
@@ -31,22 +32,63 @@ KNOWN_UNITS = frozenset(
 )  # fmt: skip
 
 _STOCK = re.compile(r"^[A-Z]{4}([3-8])$")
+_BDR = re.compile(r"^[A-Z0-9]{4}3[1-9]$")
 _ELEVEN = re.compile(r"^[A-Z]{4}11$")
 
 
 def asset_class_of(
-    ticker: str, overrides: Mapping[str, AssetClass] | None = None
+    ticker: str,
+    overrides: Mapping[str, AssetClass] | None = None,
+    refused: Mapping[str, str] | None = None,
 ) -> tuple[AssetClass, str | None]:
-    """Return the asset class and, when it came from a heuristic, a warning."""
+    """Return the asset class and, when it came from a heuristic, a warning.
+
+    ``refused`` maps tickers known to be out of scope to the reason shown to the user.
+    """
+    if refused and ticker in refused:
+        raise UnsupportedOperationError(ticker, refused[ticker])
     if overrides and ticker in overrides:
         return overrides[ticker], None
     if _STOCK.match(ticker) or ticker in KNOWN_UNITS:
         return AssetClass.STOCK, None
     if ticker in KNOWN_ETFS:
         return AssetClass.ETF, None
+    if _BDR.match(ticker):
+        return AssetClass.BDR, None
     if _ELEVEN.match(ticker):
         return AssetClass.FII, f"{ticker} classificado como FII por heurística; confirme"
-    raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo (ações, FIIs, ETFs)")
+    if is_option(ticker):
+        return AssetClass.OPTION, None
+    raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo")
+
+
+def _broker_key(op: Operation) -> str:
+    """Same institution despite case and spacing ("XP " and "xp")."""
+    return " ".join((op.broker or "").split()).casefold()
+
+
+def _broker_warnings(groups: Mapping[tuple[date, str, str], Sequence[Operation]]) -> list[str]:
+    """Same-day purchase and sale kept apart because the broker differs or is missing."""
+    by_day: dict[tuple[date, str], list[tuple[str, set[Side]]]] = defaultdict(list)
+    for (day, ticker, _), ops in groups.items():
+        name = ops[0].broker or "sem corretora"
+        by_day[day, ticker].append((name, {op.side for op in ops}))
+    warnings = []
+    for (day, ticker), brokers in by_day.items():
+        apart = any(
+            Side.BUY in first and Side.SELL in second
+            for i, (_, first) in enumerate(brokers)
+            for j, (_, second) in enumerate(brokers)
+            if i != j
+        )
+        if apart:
+            names = ", ".join(name for name, _ in brokers)
+            warnings.append(
+                f"{ticker} em {day:%d/%m/%Y}: compra e venda no mesmo dia com corretoras "
+                f"diferentes ({names}), por isso não contadas como day trade entre si. Se foi na "
+                "mesma corretora, use o mesmo nome nos dois registros"
+            )
+    return warnings
 
 
 def _split(op: Operation, day_qty: Decimal) -> list[Operation]:
@@ -101,22 +143,27 @@ def classify(
     """
     warnings: list[str] = []
     seen_warnings: set[str] = set()
-    groups: dict[tuple[date, str, str | None], list[Operation]] = defaultdict(list)
-    order: list[tuple[date, str, str | None]] = []
+    groups: dict[tuple[date, str, str], list[Operation]] = defaultdict(list)
+    order: list[tuple[date, str, str]] = []
+    exercises: list[Operation] = []
     for op in operations:
         asset_class, warning = asset_class_of(op.ticker, overrides)
         if warning and warning not in seen_warnings:
             seen_warnings.add(warning)
             warnings.append(warning)
-        key = (op.trade_date, op.ticker, op.broker)
+        if op.exercise:
+            exercises.append(replace(op, asset_class=asset_class, trade_type=TradeType.SWING))
+            continue
+        key = (op.trade_date, op.ticker, _broker_key(op))
         if key not in groups:
             order.append(key)
         groups[key].append(replace(op, asset_class=asset_class))
 
+    warnings.extend(_broker_warnings(groups))
     classified: list[Operation] = []
     for key in order:
         classified.extend(_split_day(groups[key]))
-    return classified, warnings
+    return classified + exercises, warnings
 
 
 def require_classified(operations: Sequence[Operation]) -> None:

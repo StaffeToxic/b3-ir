@@ -8,19 +8,31 @@ from __future__ import annotations
 
 import calendar
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
 from b3_ir import rules
-from b3_ir.domain.models import AssetClass, Category, Darf, MonthlyAssessment, TradeType
+from b3_ir.domain.models import (
+    AssetClass,
+    Category,
+    Darf,
+    LossBucket,
+    MonthlyAssessment,
+    PriorLoss,
+    TradeType,
+)
 from b3_ir.domain.positions import RealizedResult
+from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text, quantize_cents
 
-BUCKET_COMMON = "comum"
-BUCKET_DAY = "day_trade"
-BUCKET_FII = "fii"
+BUCKET_COMMON = LossBucket.COMMON.value
+BUCKET_DAY = LossBucket.DAY_TRADE.value
+BUCKET_FII = LossBucket.FII.value
+
+# IN RFB 1.585/2015, art. 63, §§ 4º and 5º: monthly withholding up to this is waived.
+IRRF_WAIVER = Decimal("1.00")
 
 _RATE_RULE = {
     BUCKET_COMMON: "stock_swing_rate",
@@ -42,16 +54,27 @@ class CarryState:
     tax_below_minimum: Decimal = ZERO
 
     def loss(self, bucket: str) -> Decimal:
-        return dict(self.losses)[bucket]
+        return dict(self.losses).get(bucket, ZERO)
+
+
+# (swing, day trade) category of each class. FII and Fiagro have a single one: both
+# kinds of trade are taxed at 20% and the losses of the two funds share one balance
+# (Receita Federal, Manual do ReVar, group "FII/Fiagro").
+_CATEGORIES = {
+    AssetClass.STOCK: (Category.STOCK_SWING, Category.STOCK_DAY),
+    AssetClass.ETF: (Category.ETF_SWING, Category.ETF_DAY),
+    AssetClass.BDR: (Category.BDR_SWING, Category.BDR_DAY),
+    AssetClass.OPTION: (Category.OPTION_SWING, Category.OPTION_DAY),
+    AssetClass.FII: (Category.FII, Category.FII),
+    AssetClass.FIAGRO: (Category.FIAGRO, Category.FIAGRO),
+}
+_COMMON = (Category.ETF_SWING, Category.BDR_SWING, Category.OPTION_SWING)
+_DAY = (Category.STOCK_DAY, Category.ETF_DAY, Category.BDR_DAY, Category.OPTION_DAY)
 
 
 def category_of(result: RealizedResult) -> Category:
-    if result.asset_class is AssetClass.FII:
-        return Category.FII
-    day = result.trade_type is TradeType.DAY
-    if result.asset_class is AssetClass.ETF:
-        return Category.ETF_DAY if day else Category.ETF_SWING
-    return Category.STOCK_DAY if day else Category.STOCK_SWING
+    swing, day = _CATEGORIES[result.asset_class]
+    return day if result.trade_type is TradeType.DAY else swing
 
 
 def _easter(year: int) -> date:
@@ -93,7 +116,7 @@ def last_business_day(year: int, month: int) -> date:
     return on_or_before(last - timedelta(days=1)) if month == 12 else last
 
 
-def _due_date(year: int, month: int) -> date:
+def due_date(year: int, month: int) -> date:
     return last_business_day(year + month // 12, month % 12 + 1)
 
 
@@ -127,30 +150,65 @@ def _offset(value: Decimal, loss: Decimal) -> tuple[Decimal, Decimal]:
     return value - used, loss - used
 
 
+def _exemption_warnings(
+    results: Sequence[RealizedResult], swing_sales: Decimal, limit: Decimal
+) -> list[str]:
+    """Doubts about an exemption that was applied; no official text settles either."""
+    warnings = []
+    units = {
+        r.ticker
+        for r in results
+        if category_of(r) is Category.STOCK_SWING and r.ticker.endswith("11") and not r.exercise
+    }
+    if units:
+        warnings.append(
+            f"{rules.UNVERIFIED}: isenção de R$ 20 mil aplicada a units "
+            f"({', '.join(sorted(units))}): a lei fala em 'ações' e a Receita pode não incluir "
+            "certificados de depósito de ações; confira com um contador"
+        )
+    day_sales = sum((r.sale_value for r in results if category_of(r) is Category.STOCK_DAY), ZERO)
+    if swing_sales + day_sales > limit:
+        warnings.append(
+            f"{rules.UNVERIFIED}: isenção aplicada com R$ {brl_text(swing_sales)} em vendas "
+            f"comuns de ações; com o day trade, são R$ {brl_text(swing_sales + day_sales)}, acima "
+            "do limite. A IN RFB 1.585/2015 (art. 59, I) fala no total de vendas do mês e não diz "
+            "se o day trade conta"
+        )
+    return warnings
+
+
 def assess_month(
     year: int, month: int, results: Iterable[RealizedResult], carry: CarryState
 ) -> tuple[MonthlyAssessment, CarryState]:
+    results = list(results)
     month_start = date(year, month, 1)
     r = _Rules(month_start)
     per_category: dict[Category, Decimal] = defaultdict(lambda: ZERO)
     stock_swing_sales = ZERO
+    exercised = ZERO
     irrf = ZERO
     for item in results:
         category = category_of(item)
         per_category[category] += item.result
         irrf += item.irrf
         if category is Category.STOCK_SWING:
-            stock_swing_sales += item.sale_value
+            if item.exercise:
+                # Shares delivered in an option exercise are outside the exemption
+                # (IN RFB 1.585/2015, art. 59, § 2º, IV).
+                exercised += item.result
+            else:
+                stock_swing_sales += item.sale_value
 
-    stock_swing = per_category[Category.STOCK_SWING]
+    stock_swing = per_category[Category.STOCK_SWING] - exercised
     exempt = ZERO
-    if stock_swing > ZERO and stock_swing_sales <= r.number("stock_sale_exemption_limit"):
+    limit = r.number("stock_sale_exemption_limit") if stock_swing > ZERO else ZERO
+    if stock_swing > ZERO and stock_swing_sales <= limit:
         exempt, stock_swing = stock_swing, ZERO
 
     bucket_values = {
-        BUCKET_COMMON: stock_swing + per_category[Category.ETF_SWING],
-        BUCKET_DAY: per_category[Category.STOCK_DAY] + per_category[Category.ETF_DAY],
-        BUCKET_FII: per_category[Category.FII],
+        BUCKET_COMMON: stock_swing + exercised + sum((per_category[c] for c in _COMMON), ZERO),
+        BUCKET_DAY: sum((per_category[c] for c in _DAY), ZERO),
+        BUCKET_FII: per_category[Category.FII] + per_category[Category.FIAGRO],
     }
     tax = ZERO
     losses: dict[str, Decimal] = {}
@@ -183,8 +241,16 @@ def assess_month(
         darf = Darf(
             code=r.text("darf_code_variable_income"),
             period=f"{year:04d}-{month:02d}",
-            due_date=_due_date(year, month),
+            due_date=due_date(year, month),
             amount=payable,
+        )
+    if exempt > ZERO:
+        warnings.extend(_exemption_warnings(results, stock_swing_sales, limit))
+    common_irrf = sum((i.irrf for i in results if i.trade_type is TradeType.SWING), ZERO)
+    if ZERO < common_irrf <= IRRF_WAIVER:
+        warnings.append(
+            f"IRRF de R$ {brl_text(common_irrf)} no mês: até R$ 1,00 a retenção é dispensada "
+            "(IN RFB 1.585/2015, art. 63, § 4º); confira se foi mesmo descontado"
         )
     if r.unverified:
         warnings.insert(0, f"{rules.UNVERIFIED}: regras não confirmadas: {', '.join(r.unverified)}")
@@ -238,3 +304,46 @@ def assess_year(
             assessments[-1] = replace(last, warnings=(*last.warnings, note))
         carry = replace(carry, irrf=ZERO)
     return assessments, carry
+
+
+def opening_carry(
+    realized: Sequence[RealizedResult], prior_losses: Sequence[PriorLoss]
+) -> CarryState:
+    """Carry state made of the stated losses.
+
+    A result on or before a stated date is refused, because the balance would already
+    include it. No balance can then change between the stated dates and the first
+    result, so all of them can be loaded before the first month, whatever their dates.
+    """
+    losses = dict(CarryState().losses)
+    first = min(realized, key=lambda r: r.date, default=None)
+    seen: set[LossBucket] = set()
+    for prior in prior_losses:
+        label = f"prejuízo anterior {prior.bucket.upper()} em {prior.date}"
+        if prior.bucket in seen:
+            raise UnsupportedOperationError(label, "há mais de um saldo para o mesmo tipo")
+        seen.add(prior.bucket)
+        if first is not None and first.date <= prior.date:
+            raise UnsupportedOperationError(
+                label,
+                f"há resultado de {first.ticker} em {first.date}, até a data do saldo: ele "
+                "seria contado duas vezes; mantenha só um dos dois",
+            )
+        losses[prior.bucket.value] = prior.amount
+    return CarryState(losses=tuple(losses.items()))
+
+
+def assess_years(
+    realized: Sequence[RealizedResult], year: int, prior_losses: Sequence[PriorLoss] = ()
+) -> dict[int, list[MonthlyAssessment]]:
+    """Assess every year from the first one with results through ``year``.
+
+    The carry state goes from each year to the next, years without results included.
+    ``year`` is always a key of the answer.
+    """
+    carry = opening_carry(realized, prior_losses)
+    first = min((r.date.year for r in realized), default=year)
+    assessed: dict[int, list[MonthlyAssessment]] = {}
+    for current in range(min(first, year), year + 1):
+        assessed[current], carry = assess_year(realized, current, carry)
+    return assessed

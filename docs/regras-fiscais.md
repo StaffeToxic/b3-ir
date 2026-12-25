@@ -19,6 +19,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | `stock_swing_rate` | 15% | Lei 11.033/2004, art. 2º, II; IN RFB 1.585/2015, art. 57 | VERIFIED |
 | `day_trade_rate` | 20% | Lei 11.033/2004, art. 2º, I; IN RFB 1.585/2015, art. 65, § 11, I | VERIFIED |
 | `fii_rate` | 20% | Lei 8.668/1993, art. 18 (redação da Lei 9.779/1999); IN RFB 1.585/2015, art. 37 | VERIFIED |
+| `fiagro_rate` | 20% | Lei 8.668/1993, art. 20-D | VERIFIED |
 | `stock_sale_exemption_limit` | R$ 20.000,00 de vendas de ações no mês | Lei 11.033/2004, art. 3º, I; IN RFB 1.585/2015, art. 59, I e § 2º | VERIFIED |
 | `irrf_swing_rate` | 0,005% sobre o valor de venda | Lei 11.033/2004, art. 2º, § 1º, IV; IN RFB 1.585/2015, art. 63 | VERIFIED |
 | `irrf_day_trade_rate` | 1% sobre o resultado positivo | Lei 9.959/2000, art. 8º; IN RFB 1.585/2015, art. 65 | VERIFIED |
@@ -30,6 +31,16 @@ Federal) com o SHA-256 do arquivo de origem.
 | `dividend_monthly_threshold` | R$ 50.000,00 por empresa no mês, a partir de 2026 | Lei 9.250/1995, art. 6º-A (incluído pela Lei 15.270/2025) | VERIFIED |
 | `dividend_withholding_rate` | 10% sobre o total do mês acima do limite | Lei 9.250/1995, art. 6º-A (incluído pela Lei 15.270/2025) | VERIFIED |
 | `money_rounding` | arredondamento para cima a partir de meio centavo | a confirmar (Sicalc / IN RFB) | UNVERIFIED |
+| `late_fine_daily_rate` | 0,33% por dia de atraso | Lei 9.430/1996, art. 61, caput e § 1º | VERIFIED |
+| `late_fine_cap` | multa de mora limitada a 20% | Lei 9.430/1996, art. 61, § 2º | VERIFIED |
+| `late_interest_payment_month_rate` | 1% no mês do pagamento | Lei 9.430/1996, art. 61, § 3º, e art. 5º, § 3º | VERIFIED |
+| `average_cost` | média ponderada das compras, com os custos da operação | Lei 8.981/1995, art. 72, § 2º, a; IN RFB 1.585/2015, arts. 56, § 3º, e 58 | VERIFIED |
+| `option_premium` | prêmio é resultado no encerramento ou no vencimento; no exercício, entra no custo ou na venda do ativo | IN RFB 1.585/2015, art. 60 | VERIFIED |
+| `day_trade_matching` | mesmo dia, mesmo ativo, mesma instituição | Lei 9.959/2000, art. 8º, § 1º; IN RFB 1.585/2015, art. 65, §§ 1º a 3º | VERIFIED |
+| `loss_offset_common` | só compensa ganhos de operações comuns | IN RFB 1.585/2015, art. 64 e parágrafo único | VERIFIED |
+| `loss_offset_day_trade` | só compensa ganhos de day trade | IN RFB 1.585/2015, art. 65, §§ 10 e 11 | VERIFIED |
+| `loss_offset_fii` | prejuízo com FII ou Fiagro só compensa ganhos com FII ou Fiagro | IN RFB 1.585/2015, art. 37, § 2º; [Manual do ReVar](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual/manual-de-utilizacao-do-revar-renda-variavel), grupo FII/Fiagro | VERIFIED |
+| `irrf_offset` | deduz do imposto do mês e, se sobrar, dos meses seguintes do ano | Lei 11.033/2004, art. 2º, § 7º; IN RFB 1.585/2015, art. 65, §§ 8º e 9º | VERIFIED |
 
 ## Regras de cálculo
 
@@ -39,11 +50,16 @@ Federal) com o SHA-256 do arquivo de origem.
 | Custos da nota | Dedutíveis; rateados entre as operações do dia proporcionalmente ao valor financeiro | IN 1.585, art. 56, §§ 3º e 4º |
 | Desdobramento | Ações acrescidas entram com custo zero: custo total preservado | IN 1.585, art. 58, § 7º, II |
 | Bonificação | Custo = lucro ou reserva capitalizado por ação (valor informado pela empresa) | IN 1.585, art. 58, § 1º |
+| Troca de ticker | O custo total passa para o novo ticker, com a quantidade recebida | IN 1.585, art. 58, § 6º |
+| Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
 | Day trade | Mesmo dia, mesmo ativo, **mesma instituição intermediadora**; casamento pela ordem dos negócios; estoque anterior não conta | Lei 9.959/2000, art. 8º, § 1º; IN 1.585, art. 65, §§ 1º a 3º |
 | Isenção de R$ 20 mil | Só ações no mercado à vista; não vale para day trade nem para ETFs (fundos de índice) | IN 1.585, art. 59, § 2º, I e II; art. 65, § 15 |
 | Prejuízo comum (ações e ETFs) | Compensa ganhos de operações comuns no mês e nos meses e anos seguintes; não compensa day trade | IN 1.585, art. 64 e parágrafo único |
 | Prejuízo de day trade | Só compensa ganhos de day trade, no mês e nos meses seguintes | IN 1.585, art. 65, §§ 10 e 11 |
 | Prejuízo de FII | Só compensa ganhos com cotas de FII | IN 1.585, art. 37, § 2º |
+| Fiagro | Alíquota de 20%, sem a isenção de R$ 20 mil | Lei 8.668/1993, art. 20-D, II |
+| BDR | Operações em bolsa como ações, 15%, sem a isenção de R$ 20 mil (que só alcança ações) | IN 1.585, art. 56, § 1º, I, a; arts. 57 e 59, I |
+| ETF de renda fixa | Recusado: o imposto é retido na fonte e não entra no DARF mensal | IN 1.585, art. 28 |
 | IRRF 0,005% | Deduzido no mês, compensado nos meses seguintes; saldo no fim do ano vai para a declaração de ajuste | Lei 11.033/2004, art. 2º, § 7º |
 | IRRF de day trade | Deduzido no mês, compensado nos meses seguintes; saldo no fim do ano só por pedido de restituição | IN 1.585, art. 65, §§ 8º e 9º |
 | DARF abaixo de R$ 10 | Não é emitido; o valor soma ao período seguinte até atingir R$ 10 | Lei 9.430/1996, art. 68 |
@@ -52,13 +68,27 @@ Federal) com o SHA-256 do arquivo de origem.
 | Dividendos acima de R$ 50 mil/mês por empresa (a partir de 2026) | Retenção de 10% na fonte; o relatório anual avisa | Lei 9.250/1995, art. 6º-A (Lei 15.270/2025) |
 | Rendimentos de FII | Isentos para pessoa física se o fundo tem ≥ 100 cotistas e o investidor < 10% das cotas; o relatório avisa | Lei 11.033/2004, art. 3º, III e § 1º |
 | JCP | Tributação exclusiva na fonte: 15% até 2025, 17,5% a partir de 2026 | Lei 9.249/1995, art. 9º, § 2º; LC 224/2025, arts. 8º e 14, III |
+| Juros de mora do DARF | Soma simples (não composta) da Selic mensal, do mês seguinte ao vencimento até o mês anterior ao pagamento, mais 1% no mês do pagamento, sobre o valor sem a multa. Pagamento ainda no mês do vencimento: só multa, sem juros | Lei 9.430/1996, art. 61, § 3º; tabela de Selic acumulada do [Sicalc](https://sicalc.receita.fazenda.gov.br/sicalc/selic/consulta) |
 
 ### Interpretações adotadas (sem regra expressa)
 
 - **Soma das vendas para a isenção**: o b3-ir soma só as vendas de ações em
   operações comuns, já que a isenção não se aplica ao day trade (IN 1.585, art. 59,
   § 2º, I). Há quem some também as vendas de day trade; confira com um contador
-  se você opera os dois no mesmo mês.
+  se você opera os dois no mesmo mês. O programa avisa quando isso muda o resultado.
+- **Units na isenção**: a lei fala em "ações", e a unit é um certificado de depósito de
+  ações. O b3-ir aplica a isenção de R$ 20 mil às units e avisa. Não encontramos texto
+  oficial que resolva a questão.
+- **IRRF de até R$ 1,00 no mês**: a retenção é dispensada (IN 1.585, art. 63, §§ 4º e 5º), mas
+  algumas notas mostram o valor mesmo assim. O b3-ir deduz o que a nota informa e avisa.
+- **Data dos eventos corporativos**: o extrato de Movimentação traz a data do crédito, e não a
+  data ex. Se houver negócios nos dias anteriores ao crédito, o programa avisa; informe o
+  evento no CSV com a data ex, que substitui a do extrato.
+- **Venda no dia do exercício de uma opção**: a IN 1.585, art. 60, II, compara o exercício
+  com a venda do ativo no mesmo dia. O b3-ir usa o preço médio de toda a posição; o
+  resultado só é idêntico se não havia ações antes. Essa venda também entra na conta da
+  isenção de R$ 20 mil como venda comum. Não confirmado: o programa avisa quando
+  há negócio à vista no dia do exercício; confira com um contador.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do
   "Perguntas e Respostas IRPF 2026". O relatório anual usa os nomes dos campos.

@@ -6,10 +6,11 @@ All models are immutable; money and quantities are Decimal; dates are datetime.d
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
+from b3_ir.domain.option_codes import is_option
 from b3_ir.money import ZERO
 
 
@@ -17,6 +18,9 @@ class AssetClass(StrEnum):
     STOCK = "acao"
     FII = "fii"
     ETF = "etf"
+    BDR = "bdr"
+    FIAGRO = "fiagro"
+    OPTION = "opcao"
 
 
 class Side(StrEnum):
@@ -47,6 +51,11 @@ class Category(StrEnum):
     FII = "fii"
     ETF_SWING = "etf_comum"
     ETF_DAY = "etf_day_trade"
+    BDR_SWING = "bdr_comum"
+    BDR_DAY = "bdr_day_trade"
+    FIAGRO = "fiagro"
+    OPTION_SWING = "opcoes_comum"
+    OPTION_DAY = "opcoes_day_trade"
 
 
 def _require_decimal(name: str, value: object) -> None:
@@ -58,6 +67,12 @@ def _require_non_negative(name: str, value: Decimal) -> None:
     _require_decimal(name, value)
     if value < ZERO:
         raise ValueError(f"{name} não pode ser negativo: {value}")
+
+
+def _require_positive(name: str, value: Decimal) -> None:
+    _require_decimal(name, value)
+    if value <= ZERO:
+        raise ValueError(f"{name} deve ser positivo: {value}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +95,9 @@ class Operation:
     asset_class: AssetClass | None = None
     trade_type: TradeType | None = None
     broker: str | None = None
+    # Trade made by exercising an option: never day trade (IN RFB 1.585/2015, art. 65,
+    # § 13, I) and, for sales, outside the R$ 20 mil exemption (art. 59, § 2º, IV).
+    exercise: bool = False
 
     def __post_init__(self) -> None:
         if not self.ticker or self.ticker != self.ticker.strip().upper():
@@ -125,6 +143,137 @@ class CorporateEvent:
             if self.bonus_unit_cost is None:
                 raise ValueError("bonificação exige custo unitário atribuído")
             _require_non_negative("bonus_unit_cost", self.bonus_unit_cost)
+
+
+@dataclass(frozen=True, slots=True)
+class OpeningPosition:
+    """Position stated by the investor, as it was at the end of ``date``.
+
+    ``asset_class`` is filled by load_inputs, as classify() does for operations.
+    """
+
+    date: date
+    ticker: str
+    quantity: Decimal
+    unit_cost: Decimal
+    source: str
+    asset_class: AssetClass | None = None
+
+    def __post_init__(self) -> None:
+        _require_positive("quantidade", self.quantity)
+        _require_non_negative("unit_cost", self.unit_cost)
+
+
+@dataclass(frozen=True, slots=True)
+class TickerChange:
+    """Every share of ``ticker`` replaced by ``quantity`` shares of ``new_ticker``.
+
+    ``new_asset_class`` is filled by load_inputs, as classify() does for operations.
+    """
+
+    date: date
+    ticker: str
+    new_ticker: str
+    quantity: Decimal
+    source: str
+    new_asset_class: AssetClass | None = None
+
+    def __post_init__(self) -> None:
+        _require_positive("quantidade", self.quantity)
+        if not self.new_ticker:
+            raise ValueError("troca de ticker exige novo_ticker")
+        if self.new_ticker == self.ticker:
+            raise ValueError(f"novo_ticker igual ao antigo: {self.ticker}")
+
+
+@dataclass(frozen=True, slots=True)
+class CapitalReturn:
+    """Cash returned to shareholders by a capital reduction; ``amount`` is the total."""
+
+    date: date
+    ticker: str
+    amount: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("valor", self.amount)
+
+
+class OptionEventKind(StrEnum):
+    EXPIRY = "vencimento"
+    EXERCISE = "exercicio"
+
+
+@dataclass(frozen=True, slots=True)
+class OptionEvent:
+    """Expiry without exercise, or exercise, of part or all of an open position.
+
+    The side (holder or writer) is not stated: it is the side of the open position.
+    ``underlying_class`` is filled by load_inputs, as classify() does for operations.
+    """
+
+    date: date
+    ticker: str
+    kind: OptionEventKind
+    quantity: Decimal
+    strike: Decimal | None
+    underlying: str | None
+    source: str
+    costs: Decimal = ZERO
+    underlying_class: AssetClass | None = None
+
+    def __post_init__(self) -> None:
+        if not is_option(self.ticker):
+            raise ValueError(f"não é um código de opção: {self.ticker!r}")
+        if not isinstance(self.quantity, Decimal):
+            raise TypeError("quantity deve ser Decimal")
+        if self.quantity <= ZERO:
+            raise ValueError(f"quantidade deve ser positiva: {self.quantity}")
+        _require_non_negative("costs", self.costs)
+        if self.kind is not OptionEventKind.EXERCISE:
+            return
+        if self.strike is None:
+            raise ValueError("exercício exige o preço de exercício")
+        if not isinstance(self.strike, Decimal):
+            raise TypeError("strike deve ser Decimal")
+        if self.strike <= ZERO:
+            raise ValueError(f"preço de exercício deve ser positivo: {self.strike}")
+        if not self.underlying:
+            raise ValueError("exercício exige o ativo objeto")
+        if self.underlying != self.underlying.strip().upper() or is_option(self.underlying):
+            raise ValueError(f"ativo objeto inválido: {self.underlying!r}")
+
+
+PositionEvent = CorporateEvent | OpeningPosition | TickerChange | CapitalReturn
+LedgerEvent = PositionEvent | OptionEvent
+
+
+class LossBucket(StrEnum):
+    """Loss balances that never mix (IN RFB 1.585/2015, arts. 37, § 2º, 64 and 65, § 10).
+
+    FII also holds the Fiagro losses, as in Receita Federal's ReVar.
+    """
+
+    COMMON = "comum"
+    DAY_TRADE = "day_trade"
+    FII = "fii"
+
+
+@dataclass(frozen=True, slots=True)
+class PriorLoss:
+    """Loss balance of one bucket at the end of ``date``, stated as a positive amount."""
+
+    date: date
+    bucket: LossBucket
+    amount: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("prejuízo", self.amount)
+        if (self.date + timedelta(days=1)).day != 1:
+            raise ValueError(
+                f"prejuízo anterior deve ter a data do último dia de um mês: {self.date}"
+            )
 
 
 @dataclass(frozen=True, slots=True)

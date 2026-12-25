@@ -15,16 +15,18 @@ from datetime import date
 from decimal import Decimal
 
 from b3_ir import rules
-from b3_ir.domain.assessment import CarryState, assess_year
+from b3_ir.domain.assessment import assess_years
+from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import (
     AnnualReport,
     AssetEntry,
-    CorporateEvent,
     IncomeEntry,
     IncomeKind,
+    LedgerEvent,
+    OpeningPosition,
     Operation,
+    PriorLoss,
 )
-from b3_ir.domain.positions import build_positions
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text
 
@@ -35,10 +37,10 @@ EXCLUSIVE_JCP = "jcp"
 
 
 def _assets(
-    operations: Sequence[Operation], events: Sequence[CorporateEvent], year: int
+    operations: Sequence[Operation], events: Sequence[LedgerEvent], year: int
 ) -> tuple[AssetEntry, ...]:
-    previous = build_positions(operations, events, until=date(year - 1, 12, 31)).positions
-    current = build_positions(operations, events, until=date(year, 12, 31)).positions
+    previous = build_ledger(operations, events, until=date(year - 1, 12, 31)).positions
+    current = build_ledger(operations, events, until=date(year, 12, 31)).positions
     entries = []
     for ticker in sorted(set(previous) | set(current)):
         before, now = previous.get(ticker), current.get(ticker)
@@ -58,6 +60,22 @@ def _assets(
             )
         )
     return tuple(entries)
+
+
+def _opening_warnings(events: Sequence[LedgerEvent], year: int) -> list[str]:
+    """Year-ends before an opening position: the holding there is unknown, not zero."""
+    warnings = []
+    for event in events:
+        if not isinstance(event, OpeningPosition):
+            continue
+        unknown = [day for day in (date(year - 1, 12, 31), date(year, 12, 31)) if day < event.date]
+        if unknown:
+            days = " e ".join(f"{day:%d/%m/%Y}" for day in unknown)
+            warnings.append(
+                f"o saldo inicial de {event.ticker} é de {event.date:%d/%m/%Y}: a situação em "
+                f"{days} não é conhecida e não consta deste relatório; use sua declaração anterior"
+            )
+    return warnings
 
 
 def _percent(rate: Decimal) -> str:
@@ -83,14 +101,18 @@ def _income_warnings(income: Sequence[IncomeEntry], year: int) -> list[str]:
         threshold, _ = rules.decimal_rule("dividend_monthly_threshold", date(year, 1, 1))
     except UnsupportedOperationError:
         return warnings  # no withholding on dividends before 2026
+    # The limit is per payer: PETR3 and PETR4 are one company, told by the root.
     per_month: dict[tuple[str, int], Decimal] = defaultdict(lambda: ZERO)
+    tickers: dict[str, set[str]] = defaultdict(set)
     for item in income:
         if item.kind is IncomeKind.DIVIDEND:
-            per_month[(item.ticker, item.payment_date.month)] += item.gross
-    for (ticker, month), total in sorted(per_month.items()):
+            root = item.ticker[:4]
+            per_month[(root, item.payment_date.month)] += item.gross
+            tickers[root].add(item.ticker)
+    for (root, month), total in sorted(per_month.items()):
         if total > threshold:
             warnings.append(
-                f"dividendos de {ticker} em {year}-{month:02d} somam R$ "
+                f"dividendos de {', '.join(sorted(tickers[root]))} em {year}-{month:02d} somam R$ "
                 f"{brl_text(total)}, acima de R$ {brl_text(threshold)}: há retenção "
                 "de 10% na fonte (Lei 9.250/1995, art. 6º-A); o limite é por empresa"
             )
@@ -99,16 +121,14 @@ def _income_warnings(income: Sequence[IncomeEntry], year: int) -> list[str]:
 
 def build_annual_report(
     operations: Sequence[Operation],
-    events: Sequence[CorporateEvent],
+    events: Sequence[LedgerEvent],
     income: Iterable[IncomeEntry],
     year: int,
+    prior_losses: Sequence[PriorLoss] = (),
 ) -> AnnualReport:
     """Annual return data for ``year`` from classified operations, events and income."""
-    ledger = build_positions(operations, events, until=date(year, 12, 31))
-    opening: CarryState | None = None
-    for previous in sorted({r.date.year for r in ledger.realized if r.date.year < year}):
-        _, opening = assess_year(ledger.realized, previous, opening)
-    months, _ = assess_year(ledger.realized, year, opening)
+    ledger = build_ledger(operations, events, until=date(year, 12, 31))
+    months = assess_years(ledger.realized, year, prior_losses)[year]
 
     in_year = [i for i in income if i.payment_date.year == year]
 
@@ -116,7 +136,11 @@ def build_annual_report(
         return sum((i.gross for i in in_year if i.kind is kind), ZERO)
 
     # Month warnings stay on each month of monthly_table; these are the year's own.
-    warnings = _income_warnings(in_year, year)
+    warnings = [
+        *_opening_warnings(events, year),
+        *_income_warnings(in_year, year),
+        *ledger.warnings,
+    ]
     warnings.append(
         "os códigos das fichas (grupo/código, tipo de rendimento) mudam a cada ano: "
         "use os nomes deste relatório para localizá-los no programa da Receita"

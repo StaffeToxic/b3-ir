@@ -23,7 +23,7 @@ from typing import Any, Protocol
 from b3_ir.catalog import Catalog, load_catalog
 from b3_ir.domain.classify import asset_class_of
 from b3_ir.domain.costs import allocate_costs
-from b3_ir.domain.models import Operation, Side
+from b3_ir.domain.models import AssetClass, Operation, Side
 from b3_ir.errors import ParseError, UnsupportedOperationError
 from b3_ir.money import ZERO
 
@@ -138,7 +138,13 @@ def notes_to_operations(
                 skipped = True
                 continue
             try:
-                asset_class_of(ticker, catalog.asset_classes)
+                asset_class, _ = asset_class_of(ticker, catalog.asset_classes, catalog.refused)
+                if asset_class is AssetClass.OPTION:
+                    # No real note with options was checked: an exercise could look like a
+                    # plain share trade and lose the premium.
+                    raise UnsupportedOperationError(
+                        ticker, "opções em nota de corretagem: lance os negócios da nota no CSV"
+                    )
             except UnsupportedOperationError as exc:
                 result.unsupported.append(f"{label}: {exc}")
                 skipped = True
