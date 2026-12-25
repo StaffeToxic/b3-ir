@@ -40,6 +40,8 @@ Federal) com o SHA-256 do arquivo de origem.
 | Custos da nota | Dedutíveis; rateados entre as operações do dia proporcionalmente ao valor financeiro | IN 1.585, art. 56, §§ 3º e 4º |
 | Desdobramento | Ações acrescidas entram com custo zero: custo total preservado | IN 1.585, art. 58, § 7º, II |
 | Bonificação | Custo = lucro ou reserva capitalizado por ação (valor informado pela empresa) | IN 1.585, art. 58, § 1º |
+| Troca de ticker | O custo total passa para o novo ticker, com a quantidade recebida | IN 1.585, art. 58, § 6º |
+| Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
 | Day trade | Mesmo dia, mesmo ativo, **mesma instituição intermediadora**; casamento pela ordem dos negócios; estoque anterior não conta | Lei 9.959/2000, art. 8º, § 1º; IN 1.585, art. 65, §§ 1º a 3º |
 | Isenção de R$ 20 mil | Só ações no mercado à vista; não vale para day trade nem para ETFs (fundos de índice) | IN 1.585, art. 59, § 2º, I e II; art. 65, § 15 |
 | Prejuízo comum (ações e ETFs) | Compensa ganhos de operações comuns no mês e nos meses e anos seguintes; não compensa day trade | IN 1.585, art. 64 e parágrafo único |

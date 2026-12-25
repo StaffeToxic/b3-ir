@@ -8,20 +8,29 @@ from __future__ import annotations
 
 import calendar
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
 from b3_ir import rules
-from b3_ir.domain.models import AssetClass, Category, Darf, MonthlyAssessment, TradeType
+from b3_ir.domain.models import (
+    AssetClass,
+    Category,
+    Darf,
+    LossBucket,
+    MonthlyAssessment,
+    PriorLoss,
+    TradeType,
+)
 from b3_ir.domain.positions import RealizedResult
+from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text, quantize_cents
 
-BUCKET_COMMON = "comum"
-BUCKET_DAY = "day_trade"
-BUCKET_FII = "fii"
-BUCKET_FIAGRO = "fiagro"
+BUCKET_COMMON = LossBucket.COMMON.value
+BUCKET_DAY = LossBucket.DAY_TRADE.value
+BUCKET_FII = LossBucket.FII.value
+BUCKET_FIAGRO = LossBucket.FIAGRO.value
 
 _RATE_RULE = {
     BUCKET_COMMON: "stock_swing_rate",
@@ -258,3 +267,46 @@ def assess_year(
             assessments[-1] = replace(last, warnings=(*last.warnings, note))
         carry = replace(carry, irrf=ZERO)
     return assessments, carry
+
+
+def _opening_carry(
+    realized: Sequence[RealizedResult], prior_losses: Sequence[PriorLoss]
+) -> CarryState:
+    """Carry state made of the stated losses.
+
+    A result on or before a stated date is refused, because the balance would already
+    include it. No balance can then change between the stated dates and the first
+    result, so all of them can be loaded before the first month, whatever their dates.
+    """
+    losses = dict(CarryState().losses)
+    first = min(realized, key=lambda r: r.date, default=None)
+    seen: set[LossBucket] = set()
+    for prior in prior_losses:
+        label = f"prejuízo anterior {prior.bucket.upper()} em {prior.date}"
+        if prior.bucket in seen:
+            raise UnsupportedOperationError(label, "há mais de um saldo para o mesmo tipo")
+        seen.add(prior.bucket)
+        if first is not None and first.date <= prior.date:
+            raise UnsupportedOperationError(
+                label,
+                f"há resultado de {first.ticker} em {first.date}, até a data do saldo: ele "
+                "seria contado duas vezes; mantenha só um dos dois",
+            )
+        losses[prior.bucket.value] = prior.amount
+    return CarryState(losses=tuple(losses.items()))
+
+
+def assess_years(
+    realized: Sequence[RealizedResult], year: int, prior_losses: Sequence[PriorLoss] = ()
+) -> dict[int, list[MonthlyAssessment]]:
+    """Assess every year from the first one with results through ``year``.
+
+    The carry state goes from each year to the next, years without results included.
+    ``year`` is always a key of the answer.
+    """
+    carry = _opening_carry(realized, prior_losses)
+    first = min((r.date.year for r in realized), default=year)
+    assessed: dict[int, list[MonthlyAssessment]] = {}
+    for current in range(min(first, year), year + 1):
+        assessed[current], carry = assess_year(realized, current, carry)
+    return assessed

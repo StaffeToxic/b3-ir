@@ -6,7 +6,7 @@ All models are immutable; money and quantities are Decimal; dates are datetime.d
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
@@ -66,6 +66,12 @@ def _require_non_negative(name: str, value: Decimal) -> None:
     _require_decimal(name, value)
     if value < ZERO:
         raise ValueError(f"{name} não pode ser negativo: {value}")
+
+
+def _require_positive(name: str, value: Decimal) -> None:
+    _require_decimal(name, value)
+    if value <= ZERO:
+        raise ValueError(f"{name} deve ser positivo: {value}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +142,89 @@ class CorporateEvent:
             if self.bonus_unit_cost is None:
                 raise ValueError("bonificação exige custo unitário atribuído")
             _require_non_negative("bonus_unit_cost", self.bonus_unit_cost)
+
+
+@dataclass(frozen=True, slots=True)
+class OpeningPosition:
+    """Position stated by the investor, as it was at the end of ``date``.
+
+    ``asset_class`` is filled by load_inputs, as classify() does for operations.
+    """
+
+    date: date
+    ticker: str
+    quantity: Decimal
+    unit_cost: Decimal
+    source: str
+    asset_class: AssetClass | None = None
+
+    def __post_init__(self) -> None:
+        _require_positive("quantidade", self.quantity)
+        _require_non_negative("unit_cost", self.unit_cost)
+
+
+@dataclass(frozen=True, slots=True)
+class TickerChange:
+    """Every share of ``ticker`` replaced by ``quantity`` shares of ``new_ticker``.
+
+    ``new_asset_class`` is filled by load_inputs, as classify() does for operations.
+    """
+
+    date: date
+    ticker: str
+    new_ticker: str
+    quantity: Decimal
+    source: str
+    new_asset_class: AssetClass | None = None
+
+    def __post_init__(self) -> None:
+        _require_positive("quantidade", self.quantity)
+        if not self.new_ticker:
+            raise ValueError("troca de ticker exige novo_ticker")
+        if self.new_ticker == self.ticker:
+            raise ValueError(f"novo_ticker igual ao antigo: {self.ticker}")
+
+
+@dataclass(frozen=True, slots=True)
+class CapitalReturn:
+    """Cash returned to shareholders by a capital reduction; ``amount`` is the total."""
+
+    date: date
+    ticker: str
+    amount: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("valor", self.amount)
+
+
+LedgerEvent = CorporateEvent | OpeningPosition | TickerChange | CapitalReturn
+
+
+class LossBucket(StrEnum):
+    """Loss balances that never mix (IN RFB 1.585/2015, arts. 37, § 2º, 64 and 65, § 10)."""
+
+    COMMON = "comum"
+    DAY_TRADE = "day_trade"
+    FII = "fii"
+    FIAGRO = "fiagro"
+
+
+@dataclass(frozen=True, slots=True)
+class PriorLoss:
+    """Loss balance of one bucket at the end of ``date``, stated as a positive amount."""
+
+    date: date
+    bucket: LossBucket
+    amount: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("prejuízo", self.amount)
+        if (self.date + timedelta(days=1)).day != 1:
+            raise ValueError(
+                f"prejuízo anterior deve ter a data do último dia de um mês: {self.date}"
+            )
 
 
 @dataclass(frozen=True, slots=True)
