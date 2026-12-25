@@ -27,7 +27,7 @@ from typing import Any
 
 from b3_ir.domain.models import CorporateEvent, EventKind, IncomeEntry, IncomeKind, Operation, Side
 from b3_ir.errors import ParseError
-from b3_ir.money import ZERO, brl_text, parse_number
+from b3_ir.money import ZERO, brl_text, parse_number, to_decimal, within_limit
 
 SETTLEMENT_DAYS = 2
 CENT = Decimal("0.01")
@@ -130,10 +130,10 @@ def _number(value: object) -> Decimal | None:
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, int):
-        return Decimal(value)
+        return within_limit(Decimal(value))
     if isinstance(value, float):
         # Spreadsheet cells hold binary floats; go through repr to keep the typed digits.
-        return Decimal(repr(value))
+        return within_limit(to_decimal(repr(value)))
     text = str(value).strip()
     if text in {"", "-"}:
         return None

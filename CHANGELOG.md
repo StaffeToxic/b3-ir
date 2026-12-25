@@ -19,6 +19,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - **Venda sem a compra parava o cálculo inteiro.** Agora só o ativo com problema fica de fora;
   a venda ainda conta no limite de R$ 20 mil, com aviso no mês.
 - DARF com um centavo a menos quando o preço médio era uma dízima (29,065 virava 29,06).
+- Número absurdo, como `9e30`, derrubava o cálculo; agora é recusado com a linha.
 - Um arquivo com defeito inesperado não derruba mais a leitura dos outros nem a página.
 - Interface web: escolher o mesmo arquivo de novo não fazia nada.
 - Classe dos fundos: Fiagros eram calculados como ETF (15% em vez de 20%), e ETFs de renda

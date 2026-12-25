@@ -197,7 +197,9 @@ def monthly_total(tax_due: Decimal, carried_in: Decimal) -> Decimal:
 
     A repeating decimal leaves 29.065 as 29.06499..., which would be rounded down.
     """
-    return (tax_due + carried_in).quantize(REPEATING_DECIMAL_NOISE)
+    total = tax_due + carried_in
+    # Beyond this there are not enough digits left for the cleaning.
+    return total.quantize(REPEATING_DECIMAL_NOISE) if total < 10**15 else total
 
 
 def assess_month(
