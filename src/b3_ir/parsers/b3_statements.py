@@ -51,7 +51,9 @@ MOVEMENT_COLUMNS = {
     "valor": ("valor da operacao", "valor"),
 }
 
-_SPOT_MARKETS = ("mercado a vista", "a vista", "vista", "")
+_SPOT_MARKETS = ("mercado a vista", "mercado fracionario", "a vista", "vista", "")
+# Exercises have a market of their own and are left out: they need the premium.
+_OPTION_MARKETS = ("opcao de compra", "opcao de venda")
 _EVENT_LABELS = {
     "desdobro": EventKind.SPLIT,
     "desdobramento": EventKind.SPLIT,
@@ -182,7 +184,7 @@ def _parse_trades(
         label = f"{path.name}#linha{line}"
         try:
             market = _key(_cell(row, cols, "mercado"))
-            if market not in _SPOT_MARKETS:
+            if market not in _SPOT_MARKETS and not market.startswith(_OPTION_MARKETS):
                 result.unsupported.append(f"{label}: mercado '{market}' fora do escopo")
                 continue
             kind = _key(_cell(row, cols, "tipo"))
