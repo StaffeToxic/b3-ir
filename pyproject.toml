@@ -76,6 +76,6 @@ python_version = "3.11"
 files = ["src/b3_ir"]
 
 [[tool.mypy.overrides]]
-# Optional extra (AGPL via PyMuPDF), not installed in CI; see parsers/sinacor.py.
+# Optional extra (AGPL via PyMuPDF), installed only in the CI job "pdf"; see parsers/sinacor.py.
 module = ["correpy.*"]
 ignore_missing_imports = true
