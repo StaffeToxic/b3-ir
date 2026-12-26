@@ -274,7 +274,7 @@ def _bonuses(year: int, events: Sequence[LedgerEvent], names: FilingMap) -> Iter
             and event.kind is EventKind.BONUS
             and event.date.year == year
         ):
-            totals[event.ticker] += event.quantity_delta * (event.bonus_unit_cost or ZERO)
+            totals[event.ticker] += event.quantity_delta * (event.unit_cost or ZERO)
     field = names.fields["bonificacao"]
     for ticker, total in sorted(totals.items()):
         if total == ZERO:

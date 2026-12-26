@@ -36,6 +36,7 @@ _EVENTS = {
     "desdobramento": EventKind.SPLIT,
     "grupamento": EventKind.REVERSE_SPLIT,
     "bonificacao": EventKind.BONUS,
+    "subscricao": EventKind.SUBSCRIPTION,
 }
 
 
@@ -215,7 +216,8 @@ def _parse_row(row: dict[str, str], source: str, result: CsvParseResult) -> None
     elif kind in _EVENTS:
         event_kind = _EVENTS[kind]
         delta = -quantity if event_kind is EventKind.REVERSE_SPLIT else quantity
-        bonus_cost = _number(row.get("preco")) if event_kind is EventKind.BONUS else None
-        result.events.append(CorporateEvent(day, ticker, event_kind, delta, bonus_cost, source))
+        has_cost = event_kind in (EventKind.BONUS, EventKind.SUBSCRIPTION)
+        unit_cost = _number(row.get("preco")) if has_cost else None
+        result.events.append(CorporateEvent(day, ticker, event_kind, delta, unit_cost, source))
     else:
         raise ValueError(f"tipo desconhecido: {row['tipo']!r}")

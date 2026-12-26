@@ -179,7 +179,7 @@ def test_movements_statement(tmp_path: Path) -> None:
         Decimal("100"),
     )
     assert (reverse.kind, reverse.quantity_delta) == (EventKind.REVERSE_SPLIT, Decimal("-150"))
-    assert (bonus.kind, bonus.bonus_unit_cost) == (EventKind.BONUS, Decimal("5.0"))
+    assert (bonus.kind, bonus.unit_cost) == (EventKind.BONUS, Decimal("5.0"))
     assert [(i.kind, i.gross) for i in result.income] == [
         (IncomeKind.DIVIDEND, Decimal("20")),
         (IncomeKind.JCP, Decimal("8.5")),

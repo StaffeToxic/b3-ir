@@ -37,6 +37,7 @@ class EventKind(StrEnum):
     SPLIT = "desdobramento"
     REVERSE_SPLIT = "grupamento"
     BONUS = "bonificacao"
+    SUBSCRIPTION = "subscricao"
 
 
 class IncomeKind(StrEnum):
@@ -120,17 +121,18 @@ class Operation:
 
 @dataclass(frozen=True, slots=True)
 class CorporateEvent:
-    """Split, reverse split or bonus, as B3 reports it: shares credited or debited.
+    """Split, reverse split, bonus or subscription, as B3 reports it.
 
-    ``quantity_delta`` is signed: positive for split and bonus credits, negative for
-    reverse splits (research.md D-R6-1).
+    ``quantity_delta`` is signed: positive for credits, negative for reverse splits
+    (research.md D-R6-1). ``unit_cost`` is the cost given to each bonus share or the price
+    paid for each subscribed one.
     """
 
     date: date
     ticker: str
     kind: EventKind
     quantity_delta: Decimal
-    bonus_unit_cost: Decimal | None
+    unit_cost: Decimal | None
     source: str
 
     def __post_init__(self) -> None:
@@ -143,9 +145,13 @@ class CorporateEvent:
                 f"sinal de quantidade incompatível com {self.kind}: {self.quantity_delta}"
             )
         if self.kind is EventKind.BONUS:
-            if self.bonus_unit_cost is None:
+            if self.unit_cost is None:
                 raise ValueError("bonificação exige custo unitário atribuído")
-            _require_non_negative("bonus_unit_cost", self.bonus_unit_cost)
+            _require_non_negative("unit_cost", self.unit_cost)
+        if self.kind is EventKind.SUBSCRIPTION:
+            if self.unit_cost is None:
+                raise ValueError("subscrição exige o preço pago por ação ou cota")
+            _require_positive("preço da subscrição", self.unit_cost)
 
 
 @dataclass(frozen=True, slots=True)
