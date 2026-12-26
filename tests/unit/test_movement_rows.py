@@ -140,7 +140,9 @@ def test_unknown_label_is_still_refused(tmp_path: Path) -> None:
 
 def typed(tmp_path: Path, *lines: str) -> Inputs:
     path = tmp_path / "a.csv"
-    path.write_text("data;tipo;ticker;quantidade;preco\n" + "\n".join(lines), encoding="utf-8")
+    path.write_text(
+        "data;tipo;ticker;quantidade;preco;custos\n" + "\n".join(lines), encoding="utf-8"
+    )
     return load_inputs([tmp_path])
 
 

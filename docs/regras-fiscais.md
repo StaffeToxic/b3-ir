@@ -57,6 +57,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | Subscrição | Direito exercido entra pelo preço pago, na data do exercício | IN 1.585, art. 58 |
 | Venda de direito de subscrição | Em bolsa, 15% sobre o lucro, sem a isenção de R$ 20 mil, para direitos de ações e de FII. O prejuízo se soma ao das operações comuns, não ao de FII | [Solução de Consulta Cosit 166/2021](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/120739); IN 1.585, arts. 56 a 59 e 64 |
 | Custo do direito recebido | Zero, com aviso; direito comprado usa o custo médio | IN 1.585, art. 58, § 7º, III |
+| Direito comprado e exercido | O preço pago, com as taxas, soma ao custo do ativo, com aviso | IN 1.585, art. 58; por analogia, art. 60, § 1º |
 | Aluguel de ações (quem empresta) | A posição não muda; a remuneração é tributada na fonte e não é somada, com aviso | IN 1.585, arts. 73 e 74 |
 | Troca de ticker | O custo total passa para o novo ticker, com a quantidade recebida | IN 1.585, art. 58, § 6º |
 | Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
@@ -97,8 +98,10 @@ Federal) com o SHA-256 do arquivo de origem.
   algumas notas mostram o valor mesmo assim. O b3-ir deduz o que a nota informa e avisa.
 - **Subscrição**: as ações ou cotas entram na data do exercício, embora só possam ser vendidas
   depois que o recibo é convertido. Uma venda entre as duas datas usaria um preço médio um pouco
-  diferente; o programa avisa para conferir. O custo de um direito comprado na bolsa não é
-  somado.
+  diferente; o programa avisa para conferir. O valor pago por um direito
+  comprado na bolsa entra no custo do ativo quando ele é exercido; não foi achado texto da Receita
+  sobre isso, e o programa avisa. Direito comprado há mais de 90 dias é tratado como vencido, porque
+  o mesmo código volta em outra emissão.
 - **Direitos de subscrição**: a Solução de Consulta Cosit 166/2021 foi lida só na ementa, que não
   fala do custo do direito recebido de graça. O b3-ir usa zero, que nunca reduz o imposto a menos
   que o devido; não foi confirmado se o valor de mercado (IN 1.585, art. 58, § 3º, IV) poderia ser

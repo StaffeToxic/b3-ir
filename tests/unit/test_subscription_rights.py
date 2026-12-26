@@ -126,6 +126,133 @@ def test_unsold_rights_leave_the_portfolio(tmp_path: Path) -> None:
     assert "R$ 100,00" in ledger.warnings[0]
 
 
+BUY_FUND = "2026-01-05;compra;HGLG11;10;160,00"
+
+
+def cost_and_quantity(ledger: PositionLedger) -> tuple[Decimal, Decimal]:
+    (position,) = ledger.open_positions()
+    return position.total_cost, position.quantity
+
+
+def test_exercised_right_adds_its_cost(tmp_path: Path) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-03-02;compra;HGLG12;5;2,00;1,00",  # 5 x 2 + 1 of fees = 11
+        "2026-03-10;subscricao;HGLG11;5;145,00",
+        "2026-04-10;venda;HGLG11;15;160,00",
+    )
+    # Cost 1600 + 725 + 11 = 2336; 15 x 160 = 2400; gain of 64.
+    assert ledger.realized[0].result == 64
+    (warning,) = ledger.warnings
+    assert warning.startswith("UNVERIFIED")
+    assert "R$ 11,00 pagos por 5 direito(s) HGLG12" in warning
+
+
+@pytest.mark.parametrize(
+    ("exercised", "cost", "left"),
+    [
+        (4, 1600 + 4 * 145 + 4 * 2, "6 direito(s) comprado(s) por R$ 12,00"),  # part of 10
+        (12, 1600 + 12 * 145 + 20, None),  # all 10 bought and 2 received for free
+    ],
+)
+def test_exercise_of_part_or_more(
+    tmp_path: Path, exercised: int, cost: int, left: str | None
+) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-03-02;compra;HGLG12;10;2,00",
+        f"2026-03-10;subscricao;HGLG11;{exercised};145,00",
+    )
+    assert cost_and_quantity(ledger) == (cost, 10 + exercised)
+    assert len(ledger.warnings) == (2 if left else 1)
+    if left:
+        assert left in ledger.warnings[1]
+
+
+def test_free_rights_typed_at_zero_share_the_cost(tmp_path: Path) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-03-01;compra;HGLG12;10;0",
+        "2026-03-02;compra;HGLG12;10;2,00",
+        "2026-03-10;subscricao;HGLG11;5;145,00",
+    )
+    assert cost_and_quantity(ledger) == (1600 + 725 + 5, 15)  # average right costs 1.00
+
+
+def test_same_day_purchase_and_exercise(tmp_path: Path) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-03-10;subscricao;HGLG11;5;145,00",
+        "2026-03-10;compra;HGLG12;5;2,00",
+    )
+    assert cost_and_quantity(ledger) == (1600 + 725 + 10, 15)
+
+
+def test_later_purchase_is_of_another_offer(tmp_path: Path) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-03-10;subscricao;HGLG11;5;145,00",
+        "2026-08-10;compra;HGLG12;5;2,00",
+    )
+    assert cost_and_quantity(ledger) == (1600 + 725, 15)
+
+
+@pytest.mark.parametrize(("day", "expired"), [("2026-05-31", False), ("2026-06-01", True)])
+def test_the_cost_of_an_old_offer_is_not_reused(tmp_path: Path, day: str, expired: bool) -> None:
+    bought = "2026-03-02;compra;HGLG12;5;2,00"  # 90 and 91 days before
+    ledger = replay(tmp_path, bought, f"{day};venda;HGLG12;5;3,00")
+    assert ledger.realized[0].result == (15 if expired else 5)
+    assert any("venceram" in warning for warning in ledger.warnings) is expired
+
+
+def test_an_old_right_is_not_exercised(tmp_path: Path) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-01-10;compra;HGLG12;5;2,00",
+        "2026-09-10;subscricao;HGLG11;5;145,00",
+    )
+    assert cost_and_quantity(ledger) == (1600 + 725, 15)
+    assert "venceram" in ledger.warnings[0]
+
+
+@pytest.mark.parametrize(
+    ("right", "asset"), [("PETR1", "PETR3"), ("PETR2", "PETR4"), ("KLBN12", "KLBN11")]
+)
+def test_right_bought_without_having_the_asset(tmp_path: Path, right: str, asset: str) -> None:
+    ledger = replay(
+        tmp_path, f"2026-03-02;compra;{right};5;2,00", f"2026-03-10;subscricao;{asset};5;30,00"
+    )
+    assert cost_and_quantity(ledger) == (160, 5)
+    assert ledger.open_positions()[0].asset_class is AssetClass.STOCK
+
+
+def test_asset_sold_out_before_the_exercise(tmp_path: Path) -> None:
+    ledger = replay(
+        tmp_path,
+        BUY_FUND,
+        "2026-03-02;venda;HGLG11;10;160,00",
+        "2026-03-10;subscricao;HGLG11;5;145,00",
+    )
+    assert cost_and_quantity(ledger) == (725, 5)
+
+
+@pytest.mark.parametrize("bought", ["", "2026-03-02;compra;HGLG12;3;2,00"])
+def test_subscription_without_history_is_refused(tmp_path: Path, bought: str) -> None:
+    sale = "2026-03-05;venda;HGLG12;1;5,00"
+    inputs = typed(tmp_path, *filter(None, [bought, sale]), "2026-03-10;subscricao;HGLG11;5;145,00")
+    assert "HGLG11 ficou fora do cálculo" in inputs.unsupported[0]
+    # The right was sold: its tax does not depend on the history of the fund.
+    (sold,) = build_ledger(inputs.classified(), inputs.events).realized
+    assert (sold.ticker, sold.unknown_cost) == ("HGLG12", False)
+    assert sold.result == (3 if bought else 5)
+
+
 def test_only_rights_may_be_sold_without_a_purchase(tmp_path: Path) -> None:
     assert typed(tmp_path, "2026-01-20;venda;PETR4;100;30,00").unsupported
 

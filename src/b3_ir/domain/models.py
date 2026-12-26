@@ -128,7 +128,8 @@ class CorporateEvent:
 
     ``quantity_delta`` is signed: positive for credits, negative for reverse splits
     (research.md D-R6-1). ``unit_cost`` is the cost given to each bonus share or the price
-    paid for each subscribed one.
+    paid for each subscribed one. ``asset_class`` is filled by load_inputs for
+    subscriptions, which may open a position.
     """
 
     date: date
@@ -137,6 +138,7 @@ class CorporateEvent:
     quantity_delta: Decimal
     unit_cost: Decimal | None
     source: str
+    asset_class: AssetClass | None = None
 
     def __post_init__(self) -> None:
         _require_decimal("quantity_delta", self.quantity_delta)
