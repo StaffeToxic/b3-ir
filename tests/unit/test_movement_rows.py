@@ -130,6 +130,7 @@ def test_fixed_income_is_skipped(tmp_path: Path, product: str) -> None:
     )
     assert (result.unsupported, result.settlements, result.income) == ([], [], [])
     assert "3 linha(s) de renda fixa" in result.warnings[0]
+    assert "isentas ou têm o imposto retido na fonte" in result.warnings[0]
 
 
 def test_unknown_label_is_still_refused(tmp_path: Path) -> None:

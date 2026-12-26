@@ -318,7 +318,7 @@ def _parse_movements(
     if fixed_income:
         result.warnings.append(
             f"{path.name}: {fixed_income} linha(s) de renda fixa ou Tesouro Direto ficaram fora: "
-            "o imposto delas é retido na fonte e não entra nesta apuração"
+            "elas são isentas ou têm o imposto retido na fonte, e não entram nesta apuração"
         )
 
     reversals: list[IncomeEntry] = []

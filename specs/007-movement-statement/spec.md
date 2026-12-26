@@ -20,7 +20,8 @@ which marked almost every real result as incomplete, and an exercised subscripti
   note tells the investor to use the income report.
 - **FR-S06**: A transfer between brokers with both sides in the file changes nothing. One side only
   is refused, because the cost is unknown.
-- **FR-S07**: Fixed income and Tesouro Direto rows are skipped with one note: tax at source.
+- **FR-S07**: Fixed income and Tesouro Direto rows are skipped with one note: the tax is
+  withheld at source, or the income is exempt (LCI, LCA, CRI and CRA: IN RFB 1.585/2015, art. 55).
 - **FR-S08**: A label b3-ir does not know is still refused.
 
 ## Evidence
