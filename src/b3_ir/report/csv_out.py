@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
+from b3_ir.domain.closing import YearClosing
 from b3_ir.domain.models import AnnualReport, Category, Position
 from b3_ir.money import quantize_cents
 
@@ -36,6 +37,19 @@ def _write(path: Path, header: list[str], rows: list[list[str]]) -> None:
         writer = csv.writer(handle, delimiter=";", lineterminator="\r\n")
         writer.writerow(header)
         writer.writerows(rows)
+
+
+def closing_csv(closing: YearClosing) -> str:
+    """The balances in the format of the manual CSV, ready to be sent with next year's files.
+
+    The unit cost keeps every digit: rounding it would change the total cost.
+    """
+    lines = ["data;tipo;ticker;quantidade;preco"]
+    for row in closing.rows:
+        quantity = "" if row.quantity is None else _qty(row.quantity)
+        price = f"{row.price:f}".replace(".", ",")
+        lines.append(f"{row.date};{row.kind};{row.ticker};{quantity};{price}")
+    return "\r\n".join(lines) + "\r\n"
 
 
 def write_annual_csv(report: AnnualReport, out_dir: Path) -> list[Path]:

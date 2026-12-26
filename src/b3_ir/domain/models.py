@@ -45,6 +45,8 @@ class IncomeKind(StrEnum):
     DIVIDEND = "dividendo"
     JCP = "jcp"
     FII_INCOME = "rendimento_fii"
+    LENDING_FEE = "aluguel"
+    LENDING_REFUND = "reembolso"
 
 
 class Category(StrEnum):
@@ -288,6 +290,25 @@ class PriorLoss:
             raise ValueError(
                 f"prejuízo anterior deve ter a data do último dia de um mês: {self.date}"
             )
+
+
+@dataclass(frozen=True, slots=True)
+class PriorTax:
+    """Tax below the minimum of the DARF, still to be paid at the end of ``date``."""
+
+    date: date
+    amount: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("imposto acumulado", self.amount)
+        if (self.date + timedelta(days=1)).day != 1:
+            raise ValueError(
+                f"imposto acumulado deve ter a data do último dia de um mês: {self.date}"
+            )
+
+
+PriorBalance = PriorLoss | PriorTax
 
 
 @dataclass(frozen=True, slots=True)

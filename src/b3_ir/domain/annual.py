@@ -25,7 +25,7 @@ from b3_ir.domain.models import (
     LedgerEvent,
     OpeningPosition,
     Operation,
-    PriorLoss,
+    PriorBalance,
 )
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text
@@ -33,7 +33,9 @@ from b3_ir.money import ZERO, brl_text
 EXEMPT_STOCK_GAINS = "ganhos_acoes_ate_20_mil"
 EXEMPT_DIVIDENDS = "dividendos"
 EXEMPT_FII_INCOME = "rendimentos_fii"
+EXEMPT_LENDING_REFUND = "reembolso_aluguel"
 EXCLUSIVE_JCP = "jcp"
+EXCLUSIVE_LENDING_FEE = "aluguel_acoes"
 
 
 def _assets(
@@ -97,6 +99,18 @@ def _income_warnings(income: Sequence[IncomeEntry], year: int) -> list[str]:
             f"JCP é tributado exclusivamente na fonte ({_percent(rate)} em {year}); confira no "
             "informe de rendimentos se o valor do extrato é bruto ou líquido"
         )
+    if any(i.kind is IncomeKind.LENDING_FEE for i in income):
+        warnings.append(
+            "a remuneração do aluguel de ações é tributada na fonte, como renda fixa (IN RFB "
+            "1.585/2015, art. 73), e se declara pelo valor líquido; confira no informe de "
+            "rendimentos da B3 se o valor do extrato já é o líquido"
+        )
+    if any(i.kind is IncomeKind.LENDING_REFUND for i in income):
+        warnings.append(
+            f"{rules.UNVERIFIED}: o reembolso de proventos de ações alugadas é isento do imposto "
+            "na fonte (IN RFB 1.585/2015, art. 74), mas não foi achado texto oficial que diga em "
+            "qual campo declará-lo; siga o informe de reembolso da B3"
+        )
     try:
         threshold, _ = rules.decimal_rule("dividend_monthly_threshold", date(year, 1, 1))
     except UnsupportedOperationError:
@@ -119,12 +133,17 @@ def _income_warnings(income: Sequence[IncomeEntry], year: int) -> list[str]:
     return warnings
 
 
+def _when_received(name: str, total: Decimal) -> dict[str, Decimal]:
+    """Most people never lend shares: the line shows up only for those who do."""
+    return {name: total} if total else {}
+
+
 def build_annual_report(
     operations: Sequence[Operation],
     events: Sequence[LedgerEvent],
     income: Iterable[IncomeEntry],
     year: int,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> AnnualReport:
     """Annual return data for ``year`` from classified operations, events and income."""
     ledger = build_ledger(operations, events, until=date(year, 12, 31))
@@ -154,7 +173,11 @@ def build_annual_report(
             EXEMPT_STOCK_GAINS: sum((m.exempt for m in months), ZERO),
             EXEMPT_DIVIDENDS: total(IncomeKind.DIVIDEND),
             EXEMPT_FII_INCOME: total(IncomeKind.FII_INCOME),
+            **_when_received(EXEMPT_LENDING_REFUND, total(IncomeKind.LENDING_REFUND)),
         },
-        exclusive_income={EXCLUSIVE_JCP: total(IncomeKind.JCP)},
+        exclusive_income={
+            EXCLUSIVE_JCP: total(IncomeKind.JCP),
+            **_when_received(EXCLUSIVE_LENDING_FEE, total(IncomeKind.LENDING_FEE)),
+        },
         warnings=tuple(warnings),
     )

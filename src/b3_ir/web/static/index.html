@@ -15,7 +15,7 @@
     --good: #12805c; --good-bg: #e8f6f0; --warn: #9a6200; --warn-bg: #fff4dc; --bad: #b42318; --bad-bg: #fdecea;
     --radius: 20px; --pill: 9999px;
     --shadow: 0 4px 24px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
-    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #8b5cf6;
     --font: Geist, "Geist Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
@@ -223,7 +223,7 @@
       --line: rgba(255,255,255,.12); --card: #181c1a; --soft: #222825; --accent: #4cc79d; --accent-2: #2f9c78;
       --good: #57d3a4; --good-bg: #12352a; --warn: #f0b95a; --warn-bg: #3a2c10; --bad: #ff9a8f; --bad-bg: #40201d;
       --shadow: 0 4px 24px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
-      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #9070e8;
     }
     .card.dark { background: #26302b; }
     .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; } .tag.direito { background: #0f3640; color: #9be3f2; }
@@ -395,7 +395,7 @@ const dateBR = (iso) => iso.split("-").reverse().join("/");
 const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade", direitos_comum: "Direitos", direitos_day_trade: "Direitos · day trade" };
 const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção", direito: "Direito" };
 const GROUP = { comum: "Comum", day_trade: "Day trade", fii: "FII e Fiagro" };
-const INCOME = { dividendo: "Dividendos", jcp: "JCP", rendimento_fii: "FII e Fiagro" };
+const INCOME = { dividendo: "Dividendos", jcp: "JCP", rendimento_fii: "FII e Fiagro", aluguel: "Aluguel de ações", reembolso: "Reembolso de aluguel" };
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 let result = null;
 let files = [];       // what was sent, kept in memory for the next calculations
@@ -669,8 +669,8 @@ function renderCharts(year) {
       limit: limit ? { value: limit, label: "Limite: R$ " + compact(limit) } : null, series: [{ name: "Vendas de ações", color: colors[0], values: sales }] }),
     chart({ kind: "line", title: "Prejuízo a compensar", note: "Saldo no fim de cada mês. Ele diminui o imposto dos próximos lucros do mesmo tipo.", empty: "Nenhum prejuízo a compensar no ano.",
       series: Object.keys(GROUP).map((k, i) => ({ name: GROUP[k], color: colors[i], values: pick((m) => m.losses[k]) })) }),
-    chart({ kind: "bar", title: "Proventos por mês", note: "Dividendos, JCP e rendimentos recebidos.", empty: "Nenhum provento lido. Eles vêm do extrato de Movimentação da B3.",
-      series: Object.keys(INCOME).map((k, i) => ({ name: INCOME[k], color: colors[i], values: pick((m) => m.income[k]) })) }),
+    chart({ kind: "bar", title: "Proventos por mês", note: "Dividendos, JCP, rendimentos e aluguel de ações recebidos.", empty: "Nenhum provento lido. Eles vêm do extrato de Movimentação da B3.",
+      series: Object.keys(INCOME).map((k, i) => ({ name: INCOME[k], color: [...colors, "var(--s5)"][i], values: pick((m) => m.income[k]) })) }),
   ].join("");
 }
 const tip = $("#tip");
@@ -732,7 +732,9 @@ function renderDarfs(year) {
   }).join("");
   $("#v-darfs").innerHTML = `<h3>DARFs de ${esc(year)}</h3><p class="sub">A multa e os juros são para pagamento hoje. Emita a guia no Sicalc, da Receita, e confira o valor.</p>
     ${cards || `<div class="empty">Nenhum DARF em ${esc(year)}.</div>`}
-    ${result.pagamentos.length ? `<div class="msg info">Esta página não guarda os pagamentos. Baixe o arquivo e envie junto com os outros na próxima vez.</div><button class="btn btn-light" type="button" id="dlPay">Baixar pagamentos (CSV)</button>` : ""}`;
+    ${result.pagamentos.length ? `<div class="msg info">Esta página não guarda os pagamentos. Baixe o arquivo e envie junto com os outros na próxima vez.</div><button class="btn btn-light" type="button" id="dlPay">Baixar pagamentos (CSV)</button>` : ""}
+    ${result.calendario ? `<div class="section-title"><h4>Lembrete no calendário</h4></div><p class="note muted">Um arquivo para a agenda do celular ou do computador, com um aviso 5 dias e 1 dia antes de cada vencimento. Ele não leva valores.</p><button class="btn btn-light" type="button" id="dlCalendar">Baixar lembretes (ICS)</button>` : ""}`;
+  $("#dlCalendar")?.addEventListener("click", () => download("darfs_a_vencer.ics", result.calendario, "text/calendar"));
   $("#dlPay")?.addEventListener("click", () => download("darfs_pagos.csv", paymentsCsv(result.pagamentos.map((p) => ({ ...p, principal: comma(p.principal), additions: comma(p.additions) }))), "text/csv"));
   $("#v-darfs").querySelectorAll("form").forEach((form) => form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -813,7 +815,12 @@ function renderAnnual(year) {
     ${r.warnings.length ? `<div class="section-title"><h4>Observações</h4></div>${r.warnings.map((w) => `<div class="msg info">${esc(w)}</div>`).join("")}` : ""}
     <div class="section-title"><h4>Guardar ou enviar ao contador</h4></div>
     <div class="actions"><button class="btn btn-dark" type="button" id="dlPackage">Baixar pacote (ZIP)</button><button class="btn btn-light" type="button" id="printReport">Imprimir ou salvar em PDF</button><button class="btn btn-light" type="button" id="dlAssets">Bens em CSV</button><button class="btn btn-light" type="button" id="dlJson">Tudo em JSON</button></div>
-    <p class="note muted" id="packageError" role="alert"></p>`;
+    <p class="note muted" id="packageError" role="alert"></p>
+    ${result.fechamento[year] ? `<div class="section-title"><h4>Começar ${num(year) + 1} sem reenviar tudo</h4></div>
+      <p class="note muted">Este arquivo guarda a carteira e os prejuízos de 31/12/${year}. Para calcular ${num(year) + 1}, envie-o com os arquivos daquele ano, sem os antigos.</p>
+      ${result.fechamento[year].avisos.map((w) => `<div class="msg warn">${esc(w)}</div>`).join("")}
+      <div class="actions"><button class="btn btn-light" type="button" id="dlClosing">Baixar saldo de ${year} (CSV)</button></div>` : ""}`;
+  $("#dlClosing")?.addEventListener("click", () => download(`saldo_${year}.csv`, result.fechamento[year].csv, "text/csv"));
   box.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => { guideStep = b.dataset.step; renderAnnual(year); $(`[data-step="${guideStep}"]`).focus(); }));
   box.querySelectorAll("[data-key]").forEach((c) => c.addEventListener("change", () => { c.checked ? filled.add(c.dataset.key) : filled.delete(c.dataset.key); const key = c.dataset.key; renderAnnual(year); [...box.querySelectorAll("[data-key]")].find((x) => x.dataset.key === key).focus(); }));
   box.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copy(b)));
@@ -897,7 +904,7 @@ function outcome(c) {
     ${c.day_trades.length ? `<p class="note">Conta como day trade: ${esc(c.day_trades.join(", "))} foi comprado no mesmo dia.</p>` : ""}</div>`;
 }
 /* ---------- minimum tax on high incomes ---------- */
-const MINIMUM = [["outros_rendimentos", "Outros rendimentos do ano", "salário, aluguel, renda fixa tributada"],
+const MINIMUM = [["outros_rendimentos", "Outros rendimentos do ano", "salário, aluguéis, renda fixa tributada, aluguel de ações"],
   ["imposto_ajuste", "Imposto da declaração anual", "o devido, antes de descontar retenções"],
   ["outros_impostos", "Imposto sobre os outros rendimentos", "só o exclusivo na fonte ou definitivo"],
   ["dividendos_fora", "Dividendos de lucros até 2025", "aprovados até 31/12/2025"],

@@ -24,7 +24,7 @@ from b3_ir.domain.models import (
     OpeningPosition,
     Operation,
     OptionEvent,
-    PriorLoss,
+    PriorBalance,
     Side,
     TickerChange,
 )
@@ -45,13 +45,15 @@ from b3_ir.rules import UNVERIFIED
 EX_DATE_WINDOW = timedelta(days=10)
 # Days between a trade and its settlement: D+3 until 2019, plus holidays.
 SETTLEMENT_WINDOW = timedelta(days=10)
+# Two business days, with a weekend and the New Year holiday in between.
+BALANCE_WINDOW = timedelta(days=6)
 
 
 @dataclass
 class Inputs:
     operations: list[Operation] = field(default_factory=list)
     events: list[LedgerEvent] = field(default_factory=list)
-    prior_losses: list[PriorLoss] = field(default_factory=list)
+    prior_losses: list[PriorBalance] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     payments: list[DarfPayment] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
@@ -90,7 +92,7 @@ class _PerFile:
     fraction_sales: list[FractionSale] = field(default_factory=list)
     typed_events: list[list[LedgerEvent]] = field(default_factory=list)
     statement_events: list[list[CorporateEvent]] = field(default_factory=list)
-    prior_losses: list[list[PriorLoss]] = field(default_factory=list)
+    prior_losses: list[list[PriorBalance]] = field(default_factory=list)
     income: list[list[IncomeEntry]] = field(default_factory=list)
     payments: list[list[DarfPayment]] = field(default_factory=list)
 
@@ -194,6 +196,7 @@ def _merge(inputs: Inputs, per_file: _PerFile) -> None:
     inputs.warnings.extend(report)
     inputs.warnings.extend(_credit_date_warnings(inputs))
     missing = _missing_trades(inputs.operations, per_file.settlements)
+    missing = _after_the_balance(inputs, missing)
     inputs.unsupported.extend(_missing_sales([item for item in missing if item.side is Side.SELL]))
     inputs.warnings.extend(_missing_purchases([i for i in missing if i.side is Side.BUY]))
     inputs.unsupported.extend(_missing_rights(inputs.operations, per_file.right_transfers))
@@ -236,6 +239,28 @@ def _missing_trades(
             for op in trades.get((item.ticker, item.side), [])
         )
     ]
+
+
+def _after_the_balance(inputs: Inputs, missing: Sequence[Settlement]) -> list[Settlement]:
+    """Set apart settlements in the first days after a stated balance.
+
+    The trades of the last days of a year settle in the next one: the balance has them,
+    and the files of the new year do not. They may also be new trades, so a note asks.
+    """
+    stated = [event.date for event in inputs.events if isinstance(event, OpeningPosition)]
+    stated += [item.date for item in inputs.prior_losses]
+    if not stated:
+        return list(missing)
+    last = max(stated)
+    first_days = [item for item in missing if last < item.date <= last + BALANCE_WINDOW]
+    if first_days:
+        names = ", ".join(sorted({item.ticker for item in first_days}))
+        inputs.warnings.append(
+            f"negócios de {names} liquidados nos primeiros dias após o saldo de {last:%d/%m/%Y}: "
+            "se foram feitos até essa data, já estão no saldo; se foram feitos depois, faltam no "
+            "cálculo e precisam do extrato de Negociação ou das notas"
+        )
+    return [item for item in missing if item not in first_days]
 
 
 def _missing_sales(missing: Sequence[Settlement]) -> list[str]:
@@ -349,7 +374,7 @@ def _drop_unsupported(inputs: Inputs) -> None:
     for entry in inputs.income:
         if entry.ticker in refused:
             continue
-        if classes[entry.ticker] is AssetClass.BDR:
+        if classes[entry.ticker] is AssetClass.BDR and entry.kind is not IncomeKind.LENDING_FEE:
             # The exemptions of Leis 9.249/1995 and 11.033/2004 do not cover it.
             inputs.unsupported.append(
                 f"{entry.source}: rendimento de BDR ({entry.ticker}) vem do exterior e não é "

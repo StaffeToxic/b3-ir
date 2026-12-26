@@ -20,7 +20,7 @@ from b3_ir.domain.models import (
     LedgerEvent,
     Operation,
     OptionEvent,
-    PriorLoss,
+    PriorBalance,
     Side,
     TickerChange,
     TradeType,
@@ -80,7 +80,7 @@ def simulate(
     costs: Decimal = ZERO,
     irrf: Decimal = ZERO,
     asset_classes: Mapping[str, AssetClass] | None = None,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> Simulation:
     """Compare the month of ``day`` with and without ``sales``.
 

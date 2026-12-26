@@ -29,7 +29,14 @@ from b3_ir.domain.assessment import (
     monthly_total,
     opening_carry,
 )
-from b3_ir.domain.models import AssetClass, Category, Darf, MonthlyAssessment, PriorLoss, TradeType
+from b3_ir.domain.models import (
+    AssetClass,
+    Category,
+    Darf,
+    MonthlyAssessment,
+    PriorBalance,
+    TradeType,
+)
 from b3_ir.domain.positions import RealizedResult
 from b3_ir.errors import B3IRError
 from b3_ir.money import ZERO, quantize_cents
@@ -169,7 +176,7 @@ def carry_into(
     realized: Sequence[RealizedResult],
     year: int,
     month: int,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> CarryState:
     """Balances at the start of a month."""
     start = date(year, month, 1)
@@ -187,7 +194,7 @@ def explain(
     realized: Iterable[RealizedResult],
     year: int,
     month: int,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> MonthExplanation:
     """Explain one month of a ledger, with the balances carried from the earlier ones."""
     items = list(realized)

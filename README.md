@@ -59,7 +59,8 @@ compensar e proventos. Cada gráfico também abre como tabela.
 ### Controla os DARFs
 
 Cada DARF aparece como pago, a vencer ou vencido, com a multa e os juros para pagamento
-hoje. Registre os que você já pagou e baixe o arquivo para usar na próxima vez.
+hoje. Registre os que você já pagou e baixe o arquivo para usar na próxima vez. Você também pode
+baixar lembretes para a agenda do celular; eles não levam valores.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/darfs-escuro.png">
@@ -81,6 +82,9 @@ oficial: o que muda os valores vem primeiro.
 Cada bem, rendimento e mês de renda variável vem com o campo da declaração, a descrição
 pronta e um botão de copiar. Marque "Já preenchi" para não se perder. Dali você também imprime
 o relatório ou baixa um **pacote para o contador**, com planilhas e o cálculo de cada mês.
+
+Quando o ano termina, baixe também o **saldo do ano**: um arquivo com a carteira e os prejuízos de
+31/12. No ano seguinte, envie-o no lugar das notas antigas.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/declaracao-escuro.png">
@@ -117,7 +121,7 @@ custos e eventos da B3, day trade separado por corretora, compensação de preju
 |---|---|
 | **Notas de corretagem** (PDF) | Negócios com custos e IRRF. É a fonte mais completa. |
 | **Negociação**, da Área do Investidor da B3 (XLSX) | Negócios, para quando faltam notas. Não traz custos; se a nota do mesmo negócio existir, ela prevalece. |
-| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações, subscrições e proventos. Renda fixa e aluguel de ações ficam fora, com aviso. As vendas não são calculadas a partir dele: envie também o de Negociação ou as notas. |
+| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações, subscrições, proventos e aluguel de ações (para quem empresta). Renda fixa fica fora, com aviso. As vendas não são calculadas a partir dele: envie também o de Negociação ou as notas. |
 | **CSV manual** | O que não estiver nos outros, como opções, saldo inicial e DARFs pagos. |
 
 Envie todos juntos: linhas repetidas contam uma vez só. **Use uma pasta por corretora**,
@@ -147,6 +151,7 @@ O CSV também aceita, com a coluna opcional `novo_ticker`:
 |---|---|---|
 | `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
 | `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
+| `imposto_acumulado` | Imposto abaixo de R$ 10, que não chegou a virar DARF | valor em `preco`; `ticker` vazio; data no último dia do mês |
 | `darf_pago` | DARF que você já pagou | `data` do pagamento; mês do DARF (`2026-05`) em `ticker`; imposto em `preco`; multa e juros em `custos` |
 | `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
 | `subscricao` | Ações ou cotas compradas com direito de subscrição | `quantidade` recebida e preço pago por unidade em `preco`; no `ticker`, o ativo, não o direito |
@@ -182,6 +187,8 @@ recusada: ainda não houve uma nota real para conferir a leitura.
 | `b3-ir declaracao` | Cada valor da declaração e o campo onde informar |
 | `b3-ir anual` | Dados da declaração em texto, JSON ou CSV |
 | `b3-ir pacote` | ZIP com planilhas e relatório para o contador |
+| `b3-ir fechar` | Saldo de 31/12 em CSV, para começar o ano seguinte |
+| `b3-ir calendario` | Lembretes dos DARFs a vencer, para a agenda |
 
 Os exemplos usam o arquivo de [`examples/`](examples/):
 
@@ -196,6 +203,7 @@ b3-ir conferir examples/operacoes.csv --ano 2026
 b3-ir declaracao examples/operacoes.csv --ano 2026
 b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
 b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
+b3-ir calendario examples/operacoes.csv --saida darfs.ics
 ```
 
 Trecho da saída de `mensal`:
@@ -215,7 +223,7 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora futuros, termo, a remuneração do aluguel de ações, venda a descoberto, FI-Infra,
+Ficam de fora futuros, termo, venda a descoberto, FI-Infra,
 FIP, FIDC, ETFs de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
 **recusa e avisa**, em vez de calcular errado em silêncio.
 

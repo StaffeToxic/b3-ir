@@ -12,6 +12,7 @@ from functools import cached_property
 from b3_ir.domain.annual import build_annual_report
 from b3_ir.domain.assessment import assess_years
 from b3_ir.domain.checklist import CheckItem, ReadNotes, build_checklist
+from b3_ir.domain.closing import YearClosing, close_year
 from b3_ir.domain.darfs import DarfStatus, darf_statuses
 from b3_ir.domain.filing_guide import FilingGuide, build_guide
 from b3_ir.domain.ledger import build_ledger
@@ -77,6 +78,18 @@ class Overview:
     @property
     def darfs(self) -> list[DarfStatus]:
         return self._darfs[0]
+
+    def closing(self, year: int) -> YearClosing:
+        """What this year leaves to the next one; refused while the year is not over."""
+        inputs = self.inputs
+        return close_year(
+            self.operations,
+            inputs.events,
+            inputs.prior_losses,
+            inputs.unsupported,
+            year,
+            self.today,
+        )
 
     def year(self, year: int) -> YearView:
         inputs = self.inputs

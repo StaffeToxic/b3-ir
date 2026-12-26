@@ -19,7 +19,9 @@ from b3_ir.domain.models import (
     LossBucket,
     OpeningPosition,
     Operation,
+    PriorBalance,
     PriorLoss,
+    PriorTax,
     Side,
     TickerChange,
 )
@@ -44,7 +46,7 @@ _EVENTS = {
 class CsvParseResult:
     operations: list[Operation] = field(default_factory=list)
     events: list[LedgerEvent] = field(default_factory=list)
-    prior_losses: list[PriorLoss] = field(default_factory=list)
+    prior_losses: list[PriorBalance] = field(default_factory=list)
     payments: list[DarfPayment] = field(default_factory=list)
 
 
@@ -171,6 +173,11 @@ def _parse_ledger_row(
             _require_empty(row, "quantidade", "custos", "irrf")
             amount = _number(row.get("preco"))
             result.prior_losses.append(PriorLoss(day, _loss_bucket(ticker), amount, source))
+        case "imposto_acumulado":
+            _require_empty(row, "quantidade", "custos", "irrf")
+            if ticker:
+                raise ValueError("imposto_acumulado não usa a coluna ticker; deixe-a vazia")
+            result.prior_losses.append(PriorTax(day, _number(row.get("preco")), source))
         case "troca_ticker":
             _require_empty(row, "preco", "custos", "irrf")
             new_ticker = row.get("novo_ticker", "").upper()

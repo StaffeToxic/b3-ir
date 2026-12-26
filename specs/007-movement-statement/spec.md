@@ -16,8 +16,11 @@ which marked almost every real result as incomplete, and an exercised subscripti
   not exercised, cancelled) are counted in one note, not refused. A sold right stays refused: its
   gain is taxed and the statement does not give the amount.
 - **FR-S05**: Lending does not change the position. The settlement without a price that goes with
-  it is not a missing trade. The fee is taxed at source (arts. 73 and 6º) and is not added up: one
-  note tells the investor to use the income report.
+  it is not a missing trade, nor is the credit with a price that brings the shares back (same
+  quantity, up to 5 days after a loan row). The fee ("Empréstimo" with a value and no unit price)
+  and the refund ("Reembolso") are income of their own kinds: both reach the return and neither
+  enters the monthly tax (IN RFB 1.585/2015, arts. 73 and 74). A loan row with a unit price, or a
+  debit with a value, is not added up and gets a note.
 - **FR-S06**: A transfer between brokers with both sides in the file changes nothing. One side only
   is refused, because the cost is unknown.
 - **FR-S07**: Fixed income and Tesouro Direto rows are skipped with one note: the tax is
