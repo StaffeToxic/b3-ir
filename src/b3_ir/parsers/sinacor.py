@@ -155,7 +155,14 @@ def notes_to_operations(
         label = f"{source}#nota{note.reference_id}"
         day = note.reference_date
         if problem := _unreadable(note):
-            result.unsupported.append(f"{label}: {problem}; nota ignorada inteira")
+            hint = ""
+            if not note.transactions and "ajuste" in (printed or {}).get(position, "").lower():
+                # correpy 0.6 does not read the table of BM&F notes (specs/013-futures).
+                hint = (
+                    ". Se for uma nota de contratos futuros (BM&F), lance os ajustes no CSV, com "
+                    "os tipos futuro_day_trade, futuro_ajuste e futuro_encerramento"
+                )
+            result.unsupported.append(f"{label}: {problem}; nota ignorada inteira{hint}")
             continue
         fees, irrf = _fees(note), Decimal(note.irrf)
         if printed is not None:
