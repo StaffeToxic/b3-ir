@@ -63,6 +63,8 @@ Federal) com o SHA-256 do arquivo de origem.
 | Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
 | Day trade | Mesmo dia, mesmo ativo, **mesma instituição intermediadora**; casamento pela ordem dos negócios; estoque anterior não conta | Lei 9.959/2000, art. 8º, § 1º; IN 1.585, art. 65, §§ 1º a 3º |
 | Isenção de R$ 20 mil | Só ações no mercado à vista; não vale para day trade nem para ETFs (fundos de índice) | IN 1.585, art. 59, § 2º, I e II; art. 65, § 15 |
+| Units | 15%, sem a isenção de R$ 20 mil e fora da soma do limite, com aviso | Por interpretação: CTN, art. 111, II; Solução de Consulta Cosit 166/2021, item 18 |
+| Direito cedido fora da bolsa | Não calculado: é ganho de capital, isento se o total do mês ficar em até R$ 35 mil | Lei 9.250/1995, art. 22, II; Solução de Consulta Cosit 166/2021, itens 11 e 12 |
 | Prejuízo comum (ações e ETFs) | Compensa ganhos de operações comuns no mês e nos meses e anos seguintes; não compensa day trade | IN 1.585, art. 64 e parágrafo único |
 | Prejuízo de day trade | Só compensa ganhos de day trade, no mês e nos meses seguintes | IN 1.585, art. 65, §§ 10 e 11 |
 | Prejuízo de FII | Só compensa ganhos com cotas de FII | IN 1.585, art. 37, § 2º |
@@ -85,15 +87,21 @@ Federal) com o SHA-256 do arquivo de origem.
 - **Soma das vendas para a isenção**: o b3-ir soma só as vendas de ações em
   operações comuns, já que a isenção não se aplica ao day trade (IN 1.585, art. 59,
   § 2º, I). Há quem some também as vendas de day trade; confira com um contador
-  se você opera os dois no mesmo mês. O programa avisa quando isso muda o resultado.
+  se você opera os dois no mesmo mês. O programa avisa quando isso muda o resultado. O
+  "Perguntas e Respostas IRPF 2026" (pergunta 707) repete a norma e não resolve a dúvida.
 - **Ganhos da bolsa no imposto mínimo**: a lei inclui as operações "sujeitas à tributação com
   base no ganho líquido", sem dizer se é antes ou depois de compensar prejuízos, nem citar o
   lucro isento até R$ 20 mil. O b3-ir usa o ganho já compensado, que é o tributado no mês, e
   inclui o lucro isento, porque o art. 16-A, § 1º, XI, só deixa de fora rendimentos isentos que
   não sejam de ações. O resultado sai sempre como UNVERIFIED.
 - **Units na isenção**: a lei fala em "ações", e a unit é um certificado de depósito de
-  ações. O b3-ir aplica a isenção de R$ 20 mil às units e avisa. Não encontramos texto
-  oficial que resolva a questão.
+  ações. Desde a versão 0.8.0, o b3-ir calcula as units sem a isenção de R$ 20 mil e não soma a
+  venda delas ao limite. A Solução de Consulta Cosit 166/2021 (item 18) diz que a isenção se
+  destina só às ações, lida literalmente, e não alcança "títulos análogos". O manual do ReVar
+  também lista as units separadas das ações. Nenhum dos dois textos diz com todas as letras que
+  units não são isentas, e há quem discorde. O programa avisa quando isso muda o resultado.
+- **Arredondamento do DARF**: não foi achada norma nem página da Receita que diga como arredondar
+  os centavos ([issue 21](https://github.com/StaffeToxic/b3-ir/issues/21)).
 - **IRRF de até R$ 1,00 no mês**: a retenção é dispensada (IN 1.585, art. 63, §§ 4º e 5º), mas
   algumas notas mostram o valor mesmo assim. O b3-ir deduz o que a nota informa e avisa.
 - **Subscrição**: as ações ou cotas entram na data do exercício, embora só possam ser vendidas
@@ -102,10 +110,10 @@ Federal) com o SHA-256 do arquivo de origem.
   comprado na bolsa entra no custo do ativo quando ele é exercido; não foi achado texto da Receita
   sobre isso, e o programa avisa. Direito comprado há mais de 90 dias é tratado como vencido, porque
   o mesmo código volta em outra emissão.
-- **Direitos de subscrição**: a Solução de Consulta Cosit 166/2021 foi lida só na ementa, que não
+- **Direitos de subscrição**: a Solução de Consulta Cosit 166/2021 foi lida por inteiro e não
   fala do custo do direito recebido de graça. O b3-ir usa zero, que nunca reduz o imposto a menos
   que o devido; não foi confirmado se o valor de mercado (IN 1.585, art. 58, § 3º, IV) poderia ser
-  usado. A ementa também não cita Fiagro: o direito dele segue a mesma regra, com aviso. Venda
+  usado. Ela também não cita Fiagro: o direito dele segue a mesma regra, com aviso. Venda
   fora da bolsa não é calculada.
 - **Data dos eventos corporativos**: o extrato de Movimentação traz a data do crédito, e não a
   data ex. Se houver negócios nos dias anteriores ao crédito, o programa avisa; informe o
@@ -113,7 +121,8 @@ Federal) com o SHA-256 do arquivo de origem.
 - **Venda no dia do exercício de uma opção**: a IN 1.585, art. 60, II, compara o exercício
   com a venda do ativo no mesmo dia. O b3-ir usa o preço médio de toda a posição; o
   resultado só é idêntico se não havia ações antes. Essa venda também entra na conta da
-  isenção de R$ 20 mil como venda comum. Não confirmado: o programa avisa quando
+  isenção de R$ 20 mil como venda comum. O "Perguntas e Respostas IRPF 2026" repete a norma,
+  sem tratar de quem já tinha ações. Não confirmado: o programa avisa quando
   há negócio à vista no dia do exercício; confira com um contador.
 - **Códigos das fichas da declaração**: grupo/código de Bens e Direitos e número do
   tipo de rendimento mudam com o programa de cada ano e não constam das normas nem do

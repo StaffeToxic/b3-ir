@@ -20,6 +20,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
+from importlib import import_module
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -217,6 +218,9 @@ def parse_sinacor(
     path: Path, broker: str | None = None, password: str | None = None
 ) -> NoteParseResult:
     try:
+        # PyMuPDF prints on the standard output, in the middle of the report, that correpy uses
+        # its old name.
+        import_module("pymupdf").set_messages(stream=io.StringIO())
         from correpy.parsers.brokerage_notes.parser_factory import ParserFactory
     except ImportError as exc:
         raise ParseError(path.name, INSTALL_HINT) from exc
@@ -231,6 +235,12 @@ def parse_sinacor(
         detail = str(exc) or type(exc).__name__
         raise ParseError(path.name, f"nota não reconhecida pelo correpy: {detail}") from exc
     if not notes:
+        if _is_statement(parser):
+            raise ParseError(
+                path.name,
+                "este PDF é um extrato da Área do Investidor da B3, não uma nota; baixe o mesmo "
+                "extrato em Excel e envie a planilha",
+            )
         raise ParseError(
             path.name, "nenhuma nota de corretagem reconhecida; lance os negócios no CSV"
         )
@@ -241,6 +251,12 @@ def parse_sinacor(
             f"{', '.join(map(str, unknown_pages))}; confira se há negócios nelas"
         )
     return result
+
+
+def _is_statement(parser: Any) -> bool:
+    """Movimentação or Negociação saved as PDF, which correpy takes for an empty note."""
+    text = " ".join(page.get_text() for page in parser.fitz_parser.document).lower()
+    return "movimentação" in text and ("entrada/saída" in text or "tipo de movimentação" in text)
 
 
 def _printed_text(parser: Any, notes: Sequence[_Note]) -> tuple[dict[int, str], list[int]]:

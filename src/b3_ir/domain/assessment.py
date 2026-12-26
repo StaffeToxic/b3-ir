@@ -90,6 +90,21 @@ def category_of(result: RealizedResult) -> Category:
     return day if result.trade_type is TradeType.DAY else swing
 
 
+def may_be_exempt(result: RealizedResult) -> bool:
+    """Ordinary sale of shares, the only one the R$ 20,000 exemption covers.
+
+    Shares delivered in an option exercise are outside it (IN RFB 1.585/2015, art. 59,
+    § 2º, IV). So are units, which are certificates of deposit of shares: exemptions are
+    read literally (CTN, art. 111, II) and this one leaves out securities "analogous to
+    shares" (Solução de Consulta Cosit 166/2021, item 18).
+    """
+    return category_of(result) is Category.STOCK_SWING and not (result.exercise or is_unit(result))
+
+
+def is_unit(result: RealizedResult) -> bool:
+    return result.asset_class is AssetClass.STOCK and result.ticker.endswith("11")
+
+
 def _easter(year: int) -> date:
     """Gregorian Easter Sunday (anonymous/Meeus algorithm)."""
     a, b, c = year % 19, year // 100, year % 100
@@ -166,19 +181,8 @@ def _offset(value: Decimal, loss: Decimal) -> tuple[Decimal, Decimal]:
 def _exemption_warnings(
     results: Sequence[RealizedResult], swing_sales: Decimal, limit: Decimal
 ) -> list[str]:
-    """Doubts about an exemption that was applied; no official text settles either."""
+    """Doubt about an exemption that was applied; no official text settles it."""
     warnings = []
-    units = {
-        r.ticker
-        for r in results
-        if category_of(r) is Category.STOCK_SWING and r.ticker.endswith("11") and not r.exercise
-    }
-    if units:
-        warnings.append(
-            f"{rules.UNVERIFIED}: isenção de R$ 20 mil aplicada a units "
-            f"({', '.join(sorted(units))}): a lei fala em 'ações' e a Receita pode não incluir "
-            "certificados de depósito de ações; confira com um contador"
-        )
     day_sales = sum((r.sale_value for r in results if category_of(r) is Category.STOCK_DAY), ZERO)
     if swing_sales + day_sales > limit:
         warnings.append(
@@ -188,6 +192,28 @@ def _exemption_warnings(
             "se o day trade conta"
         )
     return warnings
+
+
+def _unit_warnings(
+    results: Sequence[RealizedResult], stock_sales: Decimal, stock_gain: Decimal, limit: Decimal
+) -> list[str]:
+    """Say that units are outside the exemption, when counting them as shares changes the tax."""
+    units = [
+        r for r in results if category_of(r) is Category.STOCK_SWING and is_unit(r)
+        and not (r.exercise or r.unknown_cost)
+    ]  # fmt: skip
+    sales = sum((r.sale_value for r in units), ZERO)
+    gain = sum((r.result for r in units), ZERO)
+    exempt = max(stock_gain, ZERO) if stock_sales <= limit else ZERO
+    exempt_as_shares = max(stock_gain + gain, ZERO) if stock_sales + sales <= limit else ZERO
+    if exempt == exempt_as_shares:
+        return []
+    return [
+        f"{rules.UNVERIFIED}: units ({', '.join(sorted({r.ticker for r in units}))}) calculadas "
+        "sem a isenção de R$ 20 mil e fora desse limite: são certificados de depósito de ações, e "
+        "a Receita lê a isenção como exclusiva de ações (Solução de Consulta Cosit 166/2021, item "
+        "18). Nenhum texto oficial cita as units; confira com um contador"
+    ]
 
 
 def _unknown_cost_warnings(results: Sequence[RealizedResult]) -> list[str]:
@@ -222,28 +248,27 @@ def assess_month(
     r = _Rules(month_start)
     per_category: dict[Category, Decimal] = defaultdict(lambda: ZERO)
     stock_swing_sales = ZERO
-    exercised = ZERO
+    never_exempt = ZERO  # option exercises and units, inside the category of shares
     irrf = ZERO
     for item in results:
         category = category_of(item)
         per_category[category] += item.result
         irrf += item.irrf
         if category is Category.STOCK_SWING:
-            if item.exercise:
-                # Shares delivered in an option exercise are outside the exemption
-                # (IN RFB 1.585/2015, art. 59, § 2º, IV).
-                exercised += item.result
-            else:
+            if may_be_exempt(item):
                 stock_swing_sales += item.sale_value
+            else:
+                never_exempt += item.result
 
-    stock_swing = per_category[Category.STOCK_SWING] - exercised
+    stock_swing = per_category[Category.STOCK_SWING] - never_exempt
+    stock_gain = stock_swing
     exempt = ZERO
-    limit = r.number("stock_sale_exemption_limit") if stock_swing > ZERO else ZERO
+    limit = r.number("stock_sale_exemption_limit")
     if stock_swing > ZERO and stock_swing_sales <= limit:
         exempt, stock_swing = stock_swing, ZERO
 
     bucket_values = {
-        BUCKET_COMMON: stock_swing + exercised + sum((per_category[c] for c in _COMMON), ZERO),
+        BUCKET_COMMON: stock_swing + never_exempt + sum((per_category[c] for c in _COMMON), ZERO),
         BUCKET_DAY: sum((per_category[c] for c in _DAY), ZERO),
         BUCKET_FII: per_category[Category.FII] + per_category[Category.FIAGRO],
     }
@@ -283,6 +308,7 @@ def assess_month(
         )
     if exempt > ZERO:
         warnings.extend(_exemption_warnings(results, stock_swing_sales, limit))
+    warnings.extend(_unit_warnings(results, stock_swing_sales, stock_gain, limit))
     common_irrf = sum((i.irrf for i in results if i.trade_type is TradeType.SWING), ZERO)
     if ZERO < common_irrf <= IRRF_WAIVER:
         warnings.append(

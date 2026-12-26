@@ -1,5 +1,7 @@
 """Rows of Movimentação beyond events and income (specs/007). All rows are made up."""
 
+import re
+import zipfile
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -85,6 +87,77 @@ def test_sold_right_without_its_trade_is_refused(tmp_path: Path) -> None:
     sold = row("Debito", "01/03/2026", "Cessão de Direitos", "ABCD12", 4)
     path = xlsx(tmp_path, [MOVEMENT_HEADER, sold])
     assert "O lucro da venda paga imposto" in load_inputs([path]).unsupported[0]
+
+
+def test_requested_transfer_of_rights_is_not_a_purchase(tmp_path: Path) -> None:
+    rows = [
+        row("Credito", "01/03/2026", "Direito de Subscrição", "ABCD12", 4),
+        row("Credito", "12/03/2026", "Cessão de Direitos", "ABCD12", 4),
+        row("Debito", "12/03/2026", "Cessão de Direitos - Solicitada", "ABCD12", 4),
+        row("Debito", "13/03/2026", "Direitos de Subscrição - Não Exercido", "ABCD12", 0),
+    ]
+    inputs = load_inputs([xlsx(tmp_path, [MOVEMENT_HEADER, *rows])])
+    assert not inputs.unsupported
+    assert sum("não conta como compra nem como venda" in w for w in inputs.warnings) == 1
+
+
+def test_only_equal_transfers_of_rights_cancel_out(tmp_path: Path) -> None:
+    result = read(
+        tmp_path,
+        row("Credito", "12/03/2026", "Cessão de Direitos", "ABCD12", 4),
+        row("Debito", "12/03/2026", "Cessão de Direitos - Solicitada", "ABCD12", 3),
+    )
+    assert len(result.right_transfers) == 1
+    assert any("solicitada (ABCD12)" in w for w in result.warnings)
+
+
+def test_auction_of_a_fraction_asks_for_the_sale(tmp_path: Path) -> None:
+    rows = [
+        row("Debito", "02/03/2026", "Fração em Ativos", "ABCD4", 0.5),
+        row("Credito", "20/03/2026", "Leilão de Fração", "ABCD4", 0.5, 30, 15),
+    ]
+    sheet = xlsx(tmp_path, [MOVEMENT_HEADER, *rows])
+    (message,) = load_inputs([sheet]).unsupported
+    assert "venda de fração de ABCD4 em leilão, por R$ 15,00" in message
+    assert "quantidade 0,5" in message
+
+    typed = tmp_path / "a.csv"
+    typed.write_text(
+        "data;tipo;ticker;quantidade;preco\n2026-01-05;compra;ABCD4;10,5;10,00\n"
+        "2026-03-20;venda;ABCD4;0,5;30,00\n",
+        encoding="utf-8",
+    )
+    assert not load_inputs([sheet, typed]).unsupported
+
+
+def test_fraction_waiting_for_its_auction_is_a_note(tmp_path: Path) -> None:
+    result = read(tmp_path, row("Debito", "02/03/2026", "Fração em Ativos", "ABCD4", 0.5))
+    assert not result.unsupported
+    assert "fração de ABCD4" in result.warnings[0]
+
+
+def test_custody_updates_are_one_note(tmp_path: Path) -> None:
+    result = read(
+        tmp_path,
+        row("Credito", "02/03/2026", "Atualização", "ABCD4", 10),
+        row("Credito", "02/04/2026", "Atualização", "ABCD4", 10),
+        row("Credito", "02/04/2026", "Atualização", "EFGH3", 10),
+    )
+    (note,) = result.warnings
+    assert "ABCD4, EFGH3" in note
+
+
+@pytest.mark.filterwarnings("error::UserWarning")
+def test_spreadsheet_without_a_default_style_is_read_in_silence(tmp_path: Path) -> None:
+    original = xlsx(tmp_path, [MOVEMENT_HEADER, row("Credito", "02/03/2026", "X", "ABCD4", 1)])
+    bare = tmp_path / "bare.xlsx"
+    with zipfile.ZipFile(original) as source, zipfile.ZipFile(bare, "w") as target:
+        for name in source.namelist():
+            content = source.read(name)
+            if name == "xl/styles.xml":
+                content = re.sub(rb"<cellStyles.*?</cellStyles>", b"", content, flags=re.S)
+            target.writestr(name, content)
+    assert parse_b3_statement(bare).unsupported
 
 
 def test_lending_is_not_a_missing_trade(tmp_path: Path) -> None:

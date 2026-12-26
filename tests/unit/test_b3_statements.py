@@ -185,8 +185,13 @@ def test_movements_statement(tmp_path: Path) -> None:
         (IncomeKind.JCP, Decimal("8.5")),
         (IncomeKind.FII_INCOME, Decimal("11")),
     ]
-    assert len(result.unsupported) == 1
-    assert "leilao de fracao" in result.unsupported[0]
+    assert not result.unsupported
+    (fraction,) = result.fraction_sales
+    assert (fraction.ticker, fraction.quantity, fraction.value) == (
+        "ITSA4",
+        Decimal("0.5"),
+        Decimal("4.2"),
+    )
 
 
 def test_bonus_without_cost_is_refused(tmp_path: Path) -> None:

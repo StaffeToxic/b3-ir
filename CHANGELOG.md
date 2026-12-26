@@ -5,6 +5,22 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.8.0] - 2026-12-26
+
+### Alterado
+- **Units (TAEE11, KLBN11 e outras) não usam mais a isenção de R$ 20 mil** nem somam no limite das
+  ações. A Receita lê a isenção como exclusiva de ações (Solução de Consulta Cosit 166/2021, item
+  18). Nenhum texto oficial cita as units, e o programa avisa. Refaça o cálculo se vendeu units.
+
+### Corrigido
+- **Cessão de direitos de subscrição** com saída e entrada no mesmo dia aparecia como uma compra
+  sem valor e deixava o resultado incompleto. Agora é um aviso.
+- **Leilão de fração**: o programa diz que é uma venda, com o valor e a quantidade a lançar no CSV,
+  e para de pedir depois que você lança.
+- **Extrato da B3 em PDF**: a mensagem agora pede a planilha, em vez de falar em nota.
+- Mensagens técnicas em inglês não aparecem mais no meio do resultado ao ler PDFs e planilhas.
+- Os avisos de "Atualização" do extrato de Movimentação viraram um só.
+
 ## [0.7.0] - 2026-12-25
 
 ### Adicionado

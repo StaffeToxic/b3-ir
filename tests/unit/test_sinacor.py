@@ -227,3 +227,13 @@ def test_synthetic_pdf_note_from_another_brokerage(tmp_path: Path) -> None:
     assert sum(op.irrf for op in result.operations) == Decimal("0.05")
     assert all(op.broker == "xp" and op.source == "nota.pdf#nota12345" for op in result.operations)
     assert result.unsupported == []
+
+
+def test_statement_saved_as_pdf_is_named(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    pytest.importorskip("correpy")
+    path = tmp_path / "movimentacao.pdf"
+    lines = [(20.0, 700.0, "Entrada/Saída"), (120.0, 700.0, "Movimentação")]
+    path.write_bytes(pdf_page(lines))
+    with pytest.raises(ParseError, match="extrato da Área do Investidor da B3, não uma nota"):
+        parse_sinacor(path)
+    assert capfd.readouterr().out == ""
