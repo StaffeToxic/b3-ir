@@ -5,6 +5,16 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.6.0] - 2026-12-25
+
+### Adicionado
+- **Venda de direitos de subscrição**, de ações e de FII: 15% sobre o lucro, sem a isenção de
+  R$ 20 mil (Solução de Consulta Cosit 166/2021). O direito recebido de graça tem custo zero.
+
+### Corrigido
+- **Direitos de FII e de Fiagro eram calculados como cotas**, com 20% em vez de 15%, e o prejuízo
+  ia para o saldo de FII. Refaça o cálculo se você negociou algum, como ALZR12.
+
 ## [0.5.0] - 2026-12-25
 
 ### Adicionado
@@ -141,6 +151,7 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.6.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.6.0
 [0.5.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.5.0
 [0.4.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.4.0
 [0.3.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.3.0

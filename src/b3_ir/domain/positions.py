@@ -140,6 +140,42 @@ def _apply_corporate_event(ledger: PositionLedger, event: CorporateEvent) -> Non
     )
 
 
+def _received_rights(ledger: PositionLedger, op: Operation, current: Position) -> Position:
+    """Rights sold without a purchase came with the shares, for free.
+
+    The cost is zero (IN RFB 1.585/2015, art. 58, § 7º, III), which never understates the
+    tax. Whether the market value could be used instead (§ 3º, IV) was not confirmed.
+    """
+    received = op.quantity - current.quantity
+    text = (
+        f"{op.ticker}: {received.normalize():f} direito(s) vendido(s) em {op.trade_date:%d/%m/%Y} "
+        "sem compra foram tratados como recebidos de graça, com custo zero. Se você os comprou, "
+        "informe a compra"
+    )
+    if current.quantity > ZERO:
+        text += (
+            ". Como você também comprou direitos, confira o custo médio: para somar os recebidos, "
+            "lance-os no CSV como compra a preço 0 na data em que chegaram"
+        )
+    ledger.warnings.append(text)
+    return Position(op.ticker, AssetClass.RIGHT, op.quantity, current.total_cost)
+
+
+def _drop_unsold_rights(ledger: PositionLedger) -> None:
+    """Rights last a few weeks: what was not sold was exercised or expired."""
+    for ticker, held in list(ledger.positions.items()):
+        if held.asset_class is not AssetClass.RIGHT:
+            continue
+        del ledger.positions[ticker]
+        if held.total_cost > ZERO:
+            ledger.warnings.append(
+                f"{ticker}: {held.quantity.normalize():f} direito(s) comprado(s) por "
+                f"R$ {brl_text(held.total_cost)} e não vendido(s) ficaram fora da carteira. "
+                "Se você os exerceu, esse valor não foi somado ao custo do ativo; se "
+                "venceram, a perda não foi calculada"
+            )
+
+
 def _apply_swing(ledger: PositionLedger, op: Operation) -> None:
     assert op.asset_class is not None
     current = ledger.positions.get(op.ticker) or Position(op.ticker, op.asset_class, ZERO, ZERO)
@@ -151,6 +187,8 @@ def _apply_swing(ledger: PositionLedger, op: Operation) -> None:
             current.total_cost + op.gross_value + op.costs,
         )
         return
+    if op.asset_class is AssetClass.RIGHT and op.quantity > current.quantity:
+        current = _received_rights(ledger, op, current)
     if op.quantity > current.quantity:
         raise UnsupportedOperationError(
             f"venda de {op.quantity} {op.ticker} em {op.trade_date}",
@@ -268,6 +306,7 @@ def build_positions(
                 _apply_ticker_change(ledger, item)
             case CapitalReturn():
                 _apply_capital_return(ledger, item)
+    _drop_unsold_rights(ledger)
     ledger.realized.extend(_day_trade_results(in_range_ops))
     ledger.realized.sort(key=lambda r: (r.date, r.ticker, r.trade_type))
     return ledger

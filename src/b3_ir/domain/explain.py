@@ -236,6 +236,8 @@ def _trade(item: RealizedResult, on: date) -> TradeStep:
         rule_ids = ["option_premium"]
     elif item.exercise:
         rule_ids = ["average_cost", "option_premium"]
+    elif item.asset_class is AssetClass.RIGHT:
+        rule_ids = ["average_cost", "subscription_right_sale"]
     else:
         rule_ids = ["average_cost"]
     return TradeStep(

@@ -39,6 +39,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | `late_interest_payment_month_rate` | 1% no mês do pagamento | Lei 9.430/1996, art. 61, § 3º, e art. 5º, § 3º | VERIFIED |
 | `average_cost` | média ponderada das compras, com os custos da operação | Lei 8.981/1995, art. 72, § 2º, a; IN RFB 1.585/2015, arts. 56, § 3º, e 58 | VERIFIED |
 | `option_premium` | prêmio é resultado no encerramento ou no vencimento; no exercício, entra no custo ou na venda do ativo | IN RFB 1.585/2015, art. 60 | VERIFIED |
+| `subscription_right_sale` | 15%, sem a isenção de R$ 20 mil | Solução de Consulta Cosit 166/2021; IN RFB 1.585/2015, arts. 57 e 58 | VERIFIED |
 | `day_trade_matching` | mesmo dia, mesmo ativo, mesma instituição | Lei 9.959/2000, art. 8º, § 1º; IN RFB 1.585/2015, art. 65, §§ 1º a 3º | VERIFIED |
 | `loss_offset_common` | só compensa ganhos de operações comuns | IN RFB 1.585/2015, art. 64 e parágrafo único | VERIFIED |
 | `loss_offset_day_trade` | só compensa ganhos de day trade | IN RFB 1.585/2015, art. 65, §§ 10 e 11 | VERIFIED |
@@ -54,6 +55,8 @@ Federal) com o SHA-256 do arquivo de origem.
 | Desdobramento | Ações acrescidas entram com custo zero: custo total preservado | IN 1.585, art. 58, § 7º, II |
 | Bonificação | Custo = lucro ou reserva capitalizado por ação (valor informado pela empresa) | IN 1.585, art. 58, § 1º |
 | Subscrição | Direito exercido entra pelo preço pago, na data do exercício | IN 1.585, art. 58 |
+| Venda de direito de subscrição | Em bolsa, 15% sobre o lucro, sem a isenção de R$ 20 mil, para direitos de ações e de FII. O prejuízo se soma ao das operações comuns, não ao de FII | [Solução de Consulta Cosit 166/2021](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/120739); IN 1.585, arts. 56 a 59 e 64 |
+| Custo do direito recebido | Zero, com aviso; direito comprado usa o custo médio | IN 1.585, art. 58, § 7º, III |
 | Aluguel de ações (quem empresta) | A posição não muda; a remuneração é tributada na fonte e não é somada, com aviso | IN 1.585, arts. 73 e 74 |
 | Troca de ticker | O custo total passa para o novo ticker, com a quantidade recebida | IN 1.585, art. 58, § 6º |
 | Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
@@ -96,6 +99,11 @@ Federal) com o SHA-256 do arquivo de origem.
   depois que o recibo é convertido. Uma venda entre as duas datas usaria um preço médio um pouco
   diferente; o programa avisa para conferir. O custo de um direito comprado na bolsa não é
   somado.
+- **Direitos de subscrição**: a Solução de Consulta Cosit 166/2021 foi lida só na ementa, que não
+  fala do custo do direito recebido de graça. O b3-ir usa zero, que nunca reduz o imposto a menos
+  que o devido; não foi confirmado se o valor de mercado (IN 1.585, art. 58, § 3º, IV) poderia ser
+  usado. A ementa também não cita Fiagro: o direito dele segue a mesma regra, com aviso. Venda
+  fora da bolsa não é calculada.
 - **Data dos eventos corporativos**: o extrato de Movimentação traz a data do crédito, e não a
   data ex. Se houver negócios nos dias anteriores ao crédito, o programa avisa; informe o
   evento no CSV com a data ex, que substitui a do extrato.

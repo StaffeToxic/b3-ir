@@ -17,6 +17,8 @@ _CATEGORY_LABELS = {
     Category.BDR_DAY: "BDRs (day trade)",
     Category.OPTION_SWING: "Opções (comum)",
     Category.OPTION_DAY: "Opções (day trade)",
+    Category.RIGHT_SWING: "Direitos (comum)",
+    Category.RIGHT_DAY: "Direitos (day trade)",
     Category.FII: "FIIs",
     Category.FIAGRO: "Fiagros",
 }
@@ -93,6 +95,7 @@ _CLASS_LABELS = {
     "bdr": "BDRs",
     "fiagro": "cotas de Fiagro",
     "opcao": "opções",
+    "direito": "direitos de subscrição",
 }
 
 

@@ -242,6 +242,15 @@ _RULES: tuple[Rule, ...] = (
         description="Prêmio é resultado ao encerrar ou vencer; no exercício, compõe o ativo.",
     ),
     Rule(
+        "subscription_right_sale",
+        "common_gain_without_exemption",
+        "Solução de Consulta Cosit 166/2021; IN RFB 1.585/2015, arts. 57 e 58",
+        _SINCE,
+        None,
+        verified=True,
+        description="Venda em bolsa de direito de subscrição: 15%, sem a isenção de R$ 20 mil.",
+    ),
+    Rule(
         "day_trade_matching",
         "same_day_asset_and_broker",
         "Lei 9.959/2000, art. 8º, § 1º; IN RFB 1.585/2015, art. 65, §§ 1º a 3º",

@@ -21,6 +21,7 @@ class AssetClass(StrEnum):
     BDR = "bdr"
     FIAGRO = "fiagro"
     OPTION = "opcao"
+    RIGHT = "direito"
 
 
 class Side(StrEnum):
@@ -57,6 +58,8 @@ class Category(StrEnum):
     FIAGRO = "fiagro"
     OPTION_SWING = "opcoes_comum"
     OPTION_DAY = "opcoes_day_trade"
+    RIGHT_SWING = "direitos_comum"
+    RIGHT_DAY = "direitos_day_trade"
 
 
 def _require_decimal(name: str, value: object) -> None:

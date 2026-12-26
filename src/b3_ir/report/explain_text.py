@@ -138,7 +138,8 @@ def _exemption(step: ExemptionStep) -> list[str]:
     if step.status is ExemptionStatus.NO_SALES:
         lines = [
             "  Não se aplica: não houve venda comum de ações no mês.",
-            "  Day trade, opções, ETFs, BDRs, FIIs e Fiagros não têm essa isenção.",
+            "  Day trade, opções, direitos de subscrição, ETFs, BDRs, FIIs e Fiagros não têm essa "
+            "isenção.",
         ]
     else:
         lines = [

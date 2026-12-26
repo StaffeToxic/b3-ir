@@ -112,10 +112,21 @@ class Settlement:
     side: Side
 
 
+@dataclass(frozen=True)
+class RightTransfer:
+    """Subscription right that changed hands ("Cessão de Direitos"), without a sure price."""
+
+    date: date
+    ticker: str
+    side: Side
+    source: str
+
+
 @dataclass
 class StatementParseResult:
     operations: list[Operation] = field(default_factory=list)
     settlements: list[Settlement] = field(default_factory=list)
+    right_transfers: list[RightTransfer] = field(default_factory=list)
     events: list[CorporateEvent] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
@@ -348,9 +359,9 @@ def _parse_movements(
             elif item.kind == _TRANSFER:
                 transfers.append(item)
             elif item.kind == "cessao de direitos":
-                result.unsupported.append(
-                    f"{item.label}: venda do direito de subscrição {item.ticker}: o lucro é "
-                    "tributado e não foi calculado"
+                side = Side.SELL if item.debit else Side.BUY
+                result.right_transfers.append(
+                    RightTransfer(item.day, item.ticker.removesuffix("F"), side, item.label)
                 )
             elif item.kind in _EVENT_LABELS:
                 _event(
@@ -381,7 +392,7 @@ def _parse_movements(
     if steps:
         result.warnings.append(
             f"{path.name}: direitos e recibos de subscrição ({', '.join(sorted(steps))}) não "
-            "mudam o cálculo; só o direito exercido conta, pelo preço pago"
+            "mudam o cálculo; contam só o direito exercido, pelo preço pago, e o vendido"
         )
     if lending:
         names = ", ".join(sorted({item.ticker for item in lending}))

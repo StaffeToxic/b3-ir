@@ -67,6 +67,9 @@ def load_catalog() -> Catalog:
             refused.pop(ticker, None)
             if row["classe"] in REFUSED:
                 refused[ticker] = REFUSED[row["classe"]]
+            elif row["especificacao"].startswith("DIR"):
+                # The file has the class of the fund; the right is taxed in its own way.
+                classes[ticker] = AssetClass.RIGHT
             else:
                 classes[ticker] = AssetClass(row["classe"])
         if row["nome_pregao"]:

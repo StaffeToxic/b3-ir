@@ -66,11 +66,23 @@ _CATEGORIES = {
     AssetClass.ETF: (Category.ETF_SWING, Category.ETF_DAY),
     AssetClass.BDR: (Category.BDR_SWING, Category.BDR_DAY),
     AssetClass.OPTION: (Category.OPTION_SWING, Category.OPTION_DAY),
+    AssetClass.RIGHT: (Category.RIGHT_SWING, Category.RIGHT_DAY),
     AssetClass.FII: (Category.FII, Category.FII),
     AssetClass.FIAGRO: (Category.FIAGRO, Category.FIAGRO),
 }
-_COMMON = (Category.ETF_SWING, Category.BDR_SWING, Category.OPTION_SWING)
-_DAY = (Category.STOCK_DAY, Category.ETF_DAY, Category.BDR_DAY, Category.OPTION_DAY)
+_COMMON = (
+    Category.ETF_SWING,
+    Category.BDR_SWING,
+    Category.OPTION_SWING,
+    Category.RIGHT_SWING,
+)
+_DAY = (
+    Category.STOCK_DAY,
+    Category.ETF_DAY,
+    Category.BDR_DAY,
+    Category.OPTION_DAY,
+    Category.RIGHT_DAY,
+)
 
 
 def category_of(result: RealizedResult) -> Category:
