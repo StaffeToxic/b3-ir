@@ -102,6 +102,23 @@ async function pageWorks(page) {
   rmSync(folder, { recursive: true, force: true });
 }
 
+async function guidesWork(browser, page, url) {
+  const links = await page.$$eval("#guias a", (all) => all.map((a) => [a.getAttribute("href"), a.target]));
+  check(links.length > 0 && links.every(([, target]) => target === "_blank"), "guides open in another tab");
+  const guide = await browser.newPage();
+  const messages = [];
+  guide.on("console", (message) => messages.push(message.text()));
+  await guide.setViewport({ width: 360, height: 740 });
+  for (const [href] of links) {
+    const reply = await guide.goto(url + href);
+    const wide = await guide.evaluate("document.documentElement.scrollWidth > innerWidth");
+    const others = await guide.$$eval('a[href$=".html"]', (all) => all.map((a) => a.getAttribute("href")));
+    const known = others.length === links.length - 1 && others.every((name) => links.some(([other]) => other === "guias/" + name));
+    check(reply.ok() && !wide && known && !messages.length, `guide ${href}`, JSON.stringify({ wide, others, messages }));
+  }
+  await guide.close();
+}
+
 // Every way a page has to send data, tried from inside the page after the seal.
 async function nothingLeaves(page, own, foreign) {
   const before = own.log.length;
@@ -169,11 +186,13 @@ try {
   check(!page.messages.some((m) => /page error|Refused|violates/i.test(m)), "loads without errors", page.messages.join("\n"));
   await sameAnswers(page);
   await pageWorks(page);
+  await guidesWork(browser, page, own.url);
   await nothingLeaves(page, own, foreign);
   await page.evaluate("navigator.serviceWorker.ready.then(() => 1)");
   own.close();
   await open(page, own.url);
   await sameAnswers(page);
+  await guidesWork(browser, page, own.url);
   check(true, "works with the server off");
 } finally {
   await browser.close();

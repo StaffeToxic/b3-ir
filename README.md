@@ -16,7 +16,7 @@ ao texto da lei.
 
 <sub>Todas as imagens usam dados fictícios.</sub>
 
-[Baixar](#baixar) · [O que ele faz](#o-que-ele-faz) · [Seus arquivos](#seus-arquivos) ·
+[Guias curtos](https://staffetoxic.github.io/b3-ir/#guias) · [Baixar](#baixar) · [O que ele faz](#o-que-ele-faz) · [Seus arquivos](#seus-arquivos) ·
 [Linha de comando](#linha-de-comando) · [O que ele não calcula](#o-que-ele-não-calcula) ·
 [English](#english)
 

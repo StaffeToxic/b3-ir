@@ -5,6 +5,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Guias curtos no site**: vendas até R$ 20 mil, ações, FII, DARF atrasado, prejuízos e dividendos,
+  com as fontes oficiais. Os exemplos são calculados pelo próprio b3-ir nos testes.
+
 ## [0.9.0] - 2026-12-26
 
 ### Adicionado

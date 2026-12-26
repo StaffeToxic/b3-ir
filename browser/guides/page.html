@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · b3-ir</title>
+<meta name="description" content="__SUMMARY__">
+<link rel="canonical" href="__URL__">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #fff; --ink: #171717; --muted: rgba(0,0,0,.6); --line: rgba(0,0,0,.1); --soft: #f3f5f3; --accent: #0f7a5a;
+    --solid: #171717; --on-solid: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #101312; --ink: #e9efec; --muted: rgba(255,255,255,.68); --line: rgba(255,255,255,.14); --soft: #1c211f;
+      --accent: #4cc79d; --solid: #e9efec; --on-solid: #101312;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.6 Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header, main, footer { width: min(720px, calc(100% - 32px)); margin: 0 auto; }
+  header { padding: 24px 0; } header a { font-weight: 700; text-decoration: none; color: var(--ink); }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -.8px; margin: 16px 0; }
+  h2 { font-size: 22px; letter-spacing: -.3px; margin: 40px 0 8px; }
+  a { color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .answer { font-size: 19px; background: var(--soft); border-radius: 16px; padding: 18px 20px; }
+  .scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  li { margin: 6px 0; } .sources { font-size: 15px; color: var(--muted); }
+  .open { display: inline-block; margin: 8px 0; padding: 12px 20px; border-radius: 999px; background: var(--solid); color: var(--on-solid); font-weight: 600; text-decoration: none; }
+  footer { margin-top: 56px; padding: 24px 0 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header><a href="../">b3-ir</a></header>
+<main>
+__BODY__
+<h2>Calcule com os seus arquivos</h2>
+<p>O b3-ir lê as notas de corretagem e os extratos da B3 e faz essas contas. É gratuito, e seus arquivos não saem do computador.</p>
+<p><a class="open" href="../">Abrir o b3-ir</a></p>
+<h2>Outros guias</h2>
+<ul>
+__OTHERS__
+</ul>
+</main>
+<footer>Texto informativo, não é consultoria tributária. Conferido na legislação em __CHECKED__. Regras e nomes de campos podem mudar: confira antes de declarar. Projeto independente, sem vínculo com a B3 ou a Receita Federal.</footer>
+</body>
+</html>

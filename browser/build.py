@@ -84,6 +84,70 @@ PRIVACY = """<strong>Privacidade:</strong> esta página baixa só o próprio pro
   """
 
 
+# The day the guides were last compared with the law and the manual of the return.
+CHECKED = "26/12/2026"
+SITE = "https://staffetoxic.github.io/b3-ir/"
+DESCRIPTION = (
+    "Calcule o imposto de renda da bolsa com suas notas de corretagem e extratos da B3: preço "
+    "médio, DARF e declaração anual. Gratuito, e seus arquivos não saem do computador."
+)
+
+
+def guide_texts() -> dict[str, tuple[str, str, str]]:
+    """Name of each guide, with its title, its answer in one paragraph and its body."""
+    texts = {}
+    for path in sorted((HERE / "guides").glob("*.html")):
+        if path.name == "page.html":
+            continue
+        body = path.read_text(encoding="utf-8")
+        found = re.match(r'<h1>([^<]+)</h1>\n<p class="answer">([^<"]+)</p>\n', body)
+        if not found:
+            raise SystemExit(f"{path.name} must start with a title and its answer")
+        texts[path.stem] = (found[1], found[2], body)
+    return texts
+
+
+def guide_pages() -> dict[str, str]:
+    template = (HERE / "guides" / "page.html").read_text(encoding="utf-8")
+    texts = guide_texts()
+    pages = {}
+    for name, (title, summary, body) in texts.items():
+        others = "\n".join(
+            f'<li><a href="{other}.html">{texts[other][0]}</a></li>'
+            for other in texts
+            if other != name
+        )
+        page = template
+        for mark, value in (
+            ("__TITLE__", title),
+            ("__SUMMARY__", summary),
+            ("__URL__", f"{SITE}guias/{name}.html"),
+            ("__BODY__", body),
+            ("__OTHERS__", others),
+            ("__CHECKED__", CHECKED),
+        ):
+            page = swap(page, mark, value)
+        pages[f"guias/{name}.html"] = page
+    return pages
+
+
+def guide_section() -> str:
+    # Another tab: leaving this one would lose the results.
+    cards = "\n".join(
+        f'      <a class="step" href="guias/{name}.html" target="_blank" rel="noopener" '
+        f'style="color:inherit;text-decoration:none"><h4>{title}</h4><p>{summary}</p></a>'
+        for name, (title, summary, _) in guide_texts().items()
+    )
+    return f"""  <section class="how" id="guias">
+    <h2>Guias curtos</h2>
+    <p class="lead">Respostas diretas, com a lei que vale para cada uma.</p>
+    <div class="steps">
+{cards}
+    </div>
+  </section>
+</main>"""
+
+
 def fetch(url: str, sha256: str, cache: Path) -> Path:
     target = cache / url.rpartition("/")[2]
     if not target.exists():
@@ -126,7 +190,16 @@ def build_page(source: str) -> str:
         '<meta charset="utf-8">',
         '<meta charset="utf-8">\n'
         f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n'
-        '<meta name="referrer" content="no-referrer">',
+        '<meta name="referrer" content="no-referrer">\n'
+        f'<meta name="description" content="{DESCRIPTION}">\n'
+        f'<link rel="canonical" href="{SITE}">',
+    )
+    page = swap(page, "</main>", guide_section())
+    page = swap(
+        page,
+        '<a href="#privacidade" class="opt">Privacidade</a>',
+        '<a href="#guias" class="opt">Guias</a>\n'
+        '  <a href="#privacidade" class="opt">Privacidade</a>',
     )
     page = swap(page, "</body>", '<script type="module" src="runtime.mjs"></script>\n</body>')
     return swap(
@@ -187,6 +260,16 @@ def build(out: Path, cache: Path, own_wheel: Path) -> None:
         (out / name).write_text(text, encoding="utf-8", newline="\n")
 
     write("index.html", build_page(source))
+    (out / "guias").mkdir()
+    pages = guide_pages()
+    for name, page in pages.items():
+        write(name, page)
+    addresses = "\n".join(f"<url><loc>{SITE}{name}</loc></url>" for name in ("", *pages))
+    write(
+        "sitemap.xml",
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{addresses}\n</urlset>\n',
+    )
     write("licencas.txt", license_texts(wheels, source))
     write("runtime.mjs", (HERE / "runtime.mjs").read_text(encoding="utf-8"))
     write("wheels.json", json.dumps([wheel.name for wheel in wheels]))
