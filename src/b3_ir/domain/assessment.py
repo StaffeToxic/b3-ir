@@ -204,8 +204,9 @@ def _unit_warnings(
     ]  # fmt: skip
     sales = sum((r.sale_value for r in units), ZERO)
     gain = sum((r.result for r in units), ZERO)
-    within = stock_sales + sales <= limit
-    if not units or (gain == ZERO if within else stock_gain <= ZERO or stock_sales > limit):
+    exempt = max(stock_gain, ZERO) if stock_sales <= limit else ZERO
+    exempt_as_shares = max(stock_gain + gain, ZERO) if stock_sales + sales <= limit else ZERO
+    if exempt == exempt_as_shares:
         return []
     return [
         f"{rules.UNVERIFIED}: units ({', '.join(sorted({r.ticker for r in units}))}) calculadas "

@@ -20,6 +20,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
+from importlib import import_module
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -217,11 +218,9 @@ def parse_sinacor(
     path: Path, broker: str | None = None, password: str | None = None
 ) -> NoteParseResult:
     try:
-        import pymupdf
-
-        # It prints on the standard output, in the middle of the report, that correpy uses
+        # PyMuPDF prints on the standard output, in the middle of the report, that correpy uses
         # its old name.
-        pymupdf.set_messages(stream=io.StringIO())  # type: ignore[no-untyped-call]
+        import_module("pymupdf").set_messages(stream=io.StringIO())
         from correpy.parsers.brokerage_notes.parser_factory import ParserFactory
     except ImportError as exc:
         raise ParseError(path.name, INSTALL_HINT) from exc
