@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from datetime import date
 
+from b3_ir.domain.future_entries import FutureEntry
+from b3_ir.domain.futures import settle_futures
 from b3_ir.domain.models import (
     AssetClass,
     LedgerEvent,
@@ -96,7 +98,7 @@ def build_ledger(
     )
     ledger = build_positions(
         [*others, *outcome.exercises],
-        [event for event in events if not isinstance(event, OptionEvent)],
+        [event for event in events if not isinstance(event, OptionEvent | FutureEntry)],
         until,
     )
     for held in outcome.open:
@@ -104,11 +106,18 @@ def build_ledger(
             ledger.positions[held.ticker] = Position(
                 held.ticker, AssetClass.OPTION, held.quantity, held.total_premium
             )
+    futures = settle_futures(
+        event
+        for event in events
+        if isinstance(event, FutureEntry) and (until is None or event.date <= until)
+    )
     ledger.realized.extend(outcome.realized)
+    ledger.realized.extend(futures.realized)
     ledger.realized.extend(
         _unknown_cost_results([op for op in unknown if until is None or op.trade_date <= until])
     )
     ledger.realized.sort(key=lambda r: (r.date, r.ticker, r.trade_type))
     ledger.warnings.extend(outcome.warnings)
+    ledger.warnings.extend(futures.warnings)
     ledger.warnings.extend(_exercise_day_warnings(outcome.exercises, others, until))
     return ledger

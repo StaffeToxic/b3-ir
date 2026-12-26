@@ -8,6 +8,8 @@ from datetime import date
 from decimal import Decimal
 
 from b3_ir.domain.assessment import closing_carry
+from b3_ir.domain.future_entries import FutureEntry, FutureEntryKind
+from b3_ir.domain.futures import settle_futures
 from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import (
     AssetClass,
@@ -29,6 +31,7 @@ class ClosingRow:
     ticker: str
     quantity: Decimal | None
     price: Decimal
+    broker: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +66,20 @@ def close_year(
         )
         for held in ledger.open_positions()
         if held.asset_class is not AssetClass.OPTION
+    ]
+    # An open future has no cost, but its adjustments so far count when it is closed. The
+    # costs go inside the amount, because the file has no column for them.
+    futures = settle_futures(e for e in events if isinstance(e, FutureEntry) and e.date <= end)
+    rows += [
+        ClosingRow(
+            end,
+            FutureEntryKind.ADJUSTMENT.value,
+            held.ticker,
+            None,
+            held.adjustments - held.costs,
+            held.broker,
+        )
+        for held in futures.open
     ]
     carry = closing_carry(ledger.realized, year, prior)
     rows += [

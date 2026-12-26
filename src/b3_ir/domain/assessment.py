@@ -68,6 +68,7 @@ _CATEGORIES = {
     AssetClass.BDR: (Category.BDR_SWING, Category.BDR_DAY),
     AssetClass.OPTION: (Category.OPTION_SWING, Category.OPTION_DAY),
     AssetClass.RIGHT: (Category.RIGHT_SWING, Category.RIGHT_DAY),
+    AssetClass.FUTURE: (Category.FUTURE_SWING, Category.FUTURE_DAY),
     AssetClass.FII: (Category.FII, Category.FII),
     AssetClass.FIAGRO: (Category.FIAGRO, Category.FIAGRO),
 }
@@ -76,6 +77,7 @@ _COMMON = (
     Category.BDR_SWING,
     Category.OPTION_SWING,
     Category.RIGHT_SWING,
+    Category.FUTURE_SWING,
 )
 _DAY = (
     Category.STOCK_DAY,
@@ -83,7 +85,10 @@ _DAY = (
     Category.BDR_DAY,
     Category.OPTION_DAY,
     Category.RIGHT_DAY,
+    Category.FUTURE_DAY,
 )
+# Listed only in the months that have them, so the other reports do not change.
+LISTED_WHEN_USED = frozenset({Category.FUTURE_SWING, Category.FUTURE_DAY})
 
 
 def category_of(result: RealizedResult) -> Category:
@@ -261,6 +266,7 @@ def assess_month(
             else:
                 never_exempt += item.result
 
+    used = set(per_category)
     stock_swing = per_category[Category.STOCK_SWING] - never_exempt
     stock_gain = stock_swing
     exempt = ZERO
@@ -322,7 +328,11 @@ def assess_month(
 
     assessment = MonthlyAssessment(
         month=f"{year:04d}-{month:02d}",
-        results={category: per_category[category] for category in Category},
+        results={
+            category: per_category[category]
+            for category in Category
+            if category not in LISTED_WHEN_USED or category in used
+        },
         exempt=exempt,
         loss_balances=dict(losses),
         irrf_used=irrf_used,
