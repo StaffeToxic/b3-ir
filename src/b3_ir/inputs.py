@@ -193,7 +193,9 @@ def _merge(inputs: Inputs, per_file: _PerFile) -> None:
     inputs.events, report = deduplicate_events(typed_events, statement_events)
     inputs.warnings.extend(report)
     inputs.warnings.extend(_credit_date_warnings(inputs))
-    inputs.warnings.extend(_missing_trade_warnings(inputs.operations, per_file.settlements))
+    missing = _missing_trades(inputs.operations, per_file.settlements)
+    inputs.unsupported.extend(_missing_sales([item for item in missing if item.side is Side.SELL]))
+    inputs.warnings.extend(_missing_purchases([i for i in missing if i.side is Side.BUY]))
     inputs.unsupported.extend(_missing_rights(inputs.operations, per_file.right_transfers))
     inputs.unsupported.extend(_missing_fractions(inputs.operations, per_file.fraction_sales))
 
@@ -219,27 +221,48 @@ def _credit_date_warnings(inputs: Inputs) -> list[str]:
     return warnings
 
 
-def _missing_trade_warnings(
+def _missing_trades(
     operations: Sequence[Operation], settlements: Sequence[Settlement]
-) -> list[str]:
+) -> list[Settlement]:
     """Settlements in Movimentação whose trade is in no other file."""
     trades: dict[tuple[str, object], list[Operation]] = {}
     for op in operations:
         trades.setdefault((op.ticker, op.side), []).append(op)
-    missing = {
-        item.ticker
+    return [
+        item
         for item in settlements
         if not any(
             op.trade_date <= item.date <= op.trade_date + SETTLEMENT_WINDOW
             for op in trades.get((item.ticker, item.side), [])
         )
-    }
+    ]
+
+
+def _missing_sales(missing: Sequence[Settlement]) -> list[str]:
+    """A sale left out may owe tax, so it makes the result incomplete."""
+    if not missing:
+        return []
+    months: dict[str, set[tuple[int, int]]] = {}
+    for item in missing:
+        months.setdefault(item.ticker, set()).add((item.date.year, item.date.month))
+    names = "; ".join(
+        f"{ticker} em {', '.join(f'{month:02d}/{year}' for year, month in sorted(months[ticker]))}"
+        for ticker in sorted(months)
+    )
+    return [
+        "vendas que aparecem no extrato de Movimentação e não foram calculadas, pelo mês da "
+        f"liquidação: {names}. Elas podem ter imposto a pagar: envie também o extrato de "
+        "Negociação ou as notas, ou lance-as no CSV"
+    ]
+
+
+def _missing_purchases(missing: Sequence[Settlement]) -> list[str]:
     if not missing:
         return []
     return [
-        "o extrato de Movimentação mostra compras ou vendas que não estão nos outros arquivos "
-        f"({', '.join(sorted(missing))}); envie também o extrato de Negociação ou as notas do "
-        "período"
+        "o extrato de Movimentação mostra compras que não estão nos outros arquivos "
+        f"({', '.join(sorted({item.ticker for item in missing}))}), e a posição e o preço médio "
+        "ficam errados sem elas; envie também o extrato de Negociação ou as notas do período"
     ]
 
 

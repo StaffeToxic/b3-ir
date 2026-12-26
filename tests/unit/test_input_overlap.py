@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from b3_ir.cli import EXIT_INCOMPLETE, main
 from b3_ir.domain.assessment import assess_years
 from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import IncomeKind, MonthlyAssessment, Position
@@ -153,6 +154,41 @@ def test_settlement_without_its_trade(tmp_path: Path) -> None:
     inputs = load_inputs([csv_file(tmp_path, ROUND_TRIP[0]), statement])
     (warning,) = [w for w in inputs.warnings if "Movimentação mostra" in w]
     assert "(PETR4)" in warning
+    assert inputs.unsupported == []  # a missing purchase alone has no tax to pay
+
+
+def test_missing_sales_make_the_result_incomplete(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    label = "Transferência - Liquidação"
+    statement = xlsx(
+        tmp_path,
+        [
+            MOVEMENT_HEADER,
+            movement("Debito", "04/03/2026", label, "PETR4 - P", 100, 3000),
+            movement("Debito", "06/04/2026", label, "PETR4 - P", 100, 3000),
+            movement("Debito", "07/04/2026", label, "PETR4 - P", 100, 3000),
+        ],
+    )
+    inputs = load_inputs([statement])
+    (missing,) = inputs.unsupported
+    assert "PETR4 em 03/2026, 04/2026. Elas podem ter imposto" in missing
+    for command in (
+        ["mensal", str(statement)],
+        ["anual", str(statement), "--ano", "2026"],
+        ["explicar", "2026-03", str(statement)],
+    ):
+        assert main(["--sem-aviso", *command]) == EXIT_INCOMPLETE
+        output = capsys.readouterr().out
+        assert "Resultado incompleto: nenhuma venda foi calculada" in output
+        assert "Nenhuma venda no período" not in output
+        assert "nenhum imposto novo" not in output
+
+
+def test_no_sales_and_nothing_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = csv_file(tmp_path, "2026-03-02;compra;PETR4;100;30,00;;;;")
+    assert main(["--sem-aviso", "mensal", str(path)]) == 0
+    assert "Nenhuma venda no período." in capsys.readouterr().out
 
 
 def test_ambiguous_number_is_refused_not_read_as_one(tmp_path: Path) -> None:

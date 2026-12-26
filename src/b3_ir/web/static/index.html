@@ -563,7 +563,7 @@ function renderSummary(year) {
   const fine = checks.filter((c) => c.level === "ok");
   $("#v-resumo").innerHTML = `
     <h3>Resumo de ${esc(year)}</h3>
-    <p class="sub">${months.length} ${months.length === 1 ? "mês" : "meses"} com vendas · ${result.posicoes.length} ativo(s) na carteira</p>
+    <p class="sub">${!months.length && result.nao_suportados.length ? "Resultado incompleto: nenhuma venda foi calculada, e pode haver imposto. Veja em Avisos o que falta. · " : ""}${months.length} ${months.length === 1 ? "mês" : "meses"} com vendas · ${result.posicoes.length} ativo(s) na carteira</p>
     <div class="cards">
       <div class="card dark"><div class="k">DARF no ano</div><div class="v">${money(totalDarf)}</div><div class="d">${darfs.length} guia(s) · código 6015</div></div>
       <div class="card"><div class="k">Próximo vencimento</div><div class="v">${next ? dateBR(next.darf.due_date) : "—"}</div><div class="d">${next ? money(next.remaining) : overdue ? `nenhum a vencer · ${overdue} já vencido(s)` : "nenhum DARF a vencer"}</div></div>
@@ -663,9 +663,9 @@ function renderCharts(year) {
   const limit = limits.length ? limits[limits.length - 1] : 0;
   const over = sales.filter((v) => limit && v > limit).length;
   $("#charts").innerHTML = [
-    chart({ kind: "bar", title: "Resultado por mês", note: "Lucro ou prejuízo das vendas, antes de compensar prejuízos anteriores.", empty: "Nenhuma venda no ano.",
+    chart({ kind: "bar", title: "Resultado por mês", note: "Lucro ou prejuízo das vendas, antes de compensar prejuízos anteriores.", empty: result.nao_suportados.length ? "Resultado incompleto: nenhuma venda foi calculada." : "Nenhuma venda no ano.",
       series: [...Object.keys(GROUP).map((k, i) => ({ name: GROUP[k], color: colors[i], values: pick((m) => m.results[k]) })), { name: "Lucro isento", color: colors[3], values: pick((m) => m.exempt) }] }),
-    chart({ kind: "bar", title: "Vendas de ações e o limite de isenção", note: over ? `O limite foi ultrapassado em ${over} ${over > 1 ? "meses" : "mês"}. Day trade, FII e ETF não entram.` : "Até o limite do mês, o lucro com ações é isento. Day trade, FII e ETF não entram.", empty: "Nenhuma venda comum de ações no ano.",
+    chart({ kind: "bar", title: "Vendas de ações e o limite de isenção", note: over ? `O limite foi ultrapassado em ${over} ${over > 1 ? "meses" : "mês"}. Day trade, FII e ETF não entram.` : "Até o limite do mês, o lucro com ações é isento. Day trade, FII e ETF não entram.", empty: "Nenhuma venda comum de ações calculada no ano.",
       limit: limit ? { value: limit, label: "Limite: R$ " + compact(limit) } : null, series: [{ name: "Vendas de ações", color: colors[0], values: sales }] }),
     chart({ kind: "line", title: "Prejuízo a compensar", note: "Saldo no fim de cada mês. Ele diminui o imposto dos próximos lucros do mesmo tipo.", empty: "Nenhum prejuízo a compensar no ano.",
       series: Object.keys(GROUP).map((k, i) => ({ name: GROUP[k], color: colors[i], values: pick((m) => m.losses[k]) })) }),
@@ -759,7 +759,7 @@ function renderChecks(year) {
 }
 function renderMonthly(year) {
   const months = result.mensal[year] || [];
-  if (!months.length) { $("#v-mensal").innerHTML = `<h3>Apuração mensal</h3><div class="empty">Nenhuma venda em ${esc(year)}.</div>`; return; }
+  if (!months.length) { $("#v-mensal").innerHTML = `<h3>Apuração mensal</h3><div class="empty">${result.nao_suportados.length ? "Resultado incompleto: nenhuma venda foi calculada. Isso não quer dizer que não há imposto; veja em Avisos o que falta." : `Nenhuma venda em ${esc(year)}.`}</div>`; return; }
   const rows = months.map((m) => {
     const parts = Object.entries(m.results).filter(([, v]) => num(v) !== 0)
       .map(([k, v]) => `<div>${CATEGORY[k]} <span class="${num(v) < 0 ? "neg" : "pos"}">${money(v)}</span></div>`).join("");
