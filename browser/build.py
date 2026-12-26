@@ -75,6 +75,8 @@ Componentes:
 - correpy 0.6.0 (Apache-2.0): https://github.com/thiagosalvatore/correpy
 - openpyxl 3.1.5 (MIT): https://foss.heptapod.net/openpyxl/openpyxl
 - et_xmlfile 2.0.0 (MIT): https://foss.heptapod.net/openpyxl/et_xmlfile
+- Cotações PTAX do Banco Central do Brasil (ODbL-1.0): https://dadosabertos.bcb.gov.br/
+  Licença: https://opendatacommons.org/licenses/odbl/1-0/
 """
 
 

@@ -215,6 +215,36 @@ Esses valores não entram nos lembretes, no pacote do contador nem no imposto m�
 
 </details>
 
+<details>
+<summary><strong>Como lançar investimentos no exterior</strong></summary>
+
+Ações, ETFs, dividendos e juros no exterior usam um CSV separado, como o de
+[`examples/exterior.csv`](examples/exterior.csv). Envie-o junto com os outros arquivos, e a página abre
+a aba **Exterior**.
+
+```text
+data;tipo;ativo;quantidade;preco;valor;moeda;imposto;pais;liquidacao
+2025-02-10;compra;AAPL;10;230,00;;USD;;;
+2025-05-15;dividendo;AAPL;;;2,60;USD;0,78;Estados Unidos;
+2025-08-20;venda;AAPL;4;260,00;;USD;;;2025-08-21
+```
+
+- `tipo`: `compra`, `venda`, `dividendo`, `juros`, `desdobramento`, `grupamento`, `saldo_inicial` ou
+  `prejuizo_anterior`.
+- `preco`: de uma unidade, na moeda estrangeira. `valor`: o total do dividendo ou dos juros, antes do
+  imposto de lá.
+- `liquidacao`: o dia em que o dinheiro da venda entrou. É ele que define o câmbio e o ano.
+- O que você já tinha antes de 2024 entra como `saldo_inicial` em `2023-12-31`, com o custo total em
+  reais da declaração na coluna `valor`.
+- Dólar, euro e libra são convertidos pela cotação do Banco Central, que vem no programa. Em outra
+  moeda, ou em dia sem cotação, preencha `cotacao_venda` (e `cotacao_compra`, se houve imposto lá).
+
+O imposto é de 15% uma vez por ano, na declaração, sem DARF mensal e sem isenção por valor de venda.
+Dinheiro parado em conta sem rendimento fica fora desta conta, mas vai na declaração. Esses valores não
+entram no pacote do contador nem no imposto mínimo.
+
+</details>
+
 ## Linha de comando
 
 | Comando | Para quê |
@@ -231,6 +261,7 @@ Esses valores não entram nos lembretes, no pacote do contador nem no imposto m�
 | `b3-ir anual` | Dados da declaração em texto, JSON ou CSV |
 | `b3-ir pacote` | ZIP com planilhas e relatório para o contador |
 | `b3-ir cripto` | Imposto sobre criptoativos mantidos no Brasil |
+| `b3-ir exterior` | Imposto anual sobre investimentos no exterior |
 | `b3-ir fechar` | Saldo de 31/12 em CSV, para começar o ano seguinte |
 | `b3-ir calendario` | Lembretes dos DARFs a vencer, para a agenda |
 
@@ -249,6 +280,7 @@ b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
 b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
 b3-ir calendario examples/operacoes.csv --saida darfs.ics
 b3-ir cripto examples/criptoativos.csv --ano 2026
+b3-ir exterior examples/exterior.csv --ano 2025
 ```
 
 Trecho da saída de `mensal`:
@@ -268,9 +300,10 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora termo, outros futuros além de WIN, IND, WDO e DOL, venda a descoberto, FI-Infra, FIP, FIDC, ETFs de renda fixa, renda
-fixa e ativos no exterior, inclusive criptoativos. Quando um deles aparece, o b3-ir
-**recusa e avisa**, em vez de calcular errado em silêncio.
+Ficam de fora termo, outros futuros além de WIN, IND, WDO e DOL, venda a descoberto, FI-Infra, FIP,
+FIDC, renda fixa e ETFs de renda fixa. No exterior, ficam de fora criptoativos, empresas que você
+controla e trusts. Quando um deles aparece nos seus arquivos, o b3-ir **recusa e avisa**, em vez de
+calcular errado em silêncio.
 
 Também há limites que você precisa conhecer:
 

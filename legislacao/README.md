@@ -7,6 +7,7 @@ versionado. O formato segue o do projeto
 
 | Norma | Arquivo | Usada para |
 |---|---|---|
+| Lei 7.713/1988 | [federal/leis/1988/lei-7713-1988.md](federal/leis/1988/lei-7713-1988.md) | Custo médio de títulos e valores mobiliários (art. 16, § 2º) |
 | Lei 8.668/1993 | [federal/leis/1993/lei-8668-1993.md](federal/leis/1993/lei-8668-1993.md) | Alíquota de FII |
 | Lei 8.981/1995 | [federal/leis/1995/lei-8981-1995.md](federal/leis/1995/lei-8981-1995.md) | Custo médio, compensação de perdas |
 | Lei 9.249/1995 | [federal/leis/1995/lei-9249-1995.md](federal/leis/1995/lei-9249-1995.md) | Dividendos isentos (art. 10); IRRF sobre JCP (art. 9º, § 2º) |
@@ -22,6 +23,8 @@ versionado. O formato segue o do projeto
 | IN SRF 84/2001 | [rfb/instrucoes-normativas/2001/in-srf-84-2001.md](rfb/instrucoes-normativas/2001/in-srf-84-2001.md) | Ganho de capital de criptoativos: custo, taxas e prejuízo |
 | IN SRF 599/2005 | [rfb/instrucoes-normativas/2005/in-srf-599-2005.md](rfb/instrucoes-normativas/2005/in-srf-599-2005.md) | Isenção de R$ 35 mil no mês |
 | IN RFB 2.291/2025 | [rfb/instrucoes-normativas/2025/in-rfb-2291-2025.md](rfb/instrucoes-normativas/2025/in-rfb-2291-2025.md) | Informação mensal de criptoativos (DeCripto) |
+| Lei 14.754/2023 | [federal/leis/2023/lei-14754-2023.md](federal/leis/2023/lei-14754-2023.md) | Aplicações financeiras no exterior (arts. 2º a 4º, 9º e 15) |
+| IN RFB 2.180/2024 | [rfb/instrucoes-normativas/2024/in-rfb-2180-2024.md](rfb/instrucoes-normativas/2024/in-rfb-2180-2024.md) | Aplicações financeiras no exterior (arts. 8º a 12 e 57) |
 
 ## Metadados
 

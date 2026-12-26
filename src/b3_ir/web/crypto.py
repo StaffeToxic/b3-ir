@@ -1,4 +1,4 @@
-"""Crypto files on the page: told apart by their header and computed on their own (specs/012)."""
+"""Crypto files on the page: computed on their own (specs/012)."""
 
 from __future__ import annotations
 
@@ -12,16 +12,6 @@ from b3_ir.domain.crypto_rules import FIRST_YEAR
 from b3_ir.errors import B3IRError
 from b3_ir.parsers.crypto_csv import parse_crypto_csv
 from b3_ir.report.crypto_text import crypto_json
-
-
-def is_crypto_file(name: str, content: bytes) -> bool:
-    """The file of the exchange has ``ticker``; this one has ``ativo`` and ``local``."""
-    if not name.lower().endswith(".csv"):
-        return False
-    header = content.lstrip(b"\xef\xbb\xbf").splitlines()[:1]
-    columns = header[0].decode("latin-1").lower().replace(";", ",").split(",") if header else []
-    names = {column.strip(' "') for column in columns}
-    return {"ativo", "local"} <= names and "ticker" not in names
 
 
 def crypto_years(

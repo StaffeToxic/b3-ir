@@ -27,7 +27,9 @@ from b3_ir.report.explain_text import explanation_report
 from b3_ir.report.html_report import report_body
 from b3_ir.report.json_out import to_jsonable
 from b3_ir.report.package import build_package
-from b3_ir.web.crypto import crypto_years, is_crypto_file
+from b3_ir.web.crypto import crypto_years
+from b3_ir.web.foreign import foreign_results
+from b3_ir.web.own_files import OwnFile, own_file
 
 ROOT_FOLDER = "upload"
 MAX_SCENARIOS = 2
@@ -51,7 +53,7 @@ def _load(uploads: Uploads) -> Inputs:
     with tempfile.TemporaryDirectory(prefix="b3ir-") as tmp:
         root = Path(tmp)
         for name, content in uploads:
-            if is_crypto_file(name, content):
+            if own_file(name, content):
                 continue
             target = root / safe_relative_path(name)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -75,10 +77,14 @@ def _closings(overview: Overview) -> dict[int, dict[str, Any]]:
 def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
     """Run the full pipeline on uploaded files and return a JSON-ready result."""
     inputs = _load(uploads)
-    crypto, refused = crypto_years([u for u in uploads if is_crypto_file(*u)], today)
+    crypto, refused = crypto_years([u for u in uploads if own_file(*u) is OwnFile.CRYPTO], today)
+    inputs.unsupported.extend(refused)
+    foreign, refused = foreign_results(
+        [u for u in uploads if own_file(*u) is OwnFile.FOREIGN], today
+    )
     inputs.unsupported.extend(refused)
     overview = Overview.build(inputs, today)
-    years = sorted({*overview.years, *crypto})
+    years = sorted({*overview.years, *crypto, *foreign})
     views = {str(year): overview.year(year) for year in years}
     realized = overview.ledger.realized
     result = to_jsonable(
@@ -86,6 +92,7 @@ def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
             "hoje": today,
             "anos": years,
             "cripto": crypto,
+            "exterior": foreign,
             "posicoes": overview.ledger.open_positions(),
             "mensal": {year: view.report.monthly_table for year, view in views.items()},
             "explicacoes": {

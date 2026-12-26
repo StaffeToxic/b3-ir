@@ -10,12 +10,13 @@ import pytest
 from b3_ir import rules
 from b3_ir.domain.crypto_rules import CRYPTO_RULES
 from b3_ir.errors import UnsupportedOperationError
+from b3_ir.foreign_rules import FOREIGN_RULES
 
 DOCS = Path(__file__).resolve().parents[2] / "docs" / "regras-fiscais.md"
 
 
 def all_rules() -> list[rules.Rule]:
-    return [rule for versions in rules.RULES.values() for rule in versions]
+    return [*(rule for versions in rules.RULES.values() for rule in versions), *FOREIGN_RULES]
 
 
 @pytest.mark.parametrize("rule", all_rules(), ids=lambda r: r.id)

@@ -285,7 +285,7 @@
         <button class="btn btn-light" type="button" data-pick="folder">Escolher pasta</button>
         <button class="btn btn-ghost" type="button" id="demo">Ver com dados de exemplo →</button>
       </div>
-      <div class="types"><span>Notas SINACOR · PDF</span><span>Negociação B3 · XLSX</span><span>Movimentação B3 · XLSX</span><span>Planilha manual · CSV</span><span>Criptoativos · CSV</span></div>
+      <div class="types"><span>Notas SINACOR · PDF</span><span>Negociação B3 · XLSX</span><span>Movimentação B3 · XLSX</span><span>Planilha manual · CSV</span><span>Criptoativos · CSV</span><span>Exterior · CSV</span></div>
       <div class="busy" id="busy" role="status"><span class="spinner"></span>Calculando…</div>
       <input type="file" id="pickFiles" multiple accept=".pdf,.xlsx,.csv" hidden>
       <input type="file" id="pickFolder" webkitdirectory multiple hidden>
@@ -310,6 +310,7 @@
         <button data-view="conferencia" role="tab">Conferência <span class="count hidden" id="checkCount"></span></button>
         <button data-view="anual" role="tab">Declaração</button>
         <button data-view="cripto" role="tab" class="hidden" id="criptoTab">Criptoativos</button>
+        <button data-view="exterior" role="tab" class="hidden" id="exteriorTab">Exterior</button>
         <button data-view="simulacao" role="tab">Simulação</button>
         <button data-view="minimo" role="tab" class="hidden" id="minimoTab">Altas rendas</button>
         <button data-view="avisos" role="tab">Avisos <span class="count hidden" id="warnCount"></span></button>
@@ -324,6 +325,7 @@
         <div class="view" id="v-conferencia"></div>
         <div class="view" id="v-anual"></div>
         <div class="view" id="v-cripto"></div>
+        <div class="view" id="v-exterior"></div>
         <div class="view" id="v-simulacao"></div>
         <div class="view" id="v-minimo"></div>
         <div class="view" id="v-avisos"></div>
@@ -526,6 +528,7 @@ function render(count) {
   $("#year").innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join("") || "<option>—</option>";
   if (years.length) $("#year").value = years[years.length - 1];
   $("#criptoTab").classList.toggle("hidden", !Object.keys(result.cripto).length);
+  $("#exteriorTab").classList.toggle("hidden", !Object.keys(result.exterior).length);
   $("#winTitle").textContent = `Resultado · ${count} arquivo${count > 1 ? "s" : ""}`;
   const warnings = result.avisos.length + result.nao_suportados.length +
     new Set(Object.values(result.mensal).flat().flatMap((m) => m.warnings)).size;
@@ -548,6 +551,7 @@ function renderYear() {
   renderChecks(year);
   renderAnnual(year);
   renderCrypto(year);
+  renderForeign(year);
   $("#print").innerHTML = result.relatorio[year] || "";
   document.body.classList.toggle("report", Boolean(result.relatorio[year]));
 }
@@ -574,7 +578,7 @@ function renderSummary(year) {
       <div class="card"><div class="k">Ganhos isentos (ações)</div><div class="v">${money(exempt)}</div><div class="d">vendas até R$ 20 mil no mês</div></div>
       <div class="card"><div class="k">Prejuízo a compensar</div><div class="v">${money(losses)}</div><div class="d">saldo no fim do período</div></div>
     </div>
-    ${cryptoSummary(year)}
+    ${cryptoSummary(year)}${foreignSummary(year)}
     <div class="charts" id="charts"></div>
     <div class="duo">
       <div class="card dark"><strong>Já conferido</strong>
@@ -962,6 +966,28 @@ function renderCrypto(year) {
     ${months || `<div class="empty">Nenhuma venda em ${esc(year)}.</div>`}
     ${holdings ? `<div class="section-title"><h4>${r.finished ? `Para a declaração: saldo em 31/12/${esc(year)}` : "Saldo até agora"}</h4></div><table><thead><tr><th>Ativo</th><th>Grupo e código</th><th class="num">Quantidade</th><th class="num">Custo</th></tr></thead><tbody>${holdings}</tbody></table>` : ""}
     <p class="note muted">Estes DARFs não aparecem na aba DARFs nem nos lembretes do calendário.</p>`;
+}
+function foreignSummary(year) {
+  const r = result.exterior[year];
+  return r ? `<div class="msg info">Investimentos no exterior ficam à parte: ${money(r.tax_due)} de imposto na declaração anual. <button class="btn btn-ghost" type="button" data-goto="exterior">Ver exterior →</button></div>` : "";
+}
+const KIND = { compra: "Compra", venda: "Venda", dividendo: "Dividendo", juros: "Juros" };
+function renderForeign(year) {
+  const r = result.exterior[year], box = $("#v-exterior"), next = Number(year) + 1;
+  const head = `<h3>Investimentos no exterior</h3><p class="sub">Imposto de 15% uma vez por ano, na declaração. Não há DARF mensal nem isenção por valor de venda.</p>`;
+  if (!r) { box.innerHTML = `${head}<div class="empty">Sem dados do exterior para ${esc(year)}.</div>`; return; }
+  const row = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${money(v)}</b></div>`;
+  const assets = r.assets.map((a) => `<div class="entry"><header><h4>${esc(a.asset)}</h4><span class="muted">${amountOf(a.quantity)} em 31/12</span></header>
+    ${row(`Situação em 31/12/${year - 1}`, a.previous_cost)}${row(`Situação em 31/12/${year}`, a.cost)}
+    ${num(a.result) || num(a.foreign_tax) ? row("Rendimento ou Perda", a.result) + row("Imposto Pago Exterior", a.foreign_tax_credit) : ""}</div>`).join("");
+  const lines = r.entries.map((e) => `<tr><td>${dateBR(e.date)}</td><td>${KIND[e.kind]} <strong>${esc(e.asset)}</strong></td><td class="num">${esc(e.currency)} ${num(e.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</td><td class="num">${num(e.rate).toLocaleString("pt-BR", { minimumFractionDigits: 4 })}</td><td class="num">${money(e.amount_brl)}</td><td class="num">${e.kind === "compra" ? '<span class="muted">—</span>' : money(e.result_brl)}</td></tr>`).join("");
+  box.innerHTML = `${head}${r.warnings.map((w) => `<div class="msg ${w.startsWith("UNVERIFIED") ? "warn" : "info"}">${esc(w)}</div>`).join("")}
+    <div class="entry"><header><h4>Conta de ${esc(year)}</h4></header>${row("Resultado do ano", r.result)}${num(r.loss_used) ? row("Perdas de anos anteriores usadas", r.loss_used) : ""}
+      ${row("Valor tributado", r.base)}${row("Imposto de 15%", r.tax)}${num(r.foreign_tax) ? row("Imposto pago no exterior abatido", r.foreign_tax_credit) : ""}${row(`Imposto na declaração de ${next}`, r.tax_due)}${num(r.loss_to_carry) ? row(`Perda que sobra para ${next}`, r.loss_to_carry) : ""}</div>
+    <div class="section-title"><h4>Para a declaração</h4></div>${assets || '<div class="empty">Nenhum bem.</div>'}
+    ${num(r.prior_loss) ? `<div class="entry">${row(r.campo_perdas, r.prior_loss)}</div>` : ""}
+    ${lines ? `<div class="section-title"><h4>Como cada linha virou reais</h4></div><table><thead><tr><th>Data</th><th>Linha</th><th class="num">Valor</th><th class="num">Câmbio</th><th class="num">Em reais</th><th class="num">Resultado</th></tr></thead><tbody>${lines}</tbody></table>` : ""}
+    ${r.notas.map((n) => `<p class="note muted">${esc(n)}</p>`).join("")}`;
 }
 function renderWarnings() {
   const block = (items, cls) => items.map((i) => `<div class="msg ${cls}">${esc(i)}</div>`).join("");

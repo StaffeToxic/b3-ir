@@ -78,7 +78,6 @@ Federal) com o SHA-256 do arquivo de origem.
 | Futuros (WIN, IND, WDO, DOL) | Soma dos ajustes diários, menos os custos, no mês do encerramento. 15% em operações comuns e 20% em day trade, sem a isenção de R$ 20 mil. Compensa prejuízo com ações do mesmo grupo | Lei 11.051/2004, art. 32; IN 1.585, arts. 57, 59, 61, 64 e 65; Perguntas e Respostas IRPF 2026, pergunta 728 |
 | IRRF de futuros | 0,005% sobre a soma positiva dos ajustes, só no encerramento, por contrato e vencimento; 1% sobre o lucro do day trade | IN 1.585, arts. 63, I e § 1º, I, e 65 |
 | DARF abaixo de R$ 10 | Não é emitido; o valor soma ao período seguinte até atingir R$ 10 | Lei 9.430/1996, art. 68 |
-
 | Dividendos | Isentos | Lei 9.249/1995, art. 10 |
 | Dividendos acima de R$ 50 mil/mês por empresa (a partir de 2026) | Retenção de 10% na fonte; o relatório anual avisa | Lei 9.250/1995, art. 6º-A (Lei 15.270/2025) |
 | Imposto mínimo de altas rendas (a partir de 2026) | Entram ganhos líquidos, lucro isento com ações, dividendos e JCP, mais os rendimentos que você informar; rendimentos de FII e Fiagro ficam fora. Desconta o imposto já pago e a retenção sobre dividendos. O redutor do art. 16-B não é calculado | Lei 9.250/1995, art. 16-A, §§ 1º a 6º (Lei 15.270/2025) |
@@ -90,7 +89,7 @@ Federal) com o SHA-256 do arquivo de origem.
 
 As regras ficam em `src/b3_ir/domain/crypto_rules.py`. Valem para o que está no Brasil: em instituição
 brasileira ou na carteira própria de quem mora aqui. No exterior, a regra é a da Lei 14.754/2023, e o
-b3-ir separa essas linhas sem calcular.
+b3-ir recusa essas linhas: a conta de investimentos no exterior também não inclui criptoativos.
 
 | ID | Valor | Fonte | Status |
 |---|---|---|---|
@@ -109,6 +108,29 @@ b3-ir separa essas linhas sem calcular.
 Trocar um criptoativo por outro é uma venda pelo valor de mercado (Solução de Consulta Cosit 214/2021).
 O imposto vence no último dia útil do mês seguinte (Lei 8.981/1995, art. 21, § 1º). O texto do ADE Codar
 16/2026 foi lido só em uma republicação; a agenda da Receita confirma o código 1897.
+
+## Investimentos no exterior
+
+As regras ficam em `src/b3_ir/foreign_rules.py` e valem desde 2024. Os pontos sem resposta oficial estão
+em [`specs/011-foreign-investments/spec.md`](../specs/011-foreign-investments/spec.md).
+
+| ID | Valor | Fonte | Status |
+|---|---|---|---|
+| `foreign_rate` | 15% sobre o resultado do ano, na declaração anual | Lei 14.754/2023, art. 2º, § 1º; IN RFB 2.180/2024, arts. 2º, § 2º, e 10 | VERIFIED |
+| `foreign_no_exemption` | sem isenção por valor de venda e sem DARF mensal | Lei 14.754/2023, arts. 2º e 3º; Perguntas e Respostas IRPF 2026, perguntas 639 a 641 | VERIFIED |
+| `foreign_cash_basis` | conta no ano em que o dinheiro é recebido | Lei 14.754/2023, art. 3º, § 2º; IN RFB 2.180/2024, art. 10, parágrafo único | VERIFIED |
+| `foreign_exchange_rate` | cotação PTAX de fechamento, para venda, na data do fato | Lei 14.754/2023, art. 15; IN RFB 2.180/2024, art. 57 | VERIFIED |
+| `foreign_tax_exchange_rate` | imposto pago fora: PTAX de fechamento, para compra, no dia do pagamento | Lei 14.754/2023, art. 4º, § 2º; IN RFB 2.180/2024, art. 12, § 3º | VERIFIED |
+| `foreign_exchange_gain` | a variação do câmbio faz parte do ganho | Lei 14.754/2023, art. 3º, § 1º, II, e § 2º; IN RFB 2.180/2024, art. 9º, II | VERIFIED |
+| `foreign_average_cost` | média ponderada das compras, cada uma em reais na sua data | Lei 7.713/1988, art. 16, § 2º; Perguntas e Respostas IRPF 2026, perguntas 474 e 601 | VERIFIED |
+| `foreign_loss_offset` | perda compensa rendimentos do ano e dos anos seguintes, sem correção | Lei 14.754/2023, art. 9º; IN RFB 2.180/2024, art. 11 | VERIFIED |
+| `foreign_tax_credit` | imposto pago fora abate até o imposto daqui sobre o mesmo rendimento | Lei 14.754/2023, art. 4º; IN RFB 2.180/2024, art. 12; Perguntas e Respostas IRPF 2026, perguntas 136 e 142 | VERIFIED |
+| `foreign_opening_cost` | ativo de antes de 2024: custo em reais da declaração de 31/12/2023 | Lei 14.754/2023, art. 14, § 4º, II; IN RFB 2.180/2024, art. 50, § 2º, II | UNVERIFIED |
+| `foreign_operation_costs` | corretagem e taxas não reduzem o ganho | Lei 14.754/2023, art. 2º, § 1º; IN RFB 2.180/2024, art. 10 | UNVERIFIED |
+| `foreign_credit_limit` | com perdas ou outros ganhos no mesmo ativo, vale a conta mais prudente | Lei 14.754/2023, art. 4º, § 1º; IN RFB 2.180/2024, art. 12, §§ 1º e 2º | UNVERIFIED |
+
+O câmbio vem dos dados abertos do Banco Central, gravados no programa. Em dia sem cotação, a lei não diz
+qual usar: o b3-ir pede a cotação em vez de escolher uma.
 
 ### Interpretações adotadas (sem regra expressa)
 

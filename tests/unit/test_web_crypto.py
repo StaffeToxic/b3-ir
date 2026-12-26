@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from b3_ir.web.analysis import analyze_files
-from b3_ir.web.crypto import is_crypto_file
+from b3_ir.web.own_files import OwnFile, own_file
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 CRYPTO = (EXAMPLES / "criptoativos.csv").read_bytes()
@@ -78,4 +78,4 @@ def test_kept_without_sales_is_in_every_finished_year() -> None:
     ],
 )
 def test_told_apart_by_the_header(name: str, content: bytes, expected: bool) -> None:
-    assert is_crypto_file(name, content) is expected
+    assert (own_file(name, content) is OwnFile.CRYPTO) is expected
