@@ -285,7 +285,7 @@
         <button class="btn btn-light" type="button" data-pick="folder">Escolher pasta</button>
         <button class="btn btn-ghost" type="button" id="demo">Ver com dados de exemplo →</button>
       </div>
-      <div class="types"><span>Notas SINACOR · PDF</span><span>Negociação B3 · XLSX</span><span>Movimentação B3 · XLSX</span><span>Planilha manual · CSV</span></div>
+      <div class="types"><span>Notas SINACOR · PDF</span><span>Negociação B3 · XLSX</span><span>Movimentação B3 · XLSX</span><span>Planilha manual · CSV</span><span>Criptoativos · CSV</span></div>
       <div class="busy" id="busy" role="status"><span class="spinner"></span>Calculando…</div>
       <input type="file" id="pickFiles" multiple accept=".pdf,.xlsx,.csv" hidden>
       <input type="file" id="pickFolder" webkitdirectory multiple hidden>
@@ -309,6 +309,7 @@
         <button data-view="carteira" role="tab">Carteira</button>
         <button data-view="conferencia" role="tab">Conferência <span class="count hidden" id="checkCount"></span></button>
         <button data-view="anual" role="tab">Declaração</button>
+        <button data-view="cripto" role="tab" class="hidden" id="criptoTab">Criptoativos</button>
         <button data-view="simulacao" role="tab">Simulação</button>
         <button data-view="minimo" role="tab" class="hidden" id="minimoTab">Altas rendas</button>
         <button data-view="avisos" role="tab">Avisos <span class="count hidden" id="warnCount"></span></button>
@@ -322,6 +323,7 @@
         <div class="view" id="v-carteira"></div>
         <div class="view" id="v-conferencia"></div>
         <div class="view" id="v-anual"></div>
+        <div class="view" id="v-cripto"></div>
         <div class="view" id="v-simulacao"></div>
         <div class="view" id="v-minimo"></div>
         <div class="view" id="v-avisos"></div>
@@ -523,6 +525,7 @@ function render(count) {
   const years = result.anos;
   $("#year").innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join("") || "<option>—</option>";
   if (years.length) $("#year").value = years[years.length - 1];
+  $("#criptoTab").classList.toggle("hidden", !Object.keys(result.cripto).length);
   $("#winTitle").textContent = `Resultado · ${count} arquivo${count > 1 ? "s" : ""}`;
   const warnings = result.avisos.length + result.nao_suportados.length +
     new Set(Object.values(result.mensal).flat().flatMap((m) => m.warnings)).size;
@@ -544,6 +547,7 @@ function renderYear() {
   renderMonthly(year);
   renderChecks(year);
   renderAnnual(year);
+  renderCrypto(year);
   $("#print").innerHTML = result.relatorio[year] || "";
   document.body.classList.toggle("report", Boolean(result.relatorio[year]));
 }
@@ -570,6 +574,7 @@ function renderSummary(year) {
       <div class="card"><div class="k">Ganhos isentos (ações)</div><div class="v">${money(exempt)}</div><div class="d">vendas até R$ 20 mil no mês</div></div>
       <div class="card"><div class="k">Prejuízo a compensar</div><div class="v">${money(losses)}</div><div class="d">saldo no fim do período</div></div>
     </div>
+    ${cryptoSummary(year)}
     <div class="charts" id="charts"></div>
     <div class="duo">
       <div class="card dark"><strong>Já conferido</strong>
@@ -933,6 +938,29 @@ function minimumAnswer({ imposto_minimo: m, conclusao }) {
     ${row("Renda na conta do ano", m.base)}${row(`Imposto mínimo (${(num(m.rate) * 100).toFixed(2).replace(".", ",")}%)`, m.gross_tax)}
     ${row("Imposto já pago ou devido", m.tax_paid)}${row("Imposto mínimo a somar", m.tax_due)}${row("Retido sobre dividendos", m.dividend_withholding)}</div>
     ${m.warnings.map((w) => `<div class="msg info">${esc(w)}</div>`).join("")}`;
+}
+const amountOf = (v) => num(v).toLocaleString("pt-BR", { maximumFractionDigits: 8 });
+function cryptoSummary(year) {
+  const r = result.cripto[year];
+  if (!r) return "";
+  const slips = r.months.filter((m) => m.darf), total = slips.reduce((sum, m) => sum + num(m.darf.amount), 0);
+  return `<div class="msg info">Criptoativos ficam à parte: ${slips.length ? `${slips.length} DARF(s), ${money(total)} no ano` : "nenhum DARF no ano"}. <button class="btn btn-ghost" type="button" data-goto="cripto">Ver criptoativos →</button></div>`;
+}
+function renderCrypto(year) {
+  const r = result.cripto[year], box = $("#v-cripto");
+  const head = `<h3>Criptoativos</h3><p class="sub">Vendas de até R$ 35 mil no mês, somando todos, são isentas. Acima disso, 15% sobre o ganho. Prejuízo não desconta ganho.</p>`;
+  if (!r) { box.innerHTML = `${head}<div class="empty">Sem dados de criptoativos para ${esc(year)}.</div>`; return; }
+  const note = (w) => `<div class="msg ${w.startsWith("UNVERIFIED") ? "warn" : "info"}">${esc(w)}</div>`;
+  const row = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${v}</b></div>`;
+  const months = r.months.map((m) => `<div class="entry"><header><h4>${m.month.slice(5)}/${m.month.slice(0, 4)}</h4></header>
+    ${m.sales.map((s) => row(`${dateBR(s.date)} · ${s.swapped_for ? `troca por ${s.swapped_for}` : "venda"} de ${amountOf(s.quantity)} ${s.asset} por ${money(s.value)}`, `${num(s.gain) < 0 ? "prejuízo" : "ganho"} ${money(Math.abs(num(s.gain)))}`)).join("")}
+    ${row("Total de vendas", money(m.sales_total))}${num(m.exempt) ? row("Ganho isento", money(m.exempt)) : ""}${num(m.taxable) ? row("Ganho tributado", money(m.taxable)) : ""}
+    ${m.darf ? row(`DARF ${m.darf.code} · vence ${dateBR(m.darf.due_date)}`, money(m.darf.amount)) : ""}</div>${m.warnings.map(note).join("")}`).join("");
+  const holdings = r.holdings.map((h) => `<tr><td><strong>${esc(h.asset)}</strong></td><td>${h.in_return ? `${h.group} / ${h.code || "02, 10 ou 99: confira"}` : "abaixo de R$ 5 mil: não é obrigatório"}</td><td class="num">${amountOf(h.quantity)}</td><td class="num">${money(h.total_cost)}</td></tr>`).join("");
+  box.innerHTML = `${head}${r.set_apart.map((w) => `<div class="msg bad">${esc(w)}</div>`).join("")}${r.warnings.map(note).join("")}
+    ${months || `<div class="empty">Nenhuma venda em ${esc(year)}.</div>`}
+    ${holdings ? `<div class="section-title"><h4>${r.finished ? `Para a declaração: saldo em 31/12/${esc(year)}` : "Saldo até agora"}</h4></div><table><thead><tr><th>Ativo</th><th>Grupo e código</th><th class="num">Quantidade</th><th class="num">Custo</th></tr></thead><tbody>${holdings}</tbody></table>` : ""}
+    <p class="note muted">Estes DARFs não aparecem na aba DARFs nem nos lembretes do calendário.</p>`;
 }
 function renderWarnings() {
   const block = (items, cls) => items.map((i) => `<div class="msg ${cls}">${esc(i)}</div>`).join("");

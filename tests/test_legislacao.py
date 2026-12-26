@@ -24,8 +24,8 @@ REQUIRED = (
     "formato_fonte",
     "baixado_em",
 )
-CITATION = re.compile(r"\b(Lei|IN RFB|LC) (\d[\d.]*)/(\d{4})")
-PREFIX = {"Lei": "lei", "IN RFB": "in-rfb", "LC": "lcp"}
+CITATION = re.compile(r"\b(Lei|IN RFB|IN SRF|LC) (\d[\d.]*)/(\d{4})")
+PREFIX = {"Lei": "lei", "IN RFB": "in-rfb", "IN SRF": "in-srf", "LC": "lcp"}
 
 
 def front_matter(path: Path) -> dict[str, str]:

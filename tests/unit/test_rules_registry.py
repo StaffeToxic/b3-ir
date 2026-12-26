@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from b3_ir import rules
+from b3_ir.domain.crypto_rules import CRYPTO_RULES
 from b3_ir.errors import UnsupportedOperationError
 
 DOCS = Path(__file__).resolve().parents[2] / "docs" / "regras-fiscais.md"
@@ -32,6 +33,15 @@ def test_every_rule_is_documented_with_its_status(rule: rules.Rule) -> None:
     assert row is not None, f"{rule.id} ausente em docs/regras-fiscais.md"
     status = "VERIFIED" if rule.verified else rules.UNVERIFIED
     assert row.rstrip(" |").endswith(status)
+
+
+@pytest.mark.parametrize("rule", CRYPTO_RULES, ids=lambda r: f"{r.id}-{r.valid_from}")
+def test_every_crypto_rule_is_documented(rule: rules.Rule) -> None:
+    status = "VERIFIED" if rule.verified else rules.UNVERIFIED
+    rows = [r for r in DOCS.read_text(encoding="utf-8").splitlines() if f"`{rule.id}`" in r]
+    assert any(row.rstrip(" |").split("| ")[-1] == status for row in rows)
+    if rule.id == "crypto_darf_code":
+        assert any(f"| {rule.value} " in row and row.endswith(f"| {status} |") for row in rows)
 
 
 def test_versions_do_not_overlap() -> None:

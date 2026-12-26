@@ -83,6 +83,30 @@ Federal) com o SHA-256 do arquivo de origem.
 | JCP | Tributação exclusiva na fonte: 15% até 2025, 17,5% a partir de 2026 | Lei 9.249/1995, art. 9º, § 2º; LC 224/2025, arts. 8º e 14, III |
 | Juros de mora do DARF | Soma simples (não composta) da Selic mensal, do mês seguinte ao vencimento até o mês anterior ao pagamento, mais 1% no mês do pagamento, sobre o valor sem a multa. Pagamento ainda no mês do vencimento: só multa, sem juros | Lei 9.430/1996, art. 61, § 3º; tabela de Selic acumulada do [Sicalc](https://sicalc.receita.fazenda.gov.br/sicalc/selic/consulta) |
 
+## Criptoativos
+
+As regras ficam em `src/b3_ir/domain/crypto_rules.py`. Valem para o que está no Brasil: em instituição
+brasileira ou na carteira própria de quem mora aqui. No exterior, a regra é a da Lei 14.754/2023, e o
+b3-ir separa essas linhas sem calcular.
+
+| ID | Valor | Fonte | Status |
+|---|---|---|---|
+| `crypto_gain_rate` | 15% sobre o ganho | Lei 8.981/1995, art. 21, I; Perguntas e Respostas IRPF 2026, pergunta 653 | VERIFIED |
+| `crypto_first_band_limit` | R$ 5.000.000,00 de ganho; acima disso o b3-ir não calcula | Lei 8.981/1995, art. 21, I e § 3º | VERIFIED |
+| `crypto_sale_exemption_limit` | R$ 35.000,00 de vendas no mês, somando todos os criptoativos | Lei 9.250/1995, art. 22, II; IN SRF 599/2005, art. 1º; [Solução de Consulta Cosit 214/2021](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/122341) | VERIFIED |
+| `crypto_loss_offset` | prejuízo não compensa ganho, nem no mesmo mês | IN SRF 84/2001, art. 2º, parágrafo único | VERIFIED |
+| `crypto_darf_code` | 4600 nas vendas até março de 2026 | Perguntas e Respostas IRPF 2026, pergunta 653 | VERIFIED |
+| `crypto_darf_code` | 4600 nas vendas de abril de 2026 | [Agenda Tributária de 29/05/2026](https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria/2026/maio/dia-29-05-2026) | UNVERIFIED |
+| `crypto_darf_code` | 1897 nas vendas a partir de maio de 2026 | ADE Codar 16/2026; [Agenda Tributária de 30/06/2026](https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria/2026/junho/dia-30-06-2026) | VERIFIED |
+| `crypto_average_cost` | média ponderada das compras | por analogia, IN SRF 84/2001, arts. 13 e 16 | UNVERIFIED |
+| `crypto_report_limit` | R$ 30.000,00 no mês até junho de 2026 | IN RFB 1.888/2019; Perguntas e Respostas IRPF 2026, pergunta 473 | VERIFIED |
+| `crypto_report_limit` | R$ 35.000,00 no mês a partir de julho de 2026 (DeCripto) | IN RFB 2.291/2025, arts. 5º, II e § 3º, 12, I, e 19, II | VERIFIED |
+| `crypto_return_minimum` | R$ 5.000,00 de custo por tipo de criptoativo | Perguntas e Respostas IRPF 2026, pergunta 473 | VERIFIED |
+
+Trocar um criptoativo por outro é uma venda pelo valor de mercado (Solução de Consulta Cosit 214/2021).
+O imposto vence no último dia útil do mês seguinte (Lei 8.981/1995, art. 21, § 1º). O texto do ADE Codar
+16/2026 foi lido só em uma republicação; a agenda da Receita confirma o código 1897.
+
 ### Interpretações adotadas (sem regra expressa)
 
 - **Soma das vendas para a isenção**: o b3-ir soma só as vendas de ações em

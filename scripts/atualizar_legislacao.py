@@ -185,6 +185,46 @@ NORMAS = (
         "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/67494/visao/vigente",
         "rfb-api",
     ),
+    Norma(
+        "in-srf-84-2001",
+        "Instrução Normativa SRF",
+        "84",
+        "2001-10-11",
+        "Secretaria da Receita Federal",
+        "rfb/instrucoes-normativas",
+        "Instrução Normativa SRF nº 84, de 11 de outubro de 2001",
+        "Dispõe sobre a apuração e tributação de ganhos de capital nas alienações de bens e "
+        "direitos por pessoas físicas.",
+        "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/14400/visao/vigente",
+        "rfb-api",
+    ),
+    Norma(
+        "in-srf-599-2005",
+        "Instrução Normativa SRF",
+        "599",
+        "2005-12-28",
+        "Secretaria da Receita Federal",
+        "rfb/instrucoes-normativas",
+        "Instrução Normativa SRF nº 599, de 28 de dezembro de 2005",
+        "Dispõe sobre os arts. 38, 39 e 40 da Lei nº 11.196, de 21 de novembro de 2005, "
+        "relativamente ao Imposto de Renda incidente sobre ganhos de capital das pessoas "
+        "físicas.",
+        "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/15526/visao/vigente",
+        "rfb-api",
+    ),
+    Norma(
+        "in-rfb-2291-2025",
+        "Instrução Normativa RFB",
+        "2.291",
+        "2025-11-14",
+        "Secretaria Especial da Receita Federal do Brasil",
+        "rfb/instrucoes-normativas",
+        "Instrução Normativa RFB nº 2.291, de 14 de novembro de 2025",
+        "Dispõe sobre a prestação de informações relativas a operações realizadas com "
+        "criptoativos à Secretaria Especial da Receita Federal do Brasil.",
+        "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/147709/visao/vigente",
+        "rfb-api",
+    ),
 )
 
 _HEADING = re.compile(r"^(CAPÍTULO|Capítulo|SEÇÃO|Seção|Subseção|TÍTULO|Título|LIVRO)\b")
