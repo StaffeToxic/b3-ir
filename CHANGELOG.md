@@ -5,6 +5,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.11.0] - 2026-12-26
+
+### Adicionado
+
+- **Contratos futuros de índice e dólar** (WIN, IND, WDO e DOL): os ajustes da nota entram pelo CSV
+  manual, somam no mês do encerramento e compensam prejuízos com as outras operações do mesmo grupo.
+
 ## [0.10.0] - 2026-12-26
 
 ### Adicionado

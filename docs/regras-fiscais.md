@@ -45,6 +45,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | `loss_offset_day_trade` | só compensa ganhos de day trade | IN RFB 1.585/2015, art. 65, §§ 10 e 11 | VERIFIED |
 | `loss_offset_fii` | prejuízo com FII ou Fiagro só compensa ganhos com FII ou Fiagro | IN RFB 1.585/2015, art. 37, § 2º; [Manual do ReVar](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual/manual-de-utilizacao-do-revar-renda-variavel), grupo FII/Fiagro | VERIFIED |
 | `irrf_offset` | deduz do imposto do mês e, se sobrar, dos meses seguintes do ano | Lei 11.033/2004, art. 2º, § 7º; IN RFB 1.585/2015, art. 65, §§ 8º e 9º | VERIFIED |
+| `futures_result` | soma dos ajustes diários, no mês em que a posição é encerrada | Lei 11.051/2004, art. 32, §§ 1º e 2º, II; IN RFB 1.585/2015, arts. 57 e 61 | VERIFIED |
 
 ## Regras de cálculo
 
@@ -74,6 +75,8 @@ Federal) com o SHA-256 do arquivo de origem.
 | ETF de renda fixa | Recusado: o imposto é retido na fonte e não entra no DARF mensal | IN 1.585, art. 28 |
 | IRRF 0,005% | Deduzido no mês, compensado nos meses seguintes; saldo no fim do ano vai para a declaração de ajuste | Lei 11.033/2004, art. 2º, § 7º |
 | IRRF de day trade | Deduzido no mês, compensado nos meses seguintes; saldo no fim do ano só por pedido de restituição | IN 1.585, art. 65, §§ 8º e 9º |
+| Futuros (WIN, IND, WDO, DOL) | Soma dos ajustes diários, menos os custos, no mês do encerramento. 15% em operações comuns e 20% em day trade, sem a isenção de R$ 20 mil. Compensa prejuízo com ações do mesmo grupo | Lei 11.051/2004, art. 32; IN 1.585, arts. 57, 59, 61, 64 e 65; Perguntas e Respostas IRPF 2026, pergunta 728 |
+| IRRF de futuros | 0,005% sobre a soma positiva dos ajustes, só no encerramento, por contrato e vencimento; 1% sobre o lucro do day trade | IN 1.585, arts. 63, I e § 1º, I, e 65 |
 | DARF abaixo de R$ 10 | Não é emitido; o valor soma ao período seguinte até atingir R$ 10 | Lei 9.430/1996, art. 68 |
 
 | Dividendos | Isentos | Lei 9.249/1995, art. 10 |
@@ -125,6 +128,9 @@ O imposto vence no último dia útil do mês seguinte (Lei 8.981/1995, art. 21, 
   destina só às ações, lida literalmente, e não alcança "títulos análogos". O manual do ReVar
   também lista as units separadas das ações. Nenhum dos dois textos diz com todas as letras que
   units não são isentas, e há quem discorde. O programa avisa quando isso muda o resultado.
+- **Futuros**: os custos dos dias anteriores são descontados no encerramento, porque nenhum texto diz
+  o mês. Não foi achado texto oficial que diga se o contrato em aberto em 31/12 vai em Bens e Direitos;
+  o programa avisa. A nota BM&F em PDF não é lida: lance os ajustes no CSV.
 - **Aluguel de ações no extrato**: o leitor não viu um arquivo real. Projetos abertos independentes
   descrevem as mesmas linhas: "Empréstimo" sem valor é o registro do contrato, e com valor é a
   remuneração; "Reembolso" é o provento pago por quem tomou as ações; e as ações podem voltar como
