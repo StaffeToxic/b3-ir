@@ -944,7 +944,8 @@ function cryptoSummary(year) {
   const r = result.cripto[year];
   if (!r) return "";
   const slips = r.months.filter((m) => m.darf), total = slips.reduce((sum, m) => sum + num(m.darf.amount), 0);
-  return `<div class="msg info">Criptoativos ficam à parte: ${slips.length ? `${slips.length} DARF(s), ${money(total)} no ano` : "nenhum DARF no ano"}. <button class="btn btn-ghost" type="button" data-goto="cripto">Ver criptoativos →</button></div>`;
+  const past = slips.filter((m) => m.darf.due_date < result.hoje).length;
+  return `<div class="msg ${past ? "warn" : "info"}">Criptoativos ficam à parte: ${slips.length ? `${slips.length} DARF(s), ${money(total)} no ano` : "nenhum DARF no ano"}.${past ? ` ${past} já passou do vencimento: confira se foi pago.` : ""} Os outros números desta tela e a conferência não os incluem. <button class="btn btn-ghost" type="button" data-goto="cripto">Ver criptoativos →</button></div>`;
 }
 function renderCrypto(year) {
   const r = result.cripto[year], box = $("#v-cripto");
