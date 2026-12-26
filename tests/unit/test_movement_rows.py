@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from b3_ir.cli import main
 from b3_ir.domain.ledger import build_ledger
-from b3_ir.domain.models import EventKind
+from b3_ir.domain.models import EventKind, IncomeKind, Side
 from b3_ir.inputs import Inputs, load_inputs
 from b3_ir.parsers.b3_statements import StatementParseResult, parse_b3_statement
 from tests.unit.test_b3_statements import MOVEMENT_HEADER, xlsx
@@ -172,14 +173,74 @@ def test_lending_is_not_a_missing_trade(tmp_path: Path) -> None:
         row("Debito", "10/03/2026", "Transferência - Liquidação", "PETR4", 100),
     )
     assert not result.unsupported
-    assert not result.income
+    assert not result.income  # with a price, the value may be that of the shares
     assert [(s.ticker, s.date.day) for s in result.settlements] == [
         ("PETR4", 3),
         ("VALE3", 3),
         ("PETR4", 10),
     ]
-    (note,) = result.warnings
+    refused, note = result.warnings
+    assert "valor de R$ 5,00 não foi somado como remuneração" in refused
     assert "aluguel de ações (PETR4)" in note
+
+
+def test_lending_fee_and_refund_are_income(tmp_path: Path) -> None:
+    result = read(
+        tmp_path,
+        row("Credito", "02/03/2026", "Empréstimo", "PETR4", 100),
+        row("Credito", "20/03/2026", "Empréstimo", "PETR4", 100, "-", 7.75),
+        row("Credito", "23/03/2026", "Reembolso", "PETR4", 100, "-", 40),
+        row(
+            "Credito", "24/03/2026", "Reembolso - Juros Sobre Capital Próprio", "PETR4", 1, "-", 17
+        ),
+        row("Credito", "25/03/2026", "Reembolso", "PETR4", 100),
+        row("Debito", "26/03/2026", "Empréstimo", "VALE3", 100, "-", 9),
+    )
+    assert not result.unsupported
+    assert [(i.kind, i.gross) for i in result.income] == [
+        (IncomeKind.LENDING_FEE, Decimal("7.75")),
+        (IncomeKind.LENDING_REFUND, Decimal("40")),
+        (IncomeKind.LENDING_REFUND, Decimal("17")),
+    ]
+    assert any("'Reembolso' de PETR4 sem valor" in w for w in result.warnings)
+    assert any("'Empréstimo' de VALE3 com valor de R$ 9,00" in w for w in result.warnings)
+
+
+def test_shares_coming_back_with_a_price_are_not_a_purchase(tmp_path: Path) -> None:
+    label = "Transferência - Liquidação"
+    result = read(
+        tmp_path,
+        row("Credito", "20/03/2026", "Empréstimo", "PETR4", 100, "-", 7.75),
+        row("Credito", "23/03/2026", label, "PETR4", 100, 30, 3000),  # the return
+        row("Credito", "24/03/2026", label, "PETR4", 100, 30, 3000),  # one loan, one return
+        row("Credito", "23/03/2026", label, "PETR4", 50, 30, 1500),  # another quantity
+        row("Credito", "19/03/2026", label, "PETR4", 100, 30, 3000),  # before the loan
+        row("Debito", "23/03/2026", label, "PETR4", 100, 30, 3000),  # a sale is never hidden
+    )
+    assert [(s.side, s.date.day) for s in result.settlements] == [
+        (Side.BUY, 24),
+        (Side.BUY, 23),
+        (Side.BUY, 19),
+        (Side.SELL, 23),
+    ]
+
+
+def test_lending_in_the_return(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    rows = [
+        row("Credito", "20/03/2026", "Empréstimo", "PETR4", 100, "-", 7.75),
+        row("Credito", "23/03/2026", "Reembolso", "PETR4", 100, "-", 40),
+        row("Credito", "24/03/2026", "Empréstimo", "AAPL34", 10, "-", 1.25),
+    ]
+    path = str(xlsx(tmp_path, [MOVEMENT_HEADER, *rows]))
+    main(["--sem-aviso", "anual", path, "--ano", "2026"])
+    out = capsys.readouterr().out
+    assert "Remuneração do aluguel de ações: R$ 9,00" in out
+    assert "Reembolso de proventos de ações alugadas: R$ 40,00" in out
+    assert "UNVERIFIED: o reembolso" in out
+    main(["--sem-aviso", "declaracao", path, "--ano", "2026"])
+    guide = capsys.readouterr().out
+    assert "Aluguel de ações de PETR4" in guide
+    assert "Rendimentos de aplicações financeiras" in guide
 
 
 def test_transfer_between_brokers(tmp_path: Path) -> None:

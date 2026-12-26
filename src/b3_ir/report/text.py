@@ -93,8 +93,12 @@ _EXEMPT_LABELS = {
     "ganhos_acoes_ate_20_mil": "Ganhos líquidos em ações (vendas até R$ 20 mil no mês)",
     "dividendos": "Lucros e dividendos recebidos",
     "rendimentos_fii": "Rendimentos de FII e Fiagro",
+    "reembolso_aluguel": "Reembolso de proventos de ações alugadas",
 }
-_EXCLUSIVE_LABELS = {"jcp": "Juros sobre capital próprio"}
+_EXCLUSIVE_LABELS = {
+    "jcp": "Juros sobre capital próprio",
+    "aluguel_acoes": "Remuneração do aluguel de ações",
+}
 _CLASS_LABELS = {
     "acao": "ações",
     "fii": "cotas de FII",

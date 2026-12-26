@@ -117,7 +117,7 @@ custos e eventos da B3, day trade separado por corretora, compensação de preju
 |---|---|
 | **Notas de corretagem** (PDF) | Negócios com custos e IRRF. É a fonte mais completa. |
 | **Negociação**, da Área do Investidor da B3 (XLSX) | Negócios, para quando faltam notas. Não traz custos; se a nota do mesmo negócio existir, ela prevalece. |
-| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações, subscrições e proventos. Renda fixa e aluguel de ações ficam fora, com aviso. As vendas não são calculadas a partir dele: envie também o de Negociação ou as notas. |
+| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações, subscrições, proventos e aluguel de ações (para quem empresta). Renda fixa fica fora, com aviso. As vendas não são calculadas a partir dele: envie também o de Negociação ou as notas. |
 | **CSV manual** | O que não estiver nos outros, como opções, saldo inicial e DARFs pagos. |
 
 Envie todos juntos: linhas repetidas contam uma vez só. **Use uma pasta por corretora**,
@@ -215,7 +215,7 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora futuros, termo, a remuneração do aluguel de ações, venda a descoberto, FI-Infra,
+Ficam de fora futuros, termo, venda a descoberto, FI-Infra,
 FIP, FIDC, ETFs de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
 **recusa e avisa**, em vez de calcular errado em silêncio.
 

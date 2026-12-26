@@ -89,6 +89,19 @@ status = "VERIFIED"
 fonte = "outros"
 conferido_em = 2026-12-25
 
+[campos.aluguel]
+caminho = ["Rendimentos", "Rendimentos do Capital", "Rendimentos de aplicações financeiras"]
+status = "VERIFIED"
+fonte = "capital"
+conferido_em = 2026-12-26
+
+[campos.reembolso]
+caminho = ["Rendimentos", "Outros Rendimentos", "Outros rendimentos isentos"]
+status = "UNVERIFIED"
+motivo = "O manual não cita o reembolso de proventos de ações alugadas. Siga o informe de reembolso da B3."
+fonte = "outros"
+conferido_em = 2026-12-26
+
 [campos.bonificacao]
 caminho = ["Rendimentos", "Rendimentos do Capital", "Incorporação de reservas ao capital / Bonificações em ações"]
 status = "VERIFIED"

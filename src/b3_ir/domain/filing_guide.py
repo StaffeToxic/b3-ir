@@ -97,6 +97,8 @@ _INCOME_TITLES = {
     IncomeKind.DIVIDEND: "Dividendos",
     IncomeKind.JCP: "Juros sobre capital próprio",
     IncomeKind.FII_INCOME: "Rendimentos",
+    IncomeKind.LENDING_FEE: "Aluguel de ações",
+    IncomeKind.LENDING_REFUND: "Reembolso de proventos (ações alugadas)",
 }
 
 
@@ -231,6 +233,14 @@ def _income(year: int, income: Iterable[IncomeEntry], names: FilingMap) -> Itera
                 "Isento só se o fundo tiver ao menos 100 cotistas e você tiver menos de 10% das "
                 "cotas."
             )
+        if kind is IncomeKind.LENDING_FEE:
+            description = f"Remuneração do empréstimo de {ticker}"
+            notes.append(
+                "Declare o valor líquido, já sem o imposto retido na fonte. Confira no informe de "
+                "rendimentos do empréstimo de ativos, na Área do Investidor da B3."
+            )
+        if kind is IncomeKind.LENDING_REFUND:
+            description = f"Reembolso de proventos de {ticker} durante o empréstimo das ações"
         notes.append(_CNPJ)
         yield GuideEntry(
             id=f"{kind.value}-{ticker}",

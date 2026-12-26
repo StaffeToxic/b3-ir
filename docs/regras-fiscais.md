@@ -58,7 +58,8 @@ Federal) com o SHA-256 do arquivo de origem.
 | Venda de direito de subscrição | Em bolsa, 15% sobre o lucro, sem a isenção de R$ 20 mil, para direitos de ações e de FII. O prejuízo se soma ao das operações comuns, não ao de FII | [Solução de Consulta Cosit 166/2021](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/120739); IN 1.585, arts. 56 a 59 e 64 |
 | Custo do direito recebido | Zero, com aviso; direito comprado usa o custo médio | IN 1.585, art. 58, § 7º, III |
 | Direito comprado e exercido | O preço pago, com as taxas, soma ao custo do ativo, com aviso | IN 1.585, art. 58; por analogia, art. 60, § 1º |
-| Aluguel de ações (quem empresta) | A posição não muda; a remuneração é tributada na fonte e não é somada, com aviso | IN 1.585, arts. 73 e 74 |
+| Aluguel de ações (quem empresta) | A posição não muda. A remuneração é tributada na fonte, como renda fixa: não entra no DARF e vai para "Rendimentos de aplicações financeiras", pelo valor líquido | IN 1.585, art. 73; [manual da declaração](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/manual-mir/rendimentos/rendimentos-do-capital) |
+| Reembolso de proventos (ações alugadas) | Somado à parte, isento do imposto na fonte, com aviso sobre o campo | IN 1.585, art. 74 |
 | Troca de ticker | O custo total passa para o novo ticker, com a quantidade recebida | IN 1.585, art. 58, § 6º |
 | Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
 | Day trade | Mesmo dia, mesmo ativo, **mesma instituição intermediadora**; casamento pela ordem dos negócios; estoque anterior não conta | Lei 9.959/2000, art. 8º, § 1º; IN 1.585, art. 65, §§ 1º a 3º |
@@ -100,6 +101,14 @@ Federal) com o SHA-256 do arquivo de origem.
   destina só às ações, lida literalmente, e não alcança "títulos análogos". O manual do ReVar
   também lista as units separadas das ações. Nenhum dos dois textos diz com todas as letras que
   units não são isentas, e há quem discorde. O programa avisa quando isso muda o resultado.
+- **Aluguel de ações no extrato**: o leitor não viu um arquivo real. Projetos abertos independentes
+  descrevem as mesmas linhas: "Empréstimo" sem valor é o registro do contrato, e com valor é a
+  remuneração; "Reembolso" é o provento pago por quem tomou as ações; e as ações podem voltar como
+  "Transferência - Liquidação" com preço, o que parece uma compra. Não foi confirmado se a
+  remuneração vem líquida de imposto. "Empréstimo" com preço unitário não é somado, porque o valor
+  pode ser o das ações.
+- **Reembolso de proventos de ações alugadas**: a IN 1.585, art. 74, trata do imposto na fonte. Não
+  foi achado texto oficial que diga em qual campo da declaração ele entra.
 - **Arredondamento do DARF**: não foi achada norma nem página da Receita que diga como arredondar
   os centavos ([issue 21](https://github.com/StaffeToxic/b3-ir/issues/21)).
 - **IRRF de até R$ 1,00 no mês**: a retenção é dispensada (IN 1.585, art. 63, §§ 4º e 5º), mas

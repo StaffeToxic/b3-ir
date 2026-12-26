@@ -45,6 +45,8 @@ class IncomeKind(StrEnum):
     DIVIDEND = "dividendo"
     JCP = "jcp"
     FII_INCOME = "rendimento_fii"
+    LENDING_FEE = "aluguel"
+    LENDING_REFUND = "reembolso"
 
 
 class Category(StrEnum):

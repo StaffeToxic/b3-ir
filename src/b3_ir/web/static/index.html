@@ -15,7 +15,7 @@
     --good: #12805c; --good-bg: #e8f6f0; --warn: #9a6200; --warn-bg: #fff4dc; --bad: #b42318; --bad-bg: #fdecea;
     --radius: 20px; --pill: 9999px;
     --shadow: 0 4px 24px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
-    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #8b5cf6;
     --font: Geist, "Geist Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
@@ -223,7 +223,7 @@
       --line: rgba(255,255,255,.12); --card: #181c1a; --soft: #222825; --accent: #4cc79d; --accent-2: #2f9c78;
       --good: #57d3a4; --good-bg: #12352a; --warn: #f0b95a; --warn-bg: #3a2c10; --bad: #ff9a8f; --bad-bg: #40201d;
       --shadow: 0 4px 24px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
-      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #9070e8;
     }
     .card.dark { background: #26302b; }
     .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; } .tag.direito { background: #0f3640; color: #9be3f2; }
@@ -395,7 +395,7 @@ const dateBR = (iso) => iso.split("-").reverse().join("/");
 const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade", direitos_comum: "Direitos", direitos_day_trade: "Direitos · day trade" };
 const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção", direito: "Direito" };
 const GROUP = { comum: "Comum", day_trade: "Day trade", fii: "FII e Fiagro" };
-const INCOME = { dividendo: "Dividendos", jcp: "JCP", rendimento_fii: "FII e Fiagro" };
+const INCOME = { dividendo: "Dividendos", jcp: "JCP", rendimento_fii: "FII e Fiagro", aluguel: "Aluguel de ações", reembolso: "Reembolso de aluguel" };
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 let result = null;
 let files = [];       // what was sent, kept in memory for the next calculations
@@ -669,8 +669,8 @@ function renderCharts(year) {
       limit: limit ? { value: limit, label: "Limite: R$ " + compact(limit) } : null, series: [{ name: "Vendas de ações", color: colors[0], values: sales }] }),
     chart({ kind: "line", title: "Prejuízo a compensar", note: "Saldo no fim de cada mês. Ele diminui o imposto dos próximos lucros do mesmo tipo.", empty: "Nenhum prejuízo a compensar no ano.",
       series: Object.keys(GROUP).map((k, i) => ({ name: GROUP[k], color: colors[i], values: pick((m) => m.losses[k]) })) }),
-    chart({ kind: "bar", title: "Proventos por mês", note: "Dividendos, JCP e rendimentos recebidos.", empty: "Nenhum provento lido. Eles vêm do extrato de Movimentação da B3.",
-      series: Object.keys(INCOME).map((k, i) => ({ name: INCOME[k], color: colors[i], values: pick((m) => m.income[k]) })) }),
+    chart({ kind: "bar", title: "Proventos por mês", note: "Dividendos, JCP, rendimentos e aluguel de ações recebidos.", empty: "Nenhum provento lido. Eles vêm do extrato de Movimentação da B3.",
+      series: Object.keys(INCOME).map((k, i) => ({ name: INCOME[k], color: [...colors, "var(--s5)"][i], values: pick((m) => m.income[k]) })) }),
   ].join("");
 }
 const tip = $("#tip");
@@ -897,7 +897,7 @@ function outcome(c) {
     ${c.day_trades.length ? `<p class="note">Conta como day trade: ${esc(c.day_trades.join(", "))} foi comprado no mesmo dia.</p>` : ""}</div>`;
 }
 /* ---------- minimum tax on high incomes ---------- */
-const MINIMUM = [["outros_rendimentos", "Outros rendimentos do ano", "salário, aluguel, renda fixa tributada"],
+const MINIMUM = [["outros_rendimentos", "Outros rendimentos do ano", "salário, aluguéis, renda fixa tributada, aluguel de ações"],
   ["imposto_ajuste", "Imposto da declaração anual", "o devido, antes de descontar retenções"],
   ["outros_impostos", "Imposto sobre os outros rendimentos", "só o exclusivo na fonte ou definitivo"],
   ["dividendos_fora", "Dividendos de lucros até 2025", "aprovados até 31/12/2025"],

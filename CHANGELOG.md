@@ -5,6 +5,14 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Aluguel de ações, para quem empresta**: a remuneração e o reembolso de proventos são lidos do
+  extrato de Movimentação e aparecem na declaração, no guia e no gráfico de proventos. Eles não
+  entram no DARF (issue 28).
+
+### Corrigido
+- **Volta das ações alugadas** com preço no extrato não é mais apontada como compra que falta.
+
 ## [0.8.1] - 2026-12-26
 
 ### Corrigido

@@ -349,7 +349,7 @@ def _drop_unsupported(inputs: Inputs) -> None:
     for entry in inputs.income:
         if entry.ticker in refused:
             continue
-        if classes[entry.ticker] is AssetClass.BDR:
+        if classes[entry.ticker] is AssetClass.BDR and entry.kind is not IncomeKind.LENDING_FEE:
             # The exemptions of Leis 9.249/1995 and 11.033/2004 do not cover it.
             inputs.unsupported.append(
                 f"{entry.source}: rendimento de BDR ({entry.ticker}) vem do exterior e não é "

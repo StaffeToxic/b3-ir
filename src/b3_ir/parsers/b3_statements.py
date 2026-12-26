@@ -92,7 +92,10 @@ _TRANSFER_OF_RIGHTS = "cessao de direitos"
 _REQUESTED_TRANSFER = "cessao de direitos - solicitada"
 _FRACTION = "fracao em ativos"
 _FRACTION_AUCTION = "leilao de fracao"
-_LENDING = ("emprestimo", "reembolso")
+_LOAN = "emprestimo"
+# What the borrower pays back when the company distributes something during the loan. The
+# label may carry the kind: "Reembolso - Juros Sobre Capital Próprio".
+_REFUND = "reembolso"
 # Days between the lending contract and the shares leaving or coming back.
 _LENDING_WINDOW = timedelta(days=5)
 _FIXED_INCOME = re.compile(r"(cdb|rdb|lc|lci|lca|lcd|lf|lig|cri|cra|deb) - |tesouro ")
@@ -358,12 +361,13 @@ def _parse_movements(
     requested: list[_Movement] = []
     fractions: set[str] = set()
     updated: set[str] = set()
-    lending = [item for item in movements if item.kind in _LENDING]
+    loans = [item for item in movements if item.kind == _LOAN]
+    returned = _returned_shares(movements, loans, cols)
     steps: set[str] = set()
     for item in movements:
         try:
             if item.kind in _SETTLEMENT_LABELS:
-                if not _is_lending_leg(item, lending, cols):
+                if item.label not in returned and not _is_lending_leg(item, loans, cols):
                     side = Side.SELL if item.debit else Side.BUY
                     result.settlements.append(
                         Settlement(item.day, item.ticker.removesuffix("F"), side)
@@ -405,12 +409,18 @@ def _parse_movements(
                     item.row,
                     cols,
                 )
-            elif item.kind in _INCOME_LABELS:
+            elif item.kind == _LOAN:
+                _loan(result, item, cols)
+            elif item.kind.startswith(_REFUND) and not _number(_cell(item.row, cols, "valor")):
+                result.warnings.append(
+                    f"{item.label}: 'Reembolso' de {item.ticker} sem valor não foi somado"
+                )
+            elif item.kind in _INCOME_LABELS or item.kind.startswith(_REFUND):
                 gross = _required(_cell(item.row, cols, "valor"), "valor")
-                kind = _INCOME_LABELS[item.kind]
+                kind = _INCOME_LABELS.get(item.kind, IncomeKind.LENDING_REFUND)
                 entry = IncomeEntry(item.day, item.ticker, kind, gross, ZERO, item.label)
                 (reversals if item.debit else result.income).append(entry)
-            elif item.kind not in _LENDING:
+            else:
                 result.unsupported.append(f"{item.label}: movimentação '{item.kind}' não suportada")
         except (ValueError, ArithmeticError, TypeError) as exc:
             line_number = item.label.rpartition("#linha")[2]
@@ -436,13 +446,58 @@ def _parse_movements(
             f"{path.name}: direitos e recibos de subscrição ({', '.join(sorted(steps))}) não "
             "mudam o cálculo; contam só o direito exercido, pelo preço pago, e o vendido"
         )
-    if lending:
-        names = ", ".join(sorted({item.ticker for item in lending}))
+    if loans:
+        names = ", ".join(sorted({item.ticker for item in loans}))
         result.warnings.append(
-            f"{path.name}: aluguel de ações ({names}): a carteira não muda. A remuneração é "
-            "tributada na fonte e não foi somada; use o informe de rendimentos para declará-la"
+            f"{path.name}: aluguel de ações ({names}): a saída e a volta das ações não mudam a "
+            "carteira. A remuneração tem o imposto retido na fonte e não entra no DARF"
         )
     return result
+
+
+def _loan(result: StatementParseResult, item: _Movement, cols: dict[str, int]) -> None:
+    """A loan row without a value only registers the contract; with one, it pays the fee.
+
+    A unit price means that the value may be that of the shares, and a debit is what a
+    borrower pays: neither is income of the lender.
+    """
+    value = _number(_cell(item.row, cols, "valor"))
+    if not value:
+        return
+    if item.debit or _number(_cell(item.row, cols, "preco")):
+        result.warnings.append(
+            f"{item.label}: 'Empréstimo' de {item.ticker} com valor de R$ {brl_text(value)} não "
+            "foi somado como remuneração: pode ser o valor das ações ou o custo de quem tomou "
+            "emprestado; confira no informe de rendimentos"
+        )
+        return
+    result.income.append(
+        IncomeEntry(item.day, item.ticker, IncomeKind.LENDING_FEE, value, ZERO, item.label)
+    )
+
+
+def _returned_shares(
+    movements: list[_Movement], loans: list[_Movement], cols: dict[str, int]
+) -> set[str]:
+    """Credits with a price that bring lent shares back, which look like a purchase.
+
+    Each loan row explains one credit: same asset, same quantity, a few days later.
+    """
+    unused = list(loans)
+    returned = set()
+    for item in movements:
+        if item.kind not in _SETTLEMENT_LABELS or item.debit:
+            continue
+        for loan in unused:
+            if (
+                loan.ticker == item.ticker
+                and _quantity(loan, cols) == _quantity(item, cols)
+                and timedelta(0) <= item.day - loan.day <= _LENDING_WINDOW
+            ):
+                unused.remove(loan)
+                returned.add(item.label)
+                break
+    return returned
 
 
 def _is_lending_leg(item: _Movement, lending: list[_Movement], cols: dict[str, int]) -> bool:
