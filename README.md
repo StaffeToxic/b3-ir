@@ -170,6 +170,26 @@ data;tipo;ticker;quantidade;preco;custos;irrf;novo_ticker
 Opções entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
 recusada: ainda não houve uma nota real para conferir a leitura.
 
+**Mini-índice e mini-dólar** (e os contratos cheios, IND e DOL) entram pelos ajustes da nota, em
+reais, com sinal negativo se foi débito. Deixe `quantidade` vazia. Se opera em mais de uma corretora,
+use a coluna opcional `corretora`:
+
+| `tipo` | Para quê | Como preencher |
+|---|---|---|
+| `futuro_day_trade` | Resultado do dia em day trade | contrato completo (`WINZ26`) em `ticker`; ajuste em `preco`; `custos` e `irrf` da nota |
+| `futuro_ajuste` | Ajuste do dia de uma posição que continua aberta | igual, sem `irrf` |
+| `futuro_encerramento` | Último ajuste, no dia em que a posição toda termina | igual, com o `irrf` da nota |
+| `futuro_parcial` | Só parte dos contratos foi encerrada, e o resto fica para outro mês | soma dos ajustes dos contratos encerrados em `preco`; lance antes o ajuste do dia em `futuro_ajuste` |
+
+```text
+data;tipo;ticker;quantidade;preco;custos;irrf
+2026-01-30;futuro_ajuste;WDOH26;;300,00;2,00;
+2026-02-03;futuro_encerramento;WDOH26;;900,00;2,00;0,05
+2026-02-05;futuro_day_trade;WING26;;500,00;5,00;4,95
+```
+
+O imposto conta todo no mês em que a posição termina, e não no mês de cada ajuste.
+
 </details>
 
 <details>
@@ -248,7 +268,7 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora futuros, termo, venda a descoberto, FI-Infra, FIP, FIDC, ETFs de renda fixa, renda
+Ficam de fora termo, outros futuros além de WIN, IND, WDO e DOL, venda a descoberto, FI-Infra, FIP, FIDC, ETFs de renda fixa, renda
 fixa e ativos no exterior, inclusive criptoativos. Quando um deles aparece, o b3-ir
 **recusa e avisa**, em vez de calcular errado em silêncio.
 
@@ -299,7 +319,7 @@ O b3-ir precisa de testes com arquivos reais. Não é preciso programar:
 
 ## English
 
-**b3-ir computes Brazilian income tax on B3 stock, REIT (FII), ETF, BDR, Fiagro and option trades, on
+**b3-ir computes Brazilian income tax on B3 stock, REIT (FII), ETF, BDR, Fiagro, option and mini-futures trades, on
 your own computer.** It reads SINACOR brokerage notes (PDF) and B3 investor-area
 statements (XLSX), takes crypto assets held in Brazil from a CSV, keeps the weighted average cost through splits and bonus
 shares, pairs day trades per broker, and produces the monthly tax slips (DARF) and

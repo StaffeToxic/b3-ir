@@ -27,6 +27,7 @@ from b3_ir.domain.models import (
 )
 from b3_ir.errors import ParseError
 from b3_ir.money import ZERO, parse_number
+from b3_ir.parsers.future_rows import parse_future_row
 from b3_ir.parsers.option_rows import parse_option_row
 
 REQUIRED_COLUMNS = ("data", "tipo", "ticker", "quantidade")
@@ -193,6 +194,8 @@ def _parse_ledger_row(
             result.payments.append(DarfPayment(day, ticker, principal, additions, source))
         case "vencimento" | "exercicio":
             result.events.append(parse_option_row({**row, "tipo": kind}, day, source))
+        case "futuro_day_trade" | "futuro_ajuste" | "futuro_parcial" | "futuro_encerramento":
+            result.events.append(parse_future_row(row, kind, day, source))
         case _:
             return False
     return True

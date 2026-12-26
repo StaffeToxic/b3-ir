@@ -11,9 +11,10 @@ from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
+from b3_ir.domain.assessment import LISTED_WHEN_USED
 from b3_ir.domain.closing import YearClosing
 from b3_ir.domain.models import AnnualReport, Category, Position
-from b3_ir.money import quantize_cents
+from b3_ir.money import ZERO, quantize_cents
 
 FILES = (
     "bens_e_direitos.csv",
@@ -39,16 +40,23 @@ def _write(path: Path, header: list[str], rows: list[list[str]]) -> None:
         writer.writerows(rows)
 
 
+def _quoted(text: str) -> str:
+    return '"' + text.replace('"', '""') + '"' if text else ""
+
+
 def closing_csv(closing: YearClosing) -> str:
     """The balances in the format of the manual CSV, ready to be sent with next year's files.
 
     The unit cost keeps every digit: rounding it would change the total cost.
     """
-    lines = ["data;tipo;ticker;quantidade;preco"]
+    # Only futures are kept apart by broker; without them the file has no such column.
+    with_broker = any(row.broker for row in closing.rows)
+    lines = ["data;tipo;ticker;quantidade;preco" + (";corretora" if with_broker else "")]
     for row in closing.rows:
         quantity = "" if row.quantity is None else _qty(row.quantity)
         price = f"{row.price:f}".replace(".", ",")
-        lines.append(f"{row.date};{row.kind};{row.ticker};{quantity};{price}")
+        line = f"{row.date};{row.kind};{row.ticker};{quantity};{price}"
+        lines.append(f"{line};{_quoted(row.broker)}" if with_broker else line)
     return "\r\n".join(lines) + "\r\n"
 
 
@@ -75,7 +83,11 @@ def write_annual_csv(report: AnnualReport, out_dir: Path) -> list[Path]:
             for a in report.assets
         ],
     )
-    categories = list(Category)
+    categories = [
+        c
+        for c in Category
+        if c not in LISTED_WHEN_USED or any(c in m.results for m in report.monthly_table)
+    ]
     _write(
         paths[1],
         [
@@ -92,7 +104,7 @@ def write_annual_csv(report: AnnualReport, out_dir: Path) -> list[Path]:
         [
             [
                 m.month,
-                *[_brl(m.results[c]) for c in categories],
+                *[_brl(m.results.get(c, ZERO)) for c in categories],
                 _brl(m.exempt),
                 *[_brl(m.loss_balances[k]) for k in ("comum", "day_trade", "fii")],
                 _brl(m.irrf_used),

@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
+from b3_ir.domain.future_entries import FutureEntry
 from b3_ir.domain.option_codes import is_option
 from b3_ir.money import ZERO
 
@@ -22,6 +23,7 @@ class AssetClass(StrEnum):
     FIAGRO = "fiagro"
     OPTION = "opcao"
     RIGHT = "direito"
+    FUTURE = "futuro"
 
 
 class Side(StrEnum):
@@ -62,6 +64,8 @@ class Category(StrEnum):
     OPTION_DAY = "opcoes_day_trade"
     RIGHT_SWING = "direitos_comum"
     RIGHT_DAY = "direitos_day_trade"
+    FUTURE_SWING = "futuros_comum"
+    FUTURE_DAY = "futuros_day_trade"
 
 
 def _require_decimal(name: str, value: object) -> None:
@@ -261,7 +265,7 @@ class OptionEvent:
 
 
 PositionEvent = CorporateEvent | OpeningPosition | TickerChange | CapitalReturn
-LedgerEvent = PositionEvent | OptionEvent
+LedgerEvent = PositionEvent | OptionEvent | FutureEntry
 
 
 class LossBucket(StrEnum):

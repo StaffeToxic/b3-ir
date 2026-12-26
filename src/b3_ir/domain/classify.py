@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
+from b3_ir.domain.future_entries import is_future
 from b3_ir.domain.models import AssetClass, Operation, Side, TradeType
 from b3_ir.domain.option_codes import is_option
 from b3_ir.errors import UnsupportedOperationError
@@ -65,6 +66,12 @@ def asset_class_of(
         if asset_class is AssetClass.RIGHT and overrides.get(base) is AssetClass.FIAGRO:
             return asset_class, _fiagro_right(ticker)
         return asset_class, None
+    if is_future(ticker):
+        raise UnsupportedOperationError(
+            ticker,
+            "contrato futuro não entra como compra ou venda: lance os ajustes da nota no CSV, com "
+            "os tipos futuro_day_trade, futuro_ajuste e futuro_encerramento",
+        )
     if _STOCK.match(ticker) or ticker in KNOWN_UNITS:
         return AssetClass.STOCK, None
     if ticker in KNOWN_ETFS:

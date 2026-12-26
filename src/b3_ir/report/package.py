@@ -5,12 +5,13 @@ from __future__ import annotations
 import io
 import tempfile
 import zipfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Container, Iterable, Sequence
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 from b3_ir.domain.explain import explain
+from b3_ir.domain.future_entries import FutureEntry
 from b3_ir.overview import Overview, YearView
 from b3_ir.report import csv_out
 from b3_ir.report.explain_text import explanation_report
@@ -35,6 +36,7 @@ _CONTENTS = {
     "vendas.csv": "custo e resultado de cada venda do ano",
     "eventos.csv": "desdobramentos, bonificações, saldos iniciais e outros eventos",
     "proventos.csv": "proventos recebidos no ano",
+    "futuros.csv": "ajustes de contratos futuros informados",
     "darfs.csv": "DARFs do ano, com pagamentos",
     "calculo_mensal.txt": "o cálculo de cada mês, passo a passo, com a fonte legal",
 }
@@ -51,19 +53,20 @@ def build_package(overview: Overview, year: int) -> bytes:
         (folder / "calculo_mensal.txt").write_text(
             _explanations(overview, view), encoding="utf-8-sig"
         )
-        (folder / "LEIA-ME.txt").write_text(_readme(overview, year), encoding="utf-8-sig")
+        written = {path.name for path in folder.iterdir()}
+        (folder / "LEIA-ME.txt").write_text(_readme(overview, year, written), encoding="utf-8-sig")
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(folder.iterdir()):
                 archive.write(path, f"b3-ir_{year}/{path.name}")
     return buffer.getvalue()
 
 
-def _readme(overview: Overview, year: int) -> str:
+def _readme(overview: Overview, year: int, written: Container[str]) -> str:
     lines = [
         f"Imposto de renda da bolsa: ano-calendário {year}",
         f"Gerado pelo b3-ir em {overview.today:%d/%m/%Y}.",
         "",
-        *(f"{name}: {text}" for name, text in _CONTENTS.items()),
+        *(f"{name}: {text}" for name, text in _CONTENTS.items() if name in written),
         "",
         NOTICE,
     ]
@@ -180,9 +183,28 @@ def _write_tables(overview: Overview, view: YearView, folder: Path) -> None:
         [
             (event.date, _event_name(event), event.ticker, event.source)
             for event in inputs.events
-            if event.date.year <= year
+            if event.date.year <= year and not isinstance(event, FutureEntry)
         ],
     )
+    # Rows of earlier years stay: a position may have been opened then.
+    if futures := [e for e in inputs.events if isinstance(e, FutureEntry) and e.date.year <= year]:
+        _write(
+            folder / "futuros.csv",
+            "data;tipo;contrato;ajuste;custos;irrf;corretora;origem",
+            [
+                (
+                    e.date,
+                    e.kind.value,
+                    e.ticker,
+                    e.amount,
+                    e.costs,
+                    e.irrf,
+                    e.broker or "",
+                    e.source,
+                )
+                for e in sorted(futures, key=lambda e: e.date)
+            ],
+        )
     _write(
         folder / "proventos.csv",
         "data;ticker;tipo;valor;irrf;origem",
