@@ -13,7 +13,6 @@ from b3_ir.domain.models import (
     AssetClass,
     CapitalReturn,
     CorporateEvent,
-    EventKind,
     OpeningPosition,
     Operation,
     Position,
@@ -134,9 +133,8 @@ def _apply_corporate_event(ledger: PositionLedger, event: CorporateEvent) -> Non
             f"{event.kind} {event.ticker} em {event.date}", "evento zeraria a posição"
         )
     total_cost = current.total_cost
-    if event.kind is EventKind.BONUS:
-        assert event.bonus_unit_cost is not None  # guaranteed by CorporateEvent
-        total_cost += event.quantity_delta * event.bonus_unit_cost
+    if event.unit_cost is not None:  # bonus or subscription
+        total_cost += event.quantity_delta * event.unit_cost
     ledger.positions[event.ticker] = Position(
         event.ticker, current.asset_class, quantity, total_cost
     )

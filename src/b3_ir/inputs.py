@@ -17,6 +17,7 @@ from b3_ir.domain.models import (
     AssetClass,
     CorporateEvent,
     DarfPayment,
+    EventKind,
     IncomeEntry,
     IncomeKind,
     LedgerEvent,
@@ -190,6 +191,8 @@ def _credit_date_warnings(inputs: Inputs) -> list[str]:
     for event in inputs.events:
         if not isinstance(event, CorporateEvent) or ".xlsx#" not in event.source.lower():
             continue
+        if event.kind is EventKind.SUBSCRIPTION:
+            continue  # paid by the investor: it has no ex date
         if any(
             op.ticker == event.ticker and event.date - EX_DATE_WINDOW <= op.trade_date < event.date
             for op in inputs.operations

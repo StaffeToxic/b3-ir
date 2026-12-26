@@ -6,7 +6,7 @@ Two exports are read:
   The statement has no brokerage costs, so operations come with zero costs and a
   warning; brokerage notes, when present, replace them (see dedup.py).
 - **Movimentação**: custody movements. Source of corporate events (split, reverse
-  split, bonus) and income (dividends, JCP, FII income). Its "Transferência -
+  split, bonus, subscription) and income (dividends, JCP, FII income). Its "Transferência -
   Liquidação" rows repeat the trades with the settlement date, so they never become
   operations; they only tell which trades should exist in the other files.
 
@@ -17,7 +17,9 @@ movement catalog, research/r6-prior-art.md).
 
 from __future__ import annotations
 
+import re
 import unicodedata
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -72,6 +74,26 @@ _INCOME_LABELS = {
 }
 _SETTLEMENT_LABELS = ("transferencia - liquidacao", "compra / venda", "compra/venda")
 _CUSTODY_UPDATE = "atualizacao"
+_TRANSFER = "transferencia"
+_EXERCISED = "direitos de subscricao - exercido"
+# Steps of a subscription that neither buy nor sell (specs/007-movement-statement).
+_SUBSCRIPTION_STEPS = (
+    "direito de subscricao",
+    "direito sobras de subscricao",
+    "direito sobras de subscricao - nao exercido",
+    "direitos de subscricao - nao exercido",
+    "solicitacao de subscricao",
+    "cancelamento de subscricao",
+    "recibo de subscricao",
+    "cessao de direitos - solicitada",
+)
+_LENDING = ("emprestimo", "reembolso")
+# Days between the lending contract and the shares leaving or coming back.
+_LENDING_WINDOW = timedelta(days=5)
+_FIXED_INCOME = re.compile(r"(cdb|rdb|lc|lci|lca|lcd|lf|lig|cri|cra|deb) - |tesouro ")
+# Codes of rights and receipts, and the asset that each right gives.
+_RIGHT_OR_RECEIPT = re.compile(r"[A-Z0-9]{4}(1|2|9|10|12|13|14|15)")
+_ASSET_OF_RIGHT = {"1": "3", "2": "4", "12": "11"}
 
 
 def _key(text: object) -> str:
@@ -255,42 +277,200 @@ def _parse_trades(
     return result
 
 
+@dataclass(frozen=True)
+class _Movement:
+    """One row of Movimentação, read before knowing what the others say."""
+
+    label: str
+    kind: str
+    day: date
+    ticker: str
+    debit: bool
+    row: list[object]
+
+
 def _parse_movements(
     path: Path, rows: list[tuple[int, list[object]]], cols: dict[str, int]
 ) -> StatementParseResult:
     result = StatementParseResult()
-    reversals: list[IncomeEntry] = []
+    movements: list[_Movement] = []
+    fixed_income = 0
     for line, row in rows:
         if not any(cell not in (None, "") for cell in row):
             continue
-        label = f"{path.name}#linha{line}"
-        movement = _key(_cell(row, cols, "movimentacao"))
+        product = _cell(row, cols, "produto")
+        if _FIXED_INCOME.match(_key(product)):
+            fixed_income += 1
+            continue
         try:
-            day = _date(_cell(row, cols, "data"))
-            ticker = _ticker(_cell(row, cols, "produto"))
-            debit = _key(_cell(row, cols, "direcao")).startswith(("debito", "saida"))
-            if movement in _SETTLEMENT_LABELS:
-                result.settlements.append(
-                    Settlement(day, ticker.removesuffix("F"), Side.SELL if debit else Side.BUY)
+            movements.append(
+                _Movement(
+                    label=f"{path.name}#linha{line}",
+                    kind=_key(_cell(row, cols, "movimentacao")),
+                    day=_date(_cell(row, cols, "data")),
+                    ticker=_ticker(product),
+                    debit=_key(_cell(row, cols, "direcao")).startswith(("debito", "saida")),
+                    row=row,
                 )
-            elif movement == _CUSTODY_UPDATE:
-                result.warnings.append(
-                    f"{label}: 'Atualização' de {ticker} não entra no cálculo; se houve troca de "
-                    "ticker ou outro evento, informe-o no CSV"
-                )
-            elif movement in _EVENT_LABELS:
-                _event(result, label, day, ticker, movement, debit, row, cols)
-            elif movement in _INCOME_LABELS:
-                gross = _required(_cell(row, cols, "valor"), "valor")
-                entry = IncomeEntry(day, ticker, _INCOME_LABELS[movement], gross, ZERO, label)
-                (reversals if debit else result.income).append(entry)
-            else:
-                result.unsupported.append(f"{label}: movimentação '{movement}' não suportada")
-        except (ValueError, ArithmeticError, TypeError) as exc:
+            )
+        except ValueError as exc:
             raise ParseError(path.name, f"linha {line}: {exc}") from exc
+    if fixed_income:
+        result.warnings.append(
+            f"{path.name}: {fixed_income} linha(s) de renda fixa ou Tesouro Direto ficaram fora: "
+            "o imposto delas é retido na fonte e não entra nesta apuração"
+        )
+
+    reversals: list[IncomeEntry] = []
+    exercises: list[_Movement] = []
+    transfers: list[_Movement] = []
+    lending = [item for item in movements if item.kind in _LENDING]
+    steps: set[str] = set()
+    for item in movements:
+        try:
+            if item.kind in _SETTLEMENT_LABELS:
+                if not _is_lending_leg(item, lending, cols):
+                    side = Side.SELL if item.debit else Side.BUY
+                    result.settlements.append(
+                        Settlement(item.day, item.ticker.removesuffix("F"), side)
+                    )
+            elif item.kind in _SUBSCRIPTION_STEPS or (
+                item.kind == _CUSTODY_UPDATE and _RIGHT_OR_RECEIPT.fullmatch(item.ticker)
+            ):
+                steps.add(item.ticker)
+            elif item.kind == _CUSTODY_UPDATE:
+                result.warnings.append(
+                    f"{item.label}: 'Atualização' de {item.ticker} não entra no cálculo; se houve "
+                    "troca de ticker ou outro evento, informe-o no CSV"
+                )
+            elif item.kind == _EXERCISED:
+                exercises.append(item)
+            elif item.kind == _TRANSFER:
+                transfers.append(item)
+            elif item.kind == "cessao de direitos":
+                result.unsupported.append(
+                    f"{item.label}: venda do direito de subscrição {item.ticker}: o lucro é "
+                    "tributado e não foi calculado"
+                )
+            elif item.kind in _EVENT_LABELS:
+                _event(
+                    result,
+                    item.label,
+                    item.day,
+                    item.ticker,
+                    item.kind,
+                    item.debit,
+                    item.row,
+                    cols,
+                )
+            elif item.kind in _INCOME_LABELS:
+                gross = _required(_cell(item.row, cols, "valor"), "valor")
+                kind = _INCOME_LABELS[item.kind]
+                entry = IncomeEntry(item.day, item.ticker, kind, gross, ZERO, item.label)
+                (reversals if item.debit else result.income).append(entry)
+            elif item.kind not in _LENDING:
+                result.unsupported.append(f"{item.label}: movimentação '{item.kind}' não suportada")
+        except (ValueError, ArithmeticError, TypeError) as exc:
+            line_number = item.label.rpartition("#linha")[2]
+            raise ParseError(path.name, f"linha {line_number}: {exc}") from exc
     for reversal in reversals:
         _reverse_income(result, reversal)
+    for item in _once_per_pair(exercises, cols):
+        _subscription(result, item, cols)
+    _transfers(result, transfers, cols)
+    if steps:
+        result.warnings.append(
+            f"{path.name}: direitos e recibos de subscrição ({', '.join(sorted(steps))}) não "
+            "mudam o cálculo; só o direito exercido conta, pelo preço pago"
+        )
+    if lending:
+        names = ", ".join(sorted({item.ticker for item in lending}))
+        result.warnings.append(
+            f"{path.name}: aluguel de ações ({names}): a carteira não muda. A remuneração é "
+            "tributada na fonte e não foi somada; use o informe de rendimentos para declará-la"
+        )
     return result
+
+
+def _is_lending_leg(item: _Movement, lending: list[_Movement], cols: dict[str, int]) -> bool:
+    """Shares leaving or coming back in a loan use the label of a trade, without a price."""
+    if _number(_cell(item.row, cols, "preco")) or _number(_cell(item.row, cols, "valor")):
+        return False
+    return any(
+        loan.ticker == item.ticker and abs(loan.day - item.day) <= _LENDING_WINDOW
+        for loan in lending
+    )
+
+
+def _quantity(item: _Movement, cols: dict[str, int]) -> Decimal | None:
+    return _number(_cell(item.row, cols, "quantidade"))
+
+
+def _once_per_pair(items: list[_Movement], cols: dict[str, int]) -> list[_Movement]:
+    """A credit and a debit of the same exercise count once."""
+    credited = Counter((i.day, i.ticker, _quantity(i, cols)) for i in items if not i.debit)
+    kept = []
+    for item in items:
+        key = (item.day, item.ticker, _quantity(item, cols))
+        if item.debit and credited[key] > 0:
+            credited[key] -= 1
+            continue
+        kept.append(item)
+    return kept
+
+
+def _subscription(result: StatementParseResult, item: _Movement, cols: dict[str, int]) -> None:
+    ending = item.ticker[4:]
+    if not _RIGHT_OR_RECEIPT.fullmatch(item.ticker) or ending not in _ASSET_OF_RIGHT:
+        result.unsupported.append(
+            f"{item.label}: subscrição exercida de {item.ticker}: não sei qual ativo o direito "
+            "dá; informe-a no CSV (tipo subscricao, com o preço pago em preco)"
+        )
+        return
+    asset = item.ticker[:4] + _ASSET_OF_RIGHT[ending]
+    quantity = _quantity(item, cols)
+    price = _number(_cell(item.row, cols, "preco"))
+    total = _number(_cell(item.row, cols, "valor"))
+    if quantity and not price and total:
+        price = total / quantity
+    if not quantity or not price:
+        result.unsupported.append(
+            f"{item.label}: subscrição de {asset} sem o preço pago no extrato; informe-a no CSV "
+            "(tipo subscricao, com o preço pago em preco)"
+        )
+        return
+    if total and abs(quantity * price - total) > quantity * HALF_CENT + CENT:
+        result.unsupported.append(
+            f"{item.label}: subscrição de {asset}: quantidade vezes preço dá "
+            f"R$ {brl_text(quantity * price)}, mas o extrato diz R$ {brl_text(total)}; informe-a "
+            "no CSV (tipo subscricao)"
+        )
+        return
+    result.events.append(
+        CorporateEvent(item.day, asset, EventKind.SUBSCRIPTION, quantity, price, item.label)
+    )
+    result.warnings.append(
+        f"{item.label}: subscrição de {asset} somada à carteira em {item.day:%d/%m/%Y}, com o "
+        "preço pago; se você comprou o direito ou vendeu antes de receber o ativo, confira o "
+        "preço médio"
+    )
+
+
+def _transfers(result: StatementParseResult, items: list[_Movement], cols: dict[str, int]) -> None:
+    """Shares that left one broker and entered another on the same day are still the same."""
+    balance: Counter[tuple[date, str, Decimal | None]] = Counter()
+    for item in items:
+        balance[(item.day, item.ticker, _quantity(item, cols))] += -1 if item.debit else 1
+    for item in items:
+        key = (item.day, item.ticker, _quantity(item, cols))
+        if balance[key] == 0 or (balance[key] < 0) != item.debit:
+            continue
+        balance[key] += 1 if item.debit else -1
+        way = "saiu" if item.debit else "entrou"
+        result.unsupported.append(
+            f"{item.label}: transferência de {item.ticker} que só {way}. Se foi entre corretoras "
+            "suas, nada muda; se não, informe a compra ou o saldo_inicial no CSV"
+        )
 
 
 def _reverse_income(result: StatementParseResult, reversal: IncomeEntry) -> None:
@@ -329,10 +509,10 @@ def _event(
     if kind is EventKind.SPLIT and debit:
         result.unsupported.append(f"{label}: desdobro lançado como débito")
         return
-    bonus_cost: Decimal | None = None
+    unit_cost: Decimal | None = None
     if kind is EventKind.BONUS:
-        bonus_cost = _number(_cell(row, cols, "preco"))
-        if not bonus_cost:
+        unit_cost = _number(_cell(row, cols, "preco"))
+        if not unit_cost:
             # The cost per bonus share is set by the company (IN 1.585, art. 58, § 1º)
             # and is not always in the statement; refusing beats assuming zero.
             result.unsupported.append(
@@ -340,4 +520,4 @@ def _event(
                 "informe-o no CSV manual (tipo bonificacao, coluna preco)"
             )
             return
-    result.events.append(CorporateEvent(day, ticker, kind, delta, bonus_cost, label))
+    result.events.append(CorporateEvent(day, ticker, kind, delta, unit_cost, label))

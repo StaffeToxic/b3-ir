@@ -45,7 +45,7 @@ def test_parses_operations_and_events(tmp_path: Path) -> None:
     assert (sell.costs, sell.irrf, sell.source) == (Decimal("2"), Decimal("0.24"), "ops.csv#linha3")
     reverse, bonus = result.events
     assert (reverse.kind, reverse.quantity_delta) == (EventKind.REVERSE_SPLIT, Decimal("-100"))
-    assert (bonus.kind, bonus.bonus_unit_cost) == (EventKind.BONUS, Decimal("5.00"))
+    assert (bonus.kind, bonus.unit_cost) == (EventKind.BONUS, Decimal("5.00"))
 
 
 def test_comma_separated_file(tmp_path: Path) -> None:
@@ -76,7 +76,7 @@ def test_reads_every_encoding_excel_saves(tmp_path: Path, encoding: str) -> None
     path = tmp_path / "ops.csv"
     path.write_bytes(ACCENTED.encode(encoding))
     (bonus,) = parse_operations_csv(path).events
-    assert (bonus.kind, bonus.bonus_unit_cost) == (EventKind.BONUS, Decimal("5.00"))
+    assert (bonus.kind, bonus.unit_cost) == (EventKind.BONUS, Decimal("5.00"))
 
 
 def test_unknown_encoding_is_a_parse_error(tmp_path: Path) -> None:

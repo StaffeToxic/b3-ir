@@ -53,6 +53,8 @@ Federal) com o SHA-256 do arquivo de origem.
 | Custos da nota | Dedutíveis; rateados entre as operações do dia proporcionalmente ao valor financeiro | IN 1.585, art. 56, §§ 3º e 4º |
 | Desdobramento | Ações acrescidas entram com custo zero: custo total preservado | IN 1.585, art. 58, § 7º, II |
 | Bonificação | Custo = lucro ou reserva capitalizado por ação (valor informado pela empresa) | IN 1.585, art. 58, § 1º |
+| Subscrição | Direito exercido entra pelo preço pago, na data do exercício | IN 1.585, art. 58 |
+| Aluguel de ações (quem empresta) | A posição não muda; a remuneração é tributada na fonte e não é somada, com aviso | IN 1.585, arts. 73 e 74 |
 | Troca de ticker | O custo total passa para o novo ticker, com a quantidade recebida | IN 1.585, art. 58, § 6º |
 | Restituição de capital | O valor recebido reduz o custo das ações; se passar do custo, ou se o ativo não for ação, o b3-ir recusa | IN 1.585, art. 58, § 8º |
 | Day trade | Mesmo dia, mesmo ativo, **mesma instituição intermediadora**; casamento pela ordem dos negócios; estoque anterior não conta | Lei 9.959/2000, art. 8º, § 1º; IN 1.585, art. 65, §§ 1º a 3º |
@@ -90,6 +92,10 @@ Federal) com o SHA-256 do arquivo de origem.
   oficial que resolva a questão.
 - **IRRF de até R$ 1,00 no mês**: a retenção é dispensada (IN 1.585, art. 63, §§ 4º e 5º), mas
   algumas notas mostram o valor mesmo assim. O b3-ir deduz o que a nota informa e avisa.
+- **Subscrição**: as ações ou cotas entram na data do exercício, embora só possam ser vendidas
+  depois que o recibo é convertido. Uma venda entre as duas datas usaria um preço médio um pouco
+  diferente; o programa avisa para conferir. O custo de um direito comprado na bolsa não é
+  somado.
 - **Data dos eventos corporativos**: o extrato de Movimentação traz a data do crédito, e não a
   data ex. Se houver negócios nos dias anteriores ao crédito, o programa avisa; informe o
   evento no CSV com a data ex, que substitui a do extrato.

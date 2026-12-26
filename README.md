@@ -117,7 +117,7 @@ custos e eventos da B3, day trade separado por corretora, compensação de preju
 |---|---|
 | **Notas de corretagem** (PDF) | Negócios com custos e IRRF. É a fonte mais completa. |
 | **Negociação**, da Área do Investidor da B3 (XLSX) | Negócios, para quando faltam notas. Não traz custos; se a nota do mesmo negócio existir, ela prevalece. |
-| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações e proventos. |
+| **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações, subscrições e proventos. Renda fixa e aluguel de ações ficam fora, com aviso. |
 | **CSV manual** | O que não estiver nos outros, como opções, saldo inicial e DARFs pagos. |
 
 Envie todos juntos: linhas repetidas contam uma vez só. **Use uma pasta por corretora**,
@@ -149,6 +149,7 @@ O CSV também aceita, com a coluna opcional `novo_ticker`:
 | `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
 | `darf_pago` | DARF que você já pagou | `data` do pagamento; mês do DARF (`2026-05`) em `ticker`; imposto em `preco`; multa e juros em `custos` |
 | `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
+| `subscricao` | Ações ou cotas compradas com direito de subscrição | `quantidade` recebida e preço pago por unidade em `preco`; no `ticker`, o ativo, não o direito |
 | `restituicao_capital` | Redução de capital de ações | valor total recebido em `preco` |
 | `vencimento` | Opção que venceu sem exercício | `quantidade` |
 | `exercicio` | Opção exercida | `quantidade` de ações, preço de exercício em `preco` e a ação em `novo_ticker` |
@@ -214,7 +215,8 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora futuros, termo, aluguel de ações, venda a descoberto, FI-Infra, FIP, FIDC, ETFs
+Ficam de fora futuros, termo, a remuneração do aluguel de ações, a venda de direitos de
+subscrição, venda a descoberto, FI-Infra, FIP, FIDC, ETFs
 de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
 **recusa e avisa**, em vez de calcular errado em silêncio.
 
