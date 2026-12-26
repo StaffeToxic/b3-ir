@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from b3_ir import rules
+from b3_ir.foreign_rules import FOREIGN_RULES
 
 ROOT = Path(__file__).resolve().parents[1] / "legislacao"
 NORMS = sorted(p for p in ROOT.rglob("*.md") if p.name != "README.md")
@@ -37,7 +38,7 @@ def front_matter(path: Path) -> dict[str, str]:
 
 def cited_ids() -> set[str]:
     ids = set()
-    for versions in rules.RULES.values():
+    for versions in [*rules.RULES.values(), FOREIGN_RULES]:
         for rule in versions:
             for kind, number, year in CITATION.findall(rule.source):
                 ids.add(f"{PREFIX[kind]}-{number.replace('.', '')}-{year}")

@@ -5,6 +5,14 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.12.0] - 2026-12-26
+
+### Adicionado
+
+- **Investimentos no exterior**: `b3-ir exterior` e uma aba na página calculam o imposto anual de 15%
+  sobre ações, ETFs, dividendos e juros, com o câmbio oficial de cada data, perdas de anos anteriores e
+  o imposto pago lá fora. Entram por um CSV próprio.
+
 ## [0.11.0] - 2026-12-26
 
 ### Adicionado

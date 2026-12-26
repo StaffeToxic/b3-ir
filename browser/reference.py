@@ -45,6 +45,7 @@ def main(out: Path) -> None:
     (out / "example.csv").write_bytes((REPO / "examples" / "operacoes.csv").read_bytes())
     crypto = REPO / "examples" / "criptoativos.csv"
     (out / "crypto.csv").write_bytes(crypto.read_bytes())
+    (out / "foreign.csv").write_bytes((REPO / "examples" / "exterior.csv").read_bytes())
     statement(out / "statement.xlsx")
     (out / "note.pdf").write_bytes(
         note_pdf(
