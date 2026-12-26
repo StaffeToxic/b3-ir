@@ -7,6 +7,7 @@ versionado. O formato segue o do projeto
 
 | Norma | Arquivo | Usada para |
 |---|---|---|
+| Lei 7.713/1988 | [federal/leis/1988/lei-7713-1988.md](federal/leis/1988/lei-7713-1988.md) | Custo médio de títulos e valores mobiliários (art. 16, § 2º) |
 | Lei 8.668/1993 | [federal/leis/1993/lei-8668-1993.md](federal/leis/1993/lei-8668-1993.md) | Alíquota de FII |
 | Lei 8.981/1995 | [federal/leis/1995/lei-8981-1995.md](federal/leis/1995/lei-8981-1995.md) | Custo médio, compensação de perdas |
 | Lei 9.249/1995 | [federal/leis/1995/lei-9249-1995.md](federal/leis/1995/lei-9249-1995.md) | Dividendos isentos (art. 10); IRRF sobre JCP (art. 9º, § 2º) |
@@ -15,9 +16,11 @@ versionado. O formato segue o do projeto
 | Lei 9.779/1999 | [federal/leis/1999/lei-9779-1999.md](federal/leis/1999/lei-9779-1999.md) | Redação atual do art. 18 da Lei 8.668 (FII) |
 | Lei 9.959/2000 | [federal/leis/2000/lei-9959-2000.md](federal/leis/2000/lei-9959-2000.md) | Day trade: definição e IRRF de 1% |
 | Lei 11.033/2004 | [federal/leis/2004/lei-11033-2004.md](federal/leis/2004/lei-11033-2004.md) | Alíquotas, IRRF de 0,005%, isenção de R$ 20 mil |
+| Lei 14.754/2023 | [federal/leis/2023/lei-14754-2023.md](federal/leis/2023/lei-14754-2023.md) | Aplicações financeiras no exterior (arts. 2º a 4º, 9º e 15) |
 | Lei 15.270/2025 | [federal/leis/2025/lei-15270-2025.md](federal/leis/2025/lei-15270-2025.md) | Retenção sobre dividendos a partir de 2026 |
 | LC 224/2025 | [federal/leis-complementares/2025/lcp-224-2025.md](federal/leis-complementares/2025/lcp-224-2025.md) | IRRF sobre JCP de 17,5% a partir de 2026 (arts. 8º e 14, III) |
 | IN RFB 1.585/2015 | [rfb/instrucoes-normativas/2015/in-rfb-1585-2015.md](rfb/instrucoes-normativas/2015/in-rfb-1585-2015.md) | Regulamentação da renda variável |
+| IN RFB 2.180/2024 | [rfb/instrucoes-normativas/2024/in-rfb-2180-2024.md](rfb/instrucoes-normativas/2024/in-rfb-2180-2024.md) | Aplicações financeiras no exterior (arts. 8º a 12 e 57) |
 
 ## Metadados
 
