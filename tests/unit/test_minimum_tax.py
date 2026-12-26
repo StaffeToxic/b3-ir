@@ -4,12 +4,15 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from b3_ir.domain.classify import classify
 from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.minimum_tax import (
     NO_REDUCTION,
     ExchangeIncome,
+    MinimumTax,
     OtherAmounts,
     exchange_income,
     minimum_tax,
@@ -125,3 +128,21 @@ def test_what_the_files_tell() -> None:
 def test_there_was_no_minimum_tax_before_2026() -> None:
     with pytest.raises(UnsupportedOperationError, match="a partir de 2026"):
         exchange_income([], [], 2025)
+
+
+amounts = st.decimals(min_value=0, max_value=10**9, places=2)
+
+
+@given(income=amounts, more=amounts, paid=amounts, withheld=amounts)
+def test_properties(income: Decimal, more: Decimal, paid: Decimal, withheld: Decimal) -> None:
+    def tax(value: Decimal) -> MinimumTax:
+        other = OtherAmounts(value, return_tax=paid, dividend_withholding=withheld)
+        return minimum_tax(exchange(), other, 2026)
+
+    low, high = tax(income), tax(income + more)
+    # The text of the law, written another way: REND/60.000 - 10, in percent.
+    percent = min(max(income / 60000 - 10, ZERO), D(10))
+    assert abs(low.gross_tax - income * percent / 100) <= D("0.01")
+    assert ZERO <= low.gross_tax <= high.gross_tax
+    assert ZERO <= low.tax_due <= high.tax_due
+    assert low.balance == low.tax_due - withheld

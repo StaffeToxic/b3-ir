@@ -1,6 +1,6 @@
 # Feature Specification: browser version
 
-**Feature Branch**: `feat/browser-version` | **Created**: 2026-12-25 | **Status**: Implemented, published
+**Feature Branch**: `feat/browser-version` | **Created**: 2026-12-25 | **Status**: Implemented (v0.4.0), published
 
 **Input**: use b3-ir by opening a link, without installing anything and without the files
 leaving the computer.

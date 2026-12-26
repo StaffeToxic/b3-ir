@@ -5,6 +5,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-25
+
 ### Adicionado
 - Versão para navegador (`browser/`): o mesmo cálculo em uma página estática, sem instalar nada
   e sem enviar os arquivos, com leitura de PDF e uso sem internet. Em
@@ -127,6 +129,7 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.4.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.4.0
 [0.3.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.2.0
 [0.1.1]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.1.1

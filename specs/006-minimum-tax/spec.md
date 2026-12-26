@@ -1,6 +1,6 @@
 # Feature Specification: minimum tax on high incomes (IRPFM)
 
-**Feature Branch**: `feat/minimum-tax` | **Created**: 2026-12-25 | **Status**: Implemented
+**Feature Branch**: `feat/minimum-tax` | **Created**: 2026-12-25 | **Status**: Implemented (v0.4.0)
 
 **Input**: issue 7. From calendar year 2026, who receives more than R$ 600 mil in a year owes a
 minimum tax (Lei 9.250/1995, art. 16-A, included by Lei 15.270/2025).
