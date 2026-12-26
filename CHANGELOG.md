@@ -5,6 +5,17 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-25
+
+### Adicionado
+- **Direito comprado e exercido**: o valor pago pelo direito soma ao custo da ação ou cota. Também
+  vale para quem não tinha o ativo antes.
+
+### Corrigido
+- Um direito comprado e vencido não empresta mais o custo a outro, de uma emissão posterior com o
+  mesmo código.
+- Uma subscrição feita depois de vender todas as ações ou cotas não é mais recusada.
+
 ## [0.6.0] - 2026-12-25
 
 ### Adicionado
@@ -151,6 +162,7 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.7.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.7.0
 [0.6.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.6.0
 [0.5.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.5.0
 [0.4.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.4.0
