@@ -236,6 +236,9 @@ Também há limites que você precisa conhecer:
   nota inteira é recusada, com os dois valores; lance esses negócios pelo CSV.
 - **Nomes dos campos da declaração:** são os de 2026. Para os anos seguintes, a página avisa
   que eles podem mudar.
+- **Arquivo da declaração (.DEC):** o b3-ir não lê nem compara. A Receita publicou a descrição
+  desse arquivo só até a declaração de 2023, e ler os mais novos por aproximação poderia apontar
+  diferenças que não existem. Use `b3-ir declaracao` para conferir cada valor e o campo dele.
 - **Opções:** entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
   recusada, porque ainda não houve uma nota real para conferir a leitura.
 - **Pontos em que a lei não é clara:** aparecem como `UNVERIFIED` ou como aviso, para você
