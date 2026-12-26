@@ -215,9 +215,8 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora futuros, termo, a remuneração do aluguel de ações, a venda de direitos de
-subscrição, venda a descoberto, FI-Infra, FIP, FIDC, ETFs
-de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
+Ficam de fora futuros, termo, a remuneração do aluguel de ações, venda a descoberto, FI-Infra,
+FIP, FIDC, ETFs de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
 **recusa e avisa**, em vez de calcular errado em silêncio.
 
 Também há limites que você precisa conhecer:

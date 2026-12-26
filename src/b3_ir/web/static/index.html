@@ -128,7 +128,7 @@
   tr:hover td { background: var(--chrome); }
   .neg { color: var(--bad); } .pos { color: var(--good); }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 3px 8px; border-radius: var(--pill); text-transform: uppercase; }
-  .tag.acao { background: #eef2ff; color: #3730a3; } .tag.fii { background: #ecfdf5; color: #065f46; } .tag.etf { background: #fef3f2; color: #9f1239; } .tag.bdr { background: #fef9e7; color: #854d0e; } .tag.fiagro { background: #f0fdf4; color: #3f6212; } .tag.opcao { background: #f5f3ff; color: #6b21a8; }
+  .tag.acao { background: #eef2ff; color: #3730a3; } .tag.fii { background: #ecfdf5; color: #065f46; } .tag.etf { background: #fef3f2; color: #9f1239; } .tag.bdr { background: #fef9e7; color: #854d0e; } .tag.fiagro { background: #f0fdf4; color: #3f6212; } .tag.opcao { background: #f5f3ff; color: #6b21a8; } .tag.direito { background: #ecfeff; color: #155e75; }
   .explain td { padding-top: 0; }
   .explain summary { cursor: pointer; font-weight: 600; font-size: 13px; }
   .explain pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; margin: 10px 0 4px; }
@@ -226,7 +226,7 @@
       --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
     }
     .card.dark { background: #26302b; }
-    .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; }
+    .tag.acao { background: #272c52; color: #b9c2ff; } .tag.fii { background: #12352a; color: #7fe0bb; } .tag.etf { background: #45202b; color: #ffb0c0; } .tag.bdr { background: #40350f; color: #f5d98a; } .tag.fiagro { background: #26370f; color: #c5e38c; } .tag.opcao { background: #38235a; color: #dcc2ff; } .tag.direito { background: #0f3640; color: #9be3f2; }
   }
   @media print {
     @page { size: A4; margin: 16mm; }
@@ -392,8 +392,8 @@ const money = (s) => brl.format(Number(s || 0));
 const num = (s) => Number(s || 0);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dateBR = (iso) => iso.split("-").reverse().join("/");
-const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade" };
-const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção" };
+const CATEGORY = { acoes_comum: "Ações", acoes_day_trade: "Ações · day trade", etf_comum: "ETFs", etf_day_trade: "ETFs · day trade", fii: "FIIs", bdr_comum: "BDRs", bdr_day_trade: "BDRs · day trade", fiagro: "Fiagros", opcoes_comum: "Opções", opcoes_day_trade: "Opções · day trade", direitos_comum: "Direitos", direitos_day_trade: "Direitos · day trade" };
+const CLASS = { acao: "Ação", fii: "FII", etf: "ETF", bdr: "BDR", fiagro: "Fiagro", opcao: "Opção", direito: "Direito" };
 const GROUP = { comum: "Comum", day_trade: "Day trade", fii: "FII e Fiagro" };
 const INCOME = { dividendo: "Dividendos", jcp: "JCP", rendimento_fii: "FII e Fiagro" };
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];

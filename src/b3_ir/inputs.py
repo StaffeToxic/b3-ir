@@ -25,10 +25,11 @@ from b3_ir.domain.models import (
     Operation,
     OptionEvent,
     PriorLoss,
+    Side,
     TickerChange,
 )
 from b3_ir.errors import B3IRError, ParseError, UnsupportedOperationError
-from b3_ir.parsers.b3_statements import Settlement, parse_b3_statement
+from b3_ir.parsers.b3_statements import RightTransfer, Settlement, parse_b3_statement
 from b3_ir.parsers.csv_ops import parse_operations_csv
 from b3_ir.parsers.dedup import deduplicate, deduplicate_events, merge_files
 from b3_ir.parsers.sinacor import parse_sinacor
@@ -79,6 +80,7 @@ class _PerFile:
     notes: dict[tuple[object, ...], list[Operation]] = field(default_factory=dict)
     statements: list[list[Operation]] = field(default_factory=list)
     settlements: list[Settlement] = field(default_factory=list)
+    right_transfers: list[RightTransfer] = field(default_factory=list)
     typed_events: list[list[LedgerEvent]] = field(default_factory=list)
     statement_events: list[list[CorporateEvent]] = field(default_factory=list)
     prior_losses: list[list[PriorLoss]] = field(default_factory=list)
@@ -133,6 +135,7 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
                 statement = parse_b3_statement(path)
                 per_file.statements.append(statement.operations)
                 per_file.settlements.extend(statement.settlements)
+                per_file.right_transfers.extend(statement.right_transfers)
                 per_file.statement_events.append(statement.events)
                 per_file.income.append(statement.income)
                 inputs.unsupported.extend(statement.unsupported)
@@ -183,6 +186,7 @@ def _merge(inputs: Inputs, per_file: _PerFile) -> None:
     inputs.warnings.extend(report)
     inputs.warnings.extend(_credit_date_warnings(inputs))
     inputs.warnings.extend(_missing_trade_warnings(inputs.operations, per_file.settlements))
+    inputs.unsupported.extend(_missing_rights(inputs.operations, per_file.right_transfers))
 
 
 def _credit_date_warnings(inputs: Inputs) -> list[str]:
@@ -227,6 +231,25 @@ def _missing_trade_warnings(
         "o extrato de Movimentação mostra compras ou vendas que não estão nos outros arquivos "
         f"({', '.join(sorted(missing))}); envie também o extrato de Negociação ou as notas do "
         "período"
+    ]
+
+
+def _missing_rights(
+    operations: Sequence[Operation], transfers: Sequence[RightTransfer]
+) -> list[str]:
+    """Rights that changed hands without a trade in the other files: the tax is missing."""
+    return [
+        f"{item.source}: {'venda' if item.side is Side.SELL else 'compra'} do direito de "
+        f"subscrição {item.ticker} sem o valor. O lucro da venda paga imposto: envie o extrato de "
+        "Negociação ou a nota, ou lance o negócio no CSV. Venda fora da bolsa segue outra regra e "
+        "não é calculada"
+        for item in transfers
+        if not any(
+            op.ticker == item.ticker
+            and op.side is item.side
+            and abs(op.trade_date - item.date) <= SETTLEMENT_WINDOW
+            for op in operations
+        )
     ]
 
 

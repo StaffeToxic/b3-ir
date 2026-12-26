@@ -81,9 +81,10 @@ def test_steps_of_a_subscription_are_one_note(tmp_path: Path) -> None:
     assert "ABCD12, ABCD13" in note
 
 
-def test_sold_right_is_refused(tmp_path: Path) -> None:
-    result = read(tmp_path, row("Debito", "01/03/2026", "Cessão de Direitos", "ABCD12", 4))
-    assert "tributado" in result.unsupported[0]
+def test_sold_right_without_its_trade_is_refused(tmp_path: Path) -> None:
+    sold = row("Debito", "01/03/2026", "Cessão de Direitos", "ABCD12", 4)
+    path = xlsx(tmp_path, [MOVEMENT_HEADER, sold])
+    assert "O lucro da venda paga imposto" in load_inputs([path]).unsupported[0]
 
 
 def test_lending_is_not_a_missing_trade(tmp_path: Path) -> None:

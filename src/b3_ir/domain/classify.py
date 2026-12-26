@@ -13,6 +13,7 @@ from b3_ir.domain.models import AssetClass, Operation, Side, TradeType
 from b3_ir.domain.option_codes import is_option
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO
+from b3_ir.rules import UNVERIFIED
 
 # Tickers ending in 11 can be FIIs, ETFs or stock units. Known ETFs and units are
 # listed here; any other *11 ticker is treated as FII with a warning, and the user
@@ -34,6 +35,8 @@ KNOWN_UNITS = frozenset(
 _STOCK = re.compile(r"^[A-Z]{4}([3-8])$")
 _BDR = re.compile(r"^[A-Z0-9]{4}3[1-9]$")
 _ELEVEN = re.compile(r"^[A-Z]{4}11$")
+_STOCK_RIGHT = re.compile(r"^[A-Z]{4}[12]$")
+_FUND_RIGHT = re.compile(r"^[A-Z]{4}12$")
 
 
 def asset_class_of(
@@ -47,8 +50,12 @@ def asset_class_of(
     """
     if refused and ticker in refused:
         raise UnsupportedOperationError(ticker, refused[ticker])
+    base = f"{ticker[:4]}11"
     if overrides and ticker in overrides:
-        return overrides[ticker], None
+        asset_class = overrides[ticker]
+        if asset_class is AssetClass.RIGHT and overrides.get(base) is AssetClass.FIAGRO:
+            return asset_class, _fiagro_right(ticker)
+        return asset_class, None
     if _STOCK.match(ticker) or ticker in KNOWN_UNITS:
         return AssetClass.STOCK, None
     if ticker in KNOWN_ETFS:
@@ -57,9 +64,27 @@ def asset_class_of(
         return AssetClass.BDR, None
     if _ELEVEN.match(ticker):
         return AssetClass.FII, f"{ticker} classificado como FII por heurística; confirme"
+    if _STOCK_RIGHT.match(ticker):
+        return AssetClass.RIGHT, None
+    if _FUND_RIGHT.match(ticker):
+        if refused and base in refused:
+            raise UnsupportedOperationError(ticker, refused[base])
+        if overrides and overrides.get(base) is AssetClass.FIAGRO:
+            return AssetClass.RIGHT, _fiagro_right(ticker)
+        return (
+            AssetClass.RIGHT,
+            f"{ticker} classificado como direito de subscrição pelo código; confirme",
+        )
     if is_option(ticker):
         return AssetClass.OPTION, None
     raise UnsupportedOperationError(ticker, "classe de ativo fora do escopo")
+
+
+def _fiagro_right(ticker: str) -> str:
+    return (
+        f"{UNVERIFIED}: {ticker}: direito de Fiagro calculado como o de FII (15%); a Solução de "
+        "Consulta Cosit 166/2021 só cita direitos de FII e de ações"
+    )
 
 
 def _broker_key(op: Operation) -> str:
