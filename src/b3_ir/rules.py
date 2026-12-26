@@ -242,6 +242,15 @@ _RULES: tuple[Rule, ...] = (
         description="Prêmio é resultado ao encerrar ou vencer; no exercício, compõe o ativo.",
     ),
     Rule(
+        "futures_result",
+        "sum_of_daily_adjustments_at_closing",
+        "Lei 11.051/2004, art. 32, §§ 1º e 2º, II; IN RFB 1.585/2015, arts. 57 e 61",
+        _SINCE,
+        None,
+        verified=True,
+        description="Futuros: soma dos ajustes diários, no mês em que a posição é encerrada.",
+    ),
+    Rule(
         "subscription_right_sale",
         "common_gain_without_exemption",
         "Solução de Consulta Cosit 166/2021; IN RFB 1.585/2015, arts. 57 e 58",

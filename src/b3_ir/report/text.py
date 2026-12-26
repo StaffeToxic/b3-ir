@@ -19,6 +19,8 @@ _CATEGORY_LABELS = {
     Category.OPTION_DAY: "Opções (day trade)",
     Category.RIGHT_SWING: "Direitos (comum)",
     Category.RIGHT_DAY: "Direitos (day trade)",
+    Category.FUTURE_SWING: "Futuros (comum)",
+    Category.FUTURE_DAY: "Futuros (day trade)",
     Category.FII: "FIIs",
     Category.FIAGRO: "Fiagros",
 }

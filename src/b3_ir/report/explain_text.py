@@ -65,7 +65,9 @@ def explanation_report(explanation: MonthExplanation, incomplete: bool = False) 
     if not explanation.trades:
         lines += ["", *_no_sales(explanation, name, incomplete)]
         return "\n".join(lines)
-    lines += ["", "1. Vendas e opções encerradas no mês"]
+    futures = any(trade.asset_class is AssetClass.FUTURE for trade in explanation.trades)
+    sold = "Vendas, opções e futuros encerrados" if futures else "Vendas e opções encerradas"
+    lines += ["", f"1. {sold} no mês"]
     for trade in explanation.trades:
         lines += _trade(trade)
     lines.append("  O custo soma as compras e as taxas; em operações comuns, vale o preço médio.")
@@ -75,6 +77,8 @@ def explanation_report(explanation: MonthExplanation, incomplete: bool = False) 
         f"  {_CATEGORY_LABELS[c.category]}: {_result(c.result)}" for c in explanation.categories
     ]
     lines += ["", "3. Isenção para vendas pequenas de ações", *_exemption(explanation.exemption)]
+    if futures:
+        lines.append("  Contratos futuros também não têm essa isenção.")
     lines += ["", "4. Prejuízos anteriores e imposto"]
     for bucket in explanation.buckets:
         lines += _bucket(bucket)
@@ -103,6 +107,8 @@ def _trade(trade: TradeStep) -> list[str]:
         return _unknown_cost_trade(trade)
     if trade.asset_class is AssetClass.OPTION:
         return _option_trade(trade)
+    if trade.asset_class is AssetClass.FUTURE:
+        return _future_trade(trade)
     if trade.trade_type is TradeType.DAY:
         kind = "day trade (compra e venda no mesmo dia)"
     elif trade.exercise:
@@ -135,6 +141,15 @@ def _option_trade(trade: TradeStep) -> list[str]:
         head,
         f"    prêmio recebido de {brl(trade.sale_value)}, prêmio pago e taxas de "
         f"{brl(trade.cost_basis)}: {_result(trade.result)}",
+    ]
+
+
+def _future_trade(trade: TradeStep) -> list[str]:
+    kind = "day trade" if trade.trade_type is TradeType.DAY else "posição encerrada"
+    return [
+        f"  {trade.date:%d/%m/%Y}  {trade.ticker}, contrato futuro, {kind}",
+        f"    ajustes somados de {brl(trade.sale_value)}, taxas de {brl(trade.cost_basis)}: "
+        f"{_result(trade.result)}",
     ]
 
 

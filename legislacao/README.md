@@ -15,6 +15,7 @@ versionado. O formato segue o do projeto
 | Lei 9.779/1999 | [federal/leis/1999/lei-9779-1999.md](federal/leis/1999/lei-9779-1999.md) | Redação atual do art. 18 da Lei 8.668 (FII) |
 | Lei 9.959/2000 | [federal/leis/2000/lei-9959-2000.md](federal/leis/2000/lei-9959-2000.md) | Day trade: definição e IRRF de 1% |
 | Lei 11.033/2004 | [federal/leis/2004/lei-11033-2004.md](federal/leis/2004/lei-11033-2004.md) | Alíquotas, IRRF de 0,005%, isenção de R$ 20 mil |
+| Lei 11.051/2004 | [federal/leis/2004/lei-11051-2004.md](federal/leis/2004/lei-11051-2004.md) | Contratos futuros: o resultado conta no encerramento da posição (art. 32, § 2º, II) |
 | Lei 15.270/2025 | [federal/leis/2025/lei-15270-2025.md](federal/leis/2025/lei-15270-2025.md) | Retenção sobre dividendos a partir de 2026 |
 | LC 224/2025 | [federal/leis-complementares/2025/lcp-224-2025.md](federal/leis-complementares/2025/lcp-224-2025.md) | IRRF sobre JCP de 17,5% a partir de 2026 (arts. 8º e 14, III) |
 | IN RFB 1.585/2015 | [rfb/instrucoes-normativas/2015/in-rfb-1585-2015.md](rfb/instrucoes-normativas/2015/in-rfb-1585-2015.md) | Regulamentação da renda variável |

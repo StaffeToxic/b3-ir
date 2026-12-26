@@ -29,9 +29,11 @@ from pathlib import Path
 from typing import Any
 
 from b3_ir.domain.classify import ASSET_OF_RIGHT
+from b3_ir.domain.future_entries import is_future
 from b3_ir.domain.models import CorporateEvent, EventKind, IncomeEntry, IncomeKind, Operation, Side
 from b3_ir.errors import ParseError
 from b3_ir.money import ZERO, brl_text, parse_number, to_decimal, within_limit
+from b3_ir.parsers.future_rows import FutureTrade
 
 SETTLEMENT_DAYS = 2
 CENT = Decimal("0.01")
@@ -146,6 +148,7 @@ class StatementParseResult:
     settlements: list[Settlement] = field(default_factory=list)
     right_transfers: list[RightTransfer] = field(default_factory=list)
     fraction_sales: list[FractionSale] = field(default_factory=list)
+    future_trades: list[FutureTrade] = field(default_factory=list)
     events: list[CorporateEvent] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
@@ -270,6 +273,11 @@ def _parse_trades(
         try:
             market = _key(_cell(row, cols, "mercado"))
             if market not in _SPOT_MARKETS and not market.startswith(_OPTION_MARKETS):
+                code = str(_cell(row, cols, "ticker") or "").strip().upper()
+                if is_future(code):
+                    day = _date(_cell(row, cols, "data"))
+                    result.future_trades.append(FutureTrade(day, code))
+                    continue
                 result.unsupported.append(f"{label}: mercado '{market}' fora do escopo")
                 continue
             kind = _key(_cell(row, cols, "tipo"))

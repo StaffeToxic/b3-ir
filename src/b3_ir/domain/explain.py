@@ -238,7 +238,11 @@ def _refs(on: date, *rule_ids: str) -> tuple[RuleRef, ...]:
 
 
 def _trade(item: RealizedResult, on: date) -> TradeStep:
-    if item.trade_type is TradeType.DAY:
+    if item.asset_class is AssetClass.FUTURE:
+        rule_ids = ["futures_result"]
+        if item.trade_type is TradeType.DAY:
+            rule_ids.append("day_trade_matching")
+    elif item.trade_type is TradeType.DAY:
         rule_ids = ["day_trade_matching"]
     elif item.asset_class is AssetClass.OPTION:
         rule_ids = ["option_premium"]
@@ -309,7 +313,7 @@ def _buckets(
             [replace(item, irrf=ZERO) for item in own],
             CarryState(losses=((bucket, opening),)),
         )
-        result = sum((assessment.results[c] for c in categories), ZERO)
+        result = sum((assessment.results.get(c, ZERO) for c in categories), ZERO)
         if bucket == BUCKET_COMMON:
             result -= assessment.exempt
         closing = assessment.loss_balances[bucket]

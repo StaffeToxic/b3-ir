@@ -148,6 +148,18 @@ NORMAS = (
         "planalto-html",
     ),
     Norma(
+        "lei-11051-2004",
+        "Lei",
+        "11.051",
+        "2004-12-29",
+        "Presidência da República",
+        "federal/leis",
+        "Lei nº 11.051, de 29 de dezembro de 2004",
+        "",
+        "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11051.htm",
+        "planalto-html",
+    ),
+    Norma(
         "lei-15270-2025",
         "Lei",
         "15.270",

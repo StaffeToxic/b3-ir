@@ -12,6 +12,8 @@ from pathlib import Path
 
 from b3_ir.catalog import load_catalog
 from b3_ir.domain.classify import asset_class_of, classify, right_of
+from b3_ir.domain.future_entries import FutureEntry
+from b3_ir.domain.futures import refuse_broken
 from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import (
     AssetClass,
@@ -38,6 +40,7 @@ from b3_ir.parsers.b3_statements import (
 )
 from b3_ir.parsers.csv_ops import parse_operations_csv
 from b3_ir.parsers.dedup import deduplicate, deduplicate_events, merge_files
+from b3_ir.parsers.future_rows import FutureTrade, missing_futures
 from b3_ir.parsers.sinacor import parse_sinacor
 from b3_ir.rules import UNVERIFIED
 
@@ -90,6 +93,7 @@ class _PerFile:
     settlements: list[Settlement] = field(default_factory=list)
     right_transfers: list[RightTransfer] = field(default_factory=list)
     fraction_sales: list[FractionSale] = field(default_factory=list)
+    future_trades: list[FutureTrade] = field(default_factory=list)
     typed_events: list[list[LedgerEvent]] = field(default_factory=list)
     statement_events: list[list[CorporateEvent]] = field(default_factory=list)
     prior_losses: list[list[PriorBalance]] = field(default_factory=list)
@@ -146,6 +150,7 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
                 per_file.settlements.extend(statement.settlements)
                 per_file.right_transfers.extend(statement.right_transfers)
                 per_file.fraction_sales.extend(statement.fraction_sales)
+                per_file.future_trades.extend(statement.future_trades)
                 per_file.statement_events.append(statement.events)
                 per_file.income.append(statement.income)
                 inputs.unsupported.extend(statement.unsupported)
@@ -163,9 +168,20 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
             continue
         inputs.ignored.append(path.name)
     _merge(inputs, per_file)
+    futures = _take_futures(inputs)
     _drop_unsupported(inputs)
     _set_aside_unbalanced(inputs)
+    inputs.events.extend(futures)
     return inputs
+
+
+def _take_futures(inputs: Inputs) -> list[FutureEntry]:
+    """Take the futures out of the events: they do not depend on any other asset."""
+    futures = [event for event in inputs.events if isinstance(event, FutureEntry)]
+    inputs.events = [event for event in inputs.events if not isinstance(event, FutureEntry)]
+    kept, problems = refuse_broken(futures)
+    inputs.unsupported.extend(problems)
+    return kept
 
 
 def _merge(inputs: Inputs, per_file: _PerFile) -> None:
@@ -201,6 +217,8 @@ def _merge(inputs: Inputs, per_file: _PerFile) -> None:
     inputs.warnings.extend(_missing_purchases([i for i in missing if i.side is Side.BUY]))
     inputs.unsupported.extend(_missing_rights(inputs.operations, per_file.right_transfers))
     inputs.unsupported.extend(_missing_fractions(inputs.operations, per_file.fraction_sales))
+    futures = [event for event in inputs.events if isinstance(event, FutureEntry)]
+    inputs.unsupported.extend(missing_futures(per_file.future_trades, futures))
 
 
 def _credit_date_warnings(inputs: Inputs) -> list[str]:
