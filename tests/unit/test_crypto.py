@@ -299,7 +299,7 @@ BUY = "02/01/2026;compra;BTC;1;5000;;brasil;;"
 @pytest.mark.parametrize(
     ("rows", "message"),
     [
-        ((BUY, "03/01/2026;venda;BTC;1,1;9000;;brasil;;"), "falta uma compra"),
+        ((BUY, "03/01/2026;venda;BTC;1,1;9000;;brasil;;"), "saíram 1,1; falta uma compra"),
         ((BUY, "01/01/2026;compra;BTC;1;5000;;brasil;;"), "ordene o arquivo"),
         ((BUY, "03/01/2026;saldo_inicial;BTC;1;9000;;brasil;;"), "só um dos dois"),
         (("02/01/2026;saldo_inicial;BTC;1;9000;;brasil;;", BUY), "fim do dia"),

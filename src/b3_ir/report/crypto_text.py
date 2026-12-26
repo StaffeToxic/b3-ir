@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from b3_ir.domain.crypto import CryptoMonth, CryptoSale, CryptoYear
+from b3_ir.domain.crypto import CryptoMonth, CryptoSale, CryptoYear, quantity_text
 from b3_ir.report.json_out import to_jsonable
-from b3_ir.report.text import _quantity, brl
+from b3_ir.report.text import brl
 
 
 def crypto_json(result: CryptoYear) -> dict[str, Any]:
@@ -19,7 +19,7 @@ def _sale(sale: CryptoSale) -> str:
     what = f"troca por {sale.swapped_for}" if sale.swapped_for else "venda"
     label = "prejuízo" if sale.gain < 0 else "ganho"
     return (
-        f"  {sale.date:%d/%m} {what} de {_quantity(sale.quantity)} {sale.asset}: "
+        f"  {sale.date:%d/%m} {what} de {quantity_text(sale.quantity)} {sale.asset}: "
         f"{brl(sale.value)}, custo {brl(sale.cost)}, {label} {brl(abs(sale.gain))}"
     )
 
@@ -51,7 +51,7 @@ def crypto_report(result: CryptoYear) -> str:
             code = f"código {held.code}" if held.code else "código 02, 10 ou 99: confira"
             note = "" if held.in_return else "; custo abaixo do mínimo para declarar"
             lines.append(
-                f"  {held.asset}: {_quantity(held.quantity)}, custo {brl(held.total_cost)} "
+                f"  {held.asset}: {quantity_text(held.quantity)}, custo {brl(held.total_cost)} "
                 f"({code}{note})"
             )
         blocks.append("\n".join(lines))

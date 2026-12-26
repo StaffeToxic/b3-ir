@@ -27,6 +27,11 @@ from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text, quantize_cents
 
 
+def quantity_text(value: Decimal) -> str:
+    """Every digit, with a decimal comma: 0.50 is "0,5"."""
+    return f"{value.normalize():f}".replace(".", ",")
+
+
 class CryptoKind(StrEnum):
     BUY = "compra"
     SELL = "venda"
@@ -191,8 +196,8 @@ class _Book:
         if row.quantity > held.quantity:
             raise UnsupportedOperationError(
                 f"{row.kind} de {row.asset} em {row.date:%d/%m/%Y} ({row.source})",
-                f"o saldo no Brasil é {held.quantity.normalize():f} e saíram "
-                f"{row.quantity.normalize():f}; falta uma compra ou um saldo_inicial. "
+                f"o saldo no Brasil é {quantity_text(held.quantity)} e saíram "
+                f"{quantity_text(row.quantity)}; falta uma compra ou um saldo_inicial. "
                 "Criptoativo que veio do exterior ainda não é calculado",
             )
         everything = row.quantity == held.quantity
