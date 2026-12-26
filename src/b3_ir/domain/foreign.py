@@ -40,9 +40,9 @@ _COUNTRY_ALIASES = {
 }
 
 OUT_OF_SCOPE = (
-    "ficam fora desta conta: dinheiro parado em conta sem rendimento (em regra, a variação do dólar não "
-    "paga imposto, mas a conta entra na declaração), moeda em espécie, criptoativos, empresas "
-    "que você controla no exterior e trusts"
+    "ficam fora desta conta: dinheiro parado em conta sem rendimento (em regra, a variação do "
+    "dólar não paga imposto, mas a conta entra na declaração), moeda em espécie, criptoativos, "
+    "empresas que você controla no exterior e trusts"
 )
 
 
