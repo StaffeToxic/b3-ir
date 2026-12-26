@@ -20,7 +20,7 @@ the exceptions listed under UNVERIFIED.
 | R11 | Crypto kept by an investor who lives in Brazil, without an intermediary, is not abroad | P&R 473; P&R on Lei 14.754, question 19 | VERIFIED |
 | R12 | Return: group 08, at acquisition cost, one item per kind, when that kind cost R$ 5,000 or more. Codes 01 (BTC), 02 (altcoins), 03 (stablecoins), 10 (NFT), 99 (others) | P&R 473 | VERIFIED |
 | R13 | Monthly report by the investor for operations outside a Brazilian exchange, until June 2026: above R$ 30,000 in the month | IN RFB 1.888/2019; P&R 473 | VERIFIED |
-| R14 | The same from July 2026, in the DeCripto: above R$ 35,000 in the month, due on the last business day of the following month | IN RFB 2.291/2025, art. 5º, II and following | VERIFIED |
+| R14 | The same from July 2026, in the DeCripto: above R$ 35,000 in the month, due on the last business day of the following month | IN RFB 2.291/2025, arts. 5º, II and § 3º, 12, I, and 19, II | VERIFIED |
 
 URLs: [Lei 8.981](https://www.planalto.gov.br/ccivil_03/leis/l8981.htm),
 [Lei 9.250](https://www.planalto.gov.br/ccivil_03/leis/l9250.htm),
