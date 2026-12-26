@@ -27,6 +27,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from b3_ir.domain.classify import ASSET_OF_RIGHT
 from b3_ir.domain.models import CorporateEvent, EventKind, IncomeEntry, IncomeKind, Operation, Side
 from b3_ir.errors import ParseError
 from b3_ir.money import ZERO, brl_text, parse_number, to_decimal, within_limit
@@ -93,7 +94,6 @@ _LENDING_WINDOW = timedelta(days=5)
 _FIXED_INCOME = re.compile(r"(cdb|rdb|lc|lci|lca|lcd|lf|lig|cri|cra|deb) - |tesouro ")
 # Codes of rights and receipts, and the asset that each right gives.
 _RIGHT_OR_RECEIPT = re.compile(r"[A-Z0-9]{4}(1|2|9|10|12|13|14|15)")
-_ASSET_OF_RIGHT = {"1": "3", "2": "4", "12": "11"}
 
 
 def _key(text: object) -> str:
@@ -432,13 +432,13 @@ def _once_per_pair(items: list[_Movement], cols: dict[str, int]) -> list[_Moveme
 
 def _subscription(result: StatementParseResult, item: _Movement, cols: dict[str, int]) -> None:
     ending = item.ticker[4:]
-    if not _RIGHT_OR_RECEIPT.fullmatch(item.ticker) or ending not in _ASSET_OF_RIGHT:
+    if not _RIGHT_OR_RECEIPT.fullmatch(item.ticker) or ending not in ASSET_OF_RIGHT:
         result.unsupported.append(
             f"{item.label}: subscrição exercida de {item.ticker}: não sei qual ativo o direito "
             "dá; informe-a no CSV (tipo subscricao, com o preço pago em preco)"
         )
         return
-    asset = item.ticker[:4] + _ASSET_OF_RIGHT[ending]
+    asset = item.ticker[:4] + ASSET_OF_RIGHT[ending]
     quantity = _quantity(item, cols)
     price = _number(_cell(item.row, cols, "preco"))
     total = _number(_cell(item.row, cols, "valor"))
@@ -462,7 +462,7 @@ def _subscription(result: StatementParseResult, item: _Movement, cols: dict[str,
     )
     result.warnings.append(
         f"{item.label}: subscrição de {asset} somada à carteira em {item.day:%d/%m/%Y}, com o "
-        "preço pago; se você comprou o direito ou vendeu antes de receber o ativo, confira o "
+        "preço pago; se você vendeu antes de receber o ativo, confira o "
         "preço médio"
     )
 

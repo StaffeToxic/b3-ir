@@ -32,4 +32,16 @@ ALZR12), taxed at 20% as if it were a fund unit.
   understates the tax.
 - The ruling does not name Fiagro: its rights get the same rule, marked UNVERIFIED.
 - Sales outside the exchange are not covered by the ruling, nor by b3-ir.
-- The cost of a bought right that is exercised is not added to the asset.
+- No official text was found on the cost of a bought right that is exercised (FR-D06).
+
+## Exercised rights (v0.7.0)
+
+- **FR-D06**: When a subscription is exercised, the cost of the bought rights (average cost, fees
+  included) moves to the asset: the price paid is acquisition cost (IN RFB 1.585/2015, art. 58), as
+  art. 60, § 1º says of the premium of an exercised option. The warning is marked UNVERIFIED.
+- **FR-D07**: Rights may open the position of an asset the investor did not have, if all of the
+  exercised quantity was bought.
+- **FR-D08**: The code of a right is used again in later offers, so a purchase more than 90 days old
+  is taken as expired, with a warning. The 90 days are a choice of b3-ir, not a legal term.
+- Rights received for free and not all exercised must be typed as a purchase at 0; otherwise the
+  whole cost of the bought ones goes to the asset first.

@@ -37,6 +37,15 @@ _BDR = re.compile(r"^[A-Z0-9]{4}3[1-9]$")
 _ELEVEN = re.compile(r"^[A-Z]{4}11$")
 _STOCK_RIGHT = re.compile(r"^[A-Z]{4}[12]$")
 _FUND_RIGHT = re.compile(r"^[A-Z]{4}12$")
+# Ending of the code of a right -> ending of the asset it gives.
+ASSET_OF_RIGHT = {"1": "3", "2": "4", "12": "11"}
+_RIGHT_OF_ASSET = {asset: right for right, asset in ASSET_OF_RIGHT.items()}
+
+
+def right_of(ticker: str) -> str | None:
+    """Code of the right to subscribe ``ticker``: HGLG11 -> HGLG12."""
+    ending = _RIGHT_OF_ASSET.get(ticker[4:])
+    return ticker[:4] + ending if ending else None
 
 
 def asset_class_of(

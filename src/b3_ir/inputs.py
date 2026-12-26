@@ -11,7 +11,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from b3_ir.catalog import load_catalog
-from b3_ir.domain.classify import asset_class_of, classify
+from b3_ir.domain.classify import asset_class_of, classify, right_of
 from b3_ir.domain.ledger import build_ledger
 from b3_ir.domain.models import (
     AssetClass,
@@ -334,12 +334,27 @@ def _set_aside_unbalanced(inputs: Inputs) -> None:
         joined = groups.setdefault(first, {first}) | groups.setdefault(second, {second})
         for ticker in joined:
             groups[ticker] = joined
+    # A right may give cost, or the position itself, to the asset subscribed with it.
+    for event in inputs.events:
+        if isinstance(event, CorporateEvent) and event.kind is EventKind.SUBSCRIPTION:
+            right = right_of(event.ticker)
+            if right in groups and right not in groups[event.ticker]:
+                joined = groups[event.ticker] | groups[right]
+                for ticker in joined:
+                    groups[ticker] = joined
+    rights = {
+        op.ticker
+        for op in classify(inputs.operations, overrides)[0]
+        if op.asset_class is AssetClass.RIGHT
+    }
     broken: set[str] = set()
     for tickers in sorted({frozenset(group) for group in groups.values()}, key=sorted):
         operations, _ = classify((o for o in inputs.operations if o.ticker in tickers), overrides)
         try:
             build_ledger(operations, [e for e in inputs.events if e.ticker in tickers])
         except UnsupportedOperationError as exc:
+            # Rights do not depend on the history of the asset.
+            tickers -= rights
             broken |= tickers
             names = ", ".join(sorted(tickers))
             inputs.unsupported.append(
@@ -398,6 +413,9 @@ def _with_class(
                 f"{UNVERIFIED}: troca de {event.ticker} ({old_class}) por {ticker} ({new_class}): "
                 "a manutenção do custo entre classes diferentes não foi confirmada"
             )
+    elif isinstance(event, CorporateEvent) and event.kind is EventKind.SUBSCRIPTION:
+        ticker = event.ticker
+        event = replace(event, asset_class=classes[ticker])
     elif isinstance(event, OptionEvent) and event.underlying:
         ticker = event.underlying
         event = replace(event, underlying_class=classes[ticker])
