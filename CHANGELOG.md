@@ -5,8 +5,12 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.10.0] - 2026-12-26
+
 ### Adicionado
 
+- **Criptoativos mantidos no Brasil**: `b3-ir cripto` e uma aba na página calculam o imposto de cada
+  mês, a isenção de R$ 35 mil, o DARF e o custo para a declaração, a partir de um CSV próprio.
 - **Guias curtos no site**: vendas até R$ 20 mil, ações, FII, DARF atrasado, prejuízos e dividendos,
   com as fontes oficiais. Os exemplos são calculados pelo próprio b3-ir nos testes.
 

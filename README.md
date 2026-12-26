@@ -172,6 +172,29 @@ recusada: ainda não houve uma nota real para conferir a leitura.
 
 </details>
 
+<details>
+<summary><strong>Como lançar criptoativos</strong></summary>
+
+Criptoativos usam um CSV separado, como o de [`examples/criptoativos.csv`](examples/criptoativos.csv).
+Envie-o junto com os outros arquivos, e a página abre a aba **Criptoativos**.
+
+```text
+data;tipo;ativo;quantidade;valor;taxas;local;novo_ativo;nova_quantidade
+2026-01-12;compra;BTC;0,5;100000,00;200,00;brasil;;
+2026-08-20;troca;BTC;0,05;15000,00;0;brasil;ETH;1,5
+```
+
+- `tipo`: `compra`, `venda`, `troca` ou `saldo_inicial`.
+- `valor`: o total em reais, sem as taxas. Na troca, o valor de mercado no dia.
+- `local`: `brasil` (corretora brasileira), `propria` (carteira sua) ou `exterior`.
+- Ponha as linhas da data mais antiga para a mais nova, em um arquivo só.
+
+O b3-ir mostra o DARF de cada mês, a isenção de R$ 35 mil e o custo para a declaração. O que está em
+corretora no exterior tem outra regra e não é calculado. Staking, mineração e airdrop também não.
+Esses valores não entram nos lembretes, no pacote do contador nem no imposto mínimo.
+
+</details>
+
 ## Linha de comando
 
 | Comando | Para quê |
@@ -187,6 +210,7 @@ recusada: ainda não houve uma nota real para conferir a leitura.
 | `b3-ir declaracao` | Cada valor da declaração e o campo onde informar |
 | `b3-ir anual` | Dados da declaração em texto, JSON ou CSV |
 | `b3-ir pacote` | ZIP com planilhas e relatório para o contador |
+| `b3-ir cripto` | Imposto sobre criptoativos mantidos no Brasil |
 | `b3-ir fechar` | Saldo de 31/12 em CSV, para começar o ano seguinte |
 | `b3-ir calendario` | Lembretes dos DARFs a vencer, para a agenda |
 
@@ -204,6 +228,7 @@ b3-ir declaracao examples/operacoes.csv --ano 2026
 b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
 b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
 b3-ir calendario examples/operacoes.csv --saida darfs.ics
+b3-ir cripto examples/criptoativos.csv --ano 2026
 ```
 
 Trecho da saída de `mensal`:
@@ -223,8 +248,8 @@ confirmação ou item bloqueante na conferência. Os contratos estão em
 
 ## O que ele não calcula
 
-Ficam de fora futuros, termo, venda a descoberto, FI-Infra,
-FIP, FIDC, ETFs de renda fixa, renda fixa, criptoativos e ativos no exterior. Quando um deles aparece, o b3-ir
+Ficam de fora futuros, termo, venda a descoberto, FI-Infra, FIP, FIDC, ETFs de renda fixa, renda
+fixa e ativos no exterior, inclusive criptoativos. Quando um deles aparece, o b3-ir
 **recusa e avisa**, em vez de calcular errado em silêncio.
 
 Também há limites que você precisa conhecer:
@@ -276,7 +301,7 @@ O b3-ir precisa de testes com arquivos reais. Não é preciso programar:
 
 **b3-ir computes Brazilian income tax on B3 stock, REIT (FII), ETF, BDR, Fiagro and option trades, on
 your own computer.** It reads SINACOR brokerage notes (PDF) and B3 investor-area
-statements (XLSX), keeps the weighted average cost through splits and bonus
+statements (XLSX), takes crypto assets held in Brazil from a CSV, keeps the weighted average cost through splits and bonus
 shares, pairs day trades per broker, and produces the monthly tax slips (DARF) and
 the annual return (DIRPF) data. The local web page shows charts of the year, tracks paid
 and overdue DARFs with fine and interest, lists what to fix before filing, gives each value

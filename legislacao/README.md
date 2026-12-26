@@ -18,6 +18,9 @@ versionado. O formato segue o do projeto
 | Lei 15.270/2025 | [federal/leis/2025/lei-15270-2025.md](federal/leis/2025/lei-15270-2025.md) | Retenção sobre dividendos a partir de 2026 |
 | LC 224/2025 | [federal/leis-complementares/2025/lcp-224-2025.md](federal/leis-complementares/2025/lcp-224-2025.md) | IRRF sobre JCP de 17,5% a partir de 2026 (arts. 8º e 14, III) |
 | IN RFB 1.585/2015 | [rfb/instrucoes-normativas/2015/in-rfb-1585-2015.md](rfb/instrucoes-normativas/2015/in-rfb-1585-2015.md) | Regulamentação da renda variável |
+| IN SRF 84/2001 | [rfb/instrucoes-normativas/2001/in-srf-84-2001.md](rfb/instrucoes-normativas/2001/in-srf-84-2001.md) | Ganho de capital de criptoativos: custo, taxas e prejuízo |
+| IN SRF 599/2005 | [rfb/instrucoes-normativas/2005/in-srf-599-2005.md](rfb/instrucoes-normativas/2005/in-srf-599-2005.md) | Isenção de R$ 35 mil no mês |
+| IN RFB 2.291/2025 | [rfb/instrucoes-normativas/2025/in-rfb-2291-2025.md](rfb/instrucoes-normativas/2025/in-rfb-2291-2025.md) | Informação mensal de criptoativos (DeCripto) |
 
 ## Metadados
 

@@ -1,0 +1,5 @@
+data;tipo;ativo;quantidade;valor;taxas;local;novo_ativo;nova_quantidade
+2026-01-12;compra;BTC;0,5;100000,00;200,00;brasil;;
+2026-03-10;venda;BTC;0,1;24000,00;50,00;brasil;;
+2026-06-15;venda;BTC;0,2;60000,00;100,00;brasil;;
+2026-08-20;troca;BTC;0,05;15000,00;0;brasil;ETH;1,5
