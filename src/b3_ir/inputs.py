@@ -29,7 +29,13 @@ from b3_ir.domain.models import (
     TickerChange,
 )
 from b3_ir.errors import B3IRError, ParseError, UnsupportedOperationError
-from b3_ir.parsers.b3_statements import RightTransfer, Settlement, parse_b3_statement
+from b3_ir.money import brl_text
+from b3_ir.parsers.b3_statements import (
+    FractionSale,
+    RightTransfer,
+    Settlement,
+    parse_b3_statement,
+)
 from b3_ir.parsers.csv_ops import parse_operations_csv
 from b3_ir.parsers.dedup import deduplicate, deduplicate_events, merge_files
 from b3_ir.parsers.sinacor import parse_sinacor
@@ -81,6 +87,7 @@ class _PerFile:
     statements: list[list[Operation]] = field(default_factory=list)
     settlements: list[Settlement] = field(default_factory=list)
     right_transfers: list[RightTransfer] = field(default_factory=list)
+    fraction_sales: list[FractionSale] = field(default_factory=list)
     typed_events: list[list[LedgerEvent]] = field(default_factory=list)
     statement_events: list[list[CorporateEvent]] = field(default_factory=list)
     prior_losses: list[list[PriorLoss]] = field(default_factory=list)
@@ -136,6 +143,7 @@ def load_inputs(entries: Sequence[str | Path]) -> Inputs:
                 per_file.statements.append(statement.operations)
                 per_file.settlements.extend(statement.settlements)
                 per_file.right_transfers.extend(statement.right_transfers)
+                per_file.fraction_sales.extend(statement.fraction_sales)
                 per_file.statement_events.append(statement.events)
                 per_file.income.append(statement.income)
                 inputs.unsupported.extend(statement.unsupported)
@@ -187,6 +195,7 @@ def _merge(inputs: Inputs, per_file: _PerFile) -> None:
     inputs.warnings.extend(_credit_date_warnings(inputs))
     inputs.warnings.extend(_missing_trade_warnings(inputs.operations, per_file.settlements))
     inputs.unsupported.extend(_missing_rights(inputs.operations, per_file.right_transfers))
+    inputs.unsupported.extend(_missing_fractions(inputs.operations, per_file.fraction_sales))
 
 
 def _credit_date_warnings(inputs: Inputs) -> list[str]:
@@ -241,12 +250,30 @@ def _missing_rights(
     return [
         f"{item.source}: {'venda' if item.side is Side.SELL else 'compra'} do direito de "
         f"subscrição {item.ticker} sem o valor. O lucro da venda paga imposto: envie o extrato de "
-        "Negociação ou a nota, ou lance o negócio no CSV. Venda fora da bolsa segue outra regra e "
-        "não é calculada"
+        "Negociação ou a nota, ou lance o negócio no CSV. Venda fora da bolsa é ganho de capital, "
+        "isento se o total do mês ficar em até R$ 35 mil (Lei 9.250/1995, art. 22, II), e não é "
+        "calculada"
         for item in transfers
         if not any(
             op.ticker == item.ticker
             and op.side is item.side
+            and abs(op.trade_date - item.date) <= SETTLEMENT_WINDOW
+            for op in operations
+        )
+    ]
+
+
+def _missing_fractions(operations: Sequence[Operation], sales: Sequence[FractionSale]) -> list[str]:
+    """Auctions of fractions that the user has not typed as a sale yet."""
+    return [
+        f"{item.source}: venda de fração de {item.ticker} em leilão, por R$ "
+        f"{brl_text(item.value)}: é uma venda, e o lucro conta no mês. Lance-a no CSV (tipo venda, "
+        f"quantidade {format(item.quantity.normalize(), 'f').replace('.', ',')})"
+        for item in dict.fromkeys(sales)
+        if not any(
+            op.ticker == item.ticker
+            and op.side is Side.SELL
+            and op.quantity == item.quantity
             and abs(op.trade_date - item.date) <= SETTLEMENT_WINDOW
             for op in operations
         )

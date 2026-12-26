@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import warnings
 from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
@@ -86,8 +87,11 @@ _SUBSCRIPTION_STEPS = (
     "solicitacao de subscricao",
     "cancelamento de subscricao",
     "recibo de subscricao",
-    "cessao de direitos - solicitada",
 )
+_TRANSFER_OF_RIGHTS = "cessao de direitos"
+_REQUESTED_TRANSFER = "cessao de direitos - solicitada"
+_FRACTION = "fracao em ativos"
+_FRACTION_AUCTION = "leilao de fracao"
 _LENDING = ("emprestimo", "reembolso")
 # Days between the lending contract and the shares leaving or coming back.
 _LENDING_WINDOW = timedelta(days=5)
@@ -122,11 +126,23 @@ class RightTransfer:
     source: str
 
 
+@dataclass(frozen=True)
+class FractionSale:
+    """Fraction of a share sold by the company in an auction, after a bonus or a split."""
+
+    date: date
+    ticker: str
+    quantity: Decimal
+    value: Decimal
+    source: str
+
+
 @dataclass
 class StatementParseResult:
     operations: list[Operation] = field(default_factory=list)
     settlements: list[Settlement] = field(default_factory=list)
     right_transfers: list[RightTransfer] = field(default_factory=list)
+    fraction_sales: list[FractionSale] = field(default_factory=list)
     events: list[CorporateEvent] = field(default_factory=list)
     income: list[IncomeEntry] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
@@ -191,7 +207,10 @@ def _rows(path: Path) -> Iterator[tuple[int, list[object]]]:
     except ImportError as exc:  # pragma: no cover - openpyxl is a runtime dependency
         raise ParseError(path.name, "openpyxl não instalado") from exc
     try:
-        workbook = load_workbook(path, read_only=True, data_only=True)
+        with warnings.catch_warnings():
+            # The spreadsheets of B3 have no default style, and openpyxl complains on screen.
+            warnings.simplefilter("ignore", UserWarning)
+            workbook = load_workbook(path, read_only=True, data_only=True)
     except Exception as exc:  # openpyxl raises several types on corrupt files
         raise ParseError(path.name, f"planilha inválida: {exc}") from exc
     try:
@@ -335,6 +354,10 @@ def _parse_movements(
     reversals: list[IncomeEntry] = []
     exercises: list[_Movement] = []
     transfers: list[_Movement] = []
+    right_transfers: list[_Movement] = []
+    requested: list[_Movement] = []
+    fractions: set[str] = set()
+    updated: set[str] = set()
     lending = [item for item in movements if item.kind in _LENDING]
     steps: set[str] = set()
     for item in movements:
@@ -350,18 +373,26 @@ def _parse_movements(
             ):
                 steps.add(item.ticker)
             elif item.kind == _CUSTODY_UPDATE:
-                result.warnings.append(
-                    f"{item.label}: 'Atualização' de {item.ticker} não entra no cálculo; se houve "
-                    "troca de ticker ou outro evento, informe-o no CSV"
-                )
+                updated.add(item.ticker)
             elif item.kind == _EXERCISED:
                 exercises.append(item)
             elif item.kind == _TRANSFER:
                 transfers.append(item)
-            elif item.kind == "cessao de direitos":
-                side = Side.SELL if item.debit else Side.BUY
-                result.right_transfers.append(
-                    RightTransfer(item.day, item.ticker.removesuffix("F"), side, item.label)
+            elif item.kind == _TRANSFER_OF_RIGHTS:
+                right_transfers.append(item)
+            elif item.kind == _REQUESTED_TRANSFER:
+                requested.append(item)
+            elif item.kind == _FRACTION:
+                fractions.add(item.ticker)
+            elif item.kind == _FRACTION_AUCTION and not item.debit:
+                result.fraction_sales.append(
+                    FractionSale(
+                        item.day,
+                        item.ticker.removesuffix("F"),
+                        _required(_cell(item.row, cols, "quantidade"), "quantidade"),
+                        _required(_cell(item.row, cols, "valor"), "valor"),
+                        item.label,
+                    )
                 )
             elif item.kind in _EVENT_LABELS:
                 _event(
@@ -389,6 +420,17 @@ def _parse_movements(
     for item in _once_per_pair(exercises, cols):
         _subscription(result, item, cols)
     _transfers(result, transfers, cols)
+    _right_transfers(result, path.name, right_transfers, requested, cols)
+    if updated:
+        result.warnings.append(
+            f"{path.name}: 'Atualização' de {', '.join(sorted(updated))} não entra no cálculo; se "
+            "houve troca de ticker ou outro evento, informe-o no CSV"
+        )
+    if waiting := fractions - {sale.ticker for sale in result.fraction_sales}:
+        result.warnings.append(
+            f"{path.name}: fração de {', '.join(sorted(waiting))} retirada para leilão; a venda "
+            "aparece depois, como 'Leilão de Fração'"
+        )
     if steps:
         result.warnings.append(
             f"{path.name}: direitos e recibos de subscrição ({', '.join(sorted(steps))}) não "
@@ -481,6 +523,40 @@ def _transfers(result: StatementParseResult, items: list[_Movement], cols: dict[
         result.unsupported.append(
             f"{item.label}: transferência de {item.ticker} que só {way}. Se foi entre corretoras "
             "suas, nada muda; se não, informe a compra ou o saldo_inicial no CSV"
+        )
+
+
+def _right_transfers(
+    result: StatementParseResult,
+    name: str,
+    items: list[_Movement],
+    requested: list[_Movement],
+    cols: dict[str, int],
+) -> None:
+    """Rights that changed hands; a request and its credit on one day are not a purchase."""
+    pending = Counter((i.day, i.ticker, _quantity(i, cols)) for i in requested if i.debit)
+    returned: set[str] = set()
+    for item in items:
+        key = (item.day, item.ticker, _quantity(item, cols))
+        if not item.debit and pending[key] > 0:
+            pending[key] -= 1
+            returned.add(item.ticker)
+            continue
+        side = Side.SELL if item.debit else Side.BUY
+        result.right_transfers.append(
+            RightTransfer(item.day, item.ticker.removesuffix("F"), side, item.label)
+        )
+    if returned:
+        result.warnings.append(
+            f"{name}: cessão de direitos de subscrição ({', '.join(sorted(returned))}) com saída e "
+            "entrada no mesmo dia: não conta como compra nem como venda. Se você recebeu dinheiro "
+            "por ela, declare a venda: na bolsa, lance-a no CSV; fora da bolsa, é ganho de "
+            "capital, que o b3-ir não calcula"
+        )
+    if alone := {ticker for (_, ticker, _), count in pending.items() if count > 0}:
+        result.warnings.append(
+            f"{name}: cessão de direitos de subscrição solicitada ({', '.join(sorted(alone))}): "
+            "se foi venda, lance-a no CSV"
         )
 
 
