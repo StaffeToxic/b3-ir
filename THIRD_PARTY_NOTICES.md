@@ -8,6 +8,10 @@
   especificação e a data da última cotação vista. O b3-ir não tem vínculo com a B3.
 - **`src/b3_ir/data/selic.csv`**: taxa Selic mensal, série 4390 do Sistema Gerenciador de
   Séries Temporais do Banco Central do Brasil (<https://www.bcb.gov.br/>).
+- **`src/b3_ir/data/ptax.csv`**: cotações de fechamento PTAX (USD, EUR e GBP), dos dados
+  abertos do Banco Central do Brasil (<https://dadosabertos.bcb.gov.br/>), sob a
+  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). O arquivo
+  segue essa mesma licença, não a MIT do restante do projeto.
 - **`legislacao/`**: textos de leis e atos oficiais (Planalto e Receita Federal),
   não protegidos por direito autoral (Lei 9.610/1998, art. 8º, IV).
 

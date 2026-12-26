@@ -61,6 +61,18 @@ NORMAS = (
         "planalto-html",
     ),
     Norma(
+        "lei-7713-1988",
+        "Lei",
+        "7.713",
+        "1988-12-22",
+        "Presidência da República",
+        "federal/leis",
+        "Lei nº 7.713, de 22 de dezembro de 1988",
+        "Altera a legislação do imposto de renda e dá outras providências.",
+        "https://www.planalto.gov.br/ccivil_03/leis/l7713.htm",
+        "planalto-html",
+    ),
+    Norma(
         "lei-8981-1995",
         "Lei",
         "8.981",
@@ -160,6 +172,18 @@ NORMAS = (
         "planalto-html",
     ),
     Norma(
+        "lei-14754-2023",
+        "Lei",
+        "14.754",
+        "2023-12-12",
+        "Presidência da República",
+        "federal/leis",
+        "Lei nº 14.754, de 12 de dezembro de 2023",
+        "",
+        "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14754.htm",
+        "planalto-html",
+    ),
+    Norma(
         "lei-15270-2025",
         "Lei",
         "15.270",
@@ -235,6 +259,21 @@ NORMAS = (
         "Dispõe sobre a prestação de informações relativas a operações realizadas com "
         "criptoativos à Secretaria Especial da Receita Federal do Brasil.",
         "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/147709/visao/vigente",
+        "rfb-api",
+    ),
+    Norma(
+        "in-rfb-2180-2024",
+        "Instrução Normativa RFB",
+        "2.180",
+        "2024-03-11",
+        "Secretaria Especial da Receita Federal do Brasil",
+        "rfb/instrucoes-normativas",
+        "Instrução Normativa RFB nº 2.180, de 11 de março de 2024",
+        "Dispõe sobre a tributação da renda auferida por pessoas físicas residentes no País com "
+        "depósitos não remunerados no exterior, moeda estrangeira mantida em espécie, aplicações "
+        "financeiras, entidades controladas e trusts no exterior, e sobre a opção pela "
+        "atualização do valor dos bens e direitos no exterior.",
+        "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/136603/visao/vigente",
         "rfb-api",
     ),
 )
