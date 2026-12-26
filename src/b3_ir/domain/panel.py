@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from b3_ir.domain.assessment import BUCKET_COMMON, BUCKET_DAY, BUCKET_FII, assess_years
 from b3_ir.domain.explain import carry_into, explain
-from b3_ir.domain.models import IncomeEntry, IncomeKind, PriorLoss, TradeType
+from b3_ir.domain.models import IncomeEntry, IncomeKind, PriorBalance, PriorLoss, TradeType
 from b3_ir.domain.positions import RealizedResult
 from b3_ir.money import ZERO
 
@@ -43,7 +43,7 @@ def build_panel(
     realized: Sequence[RealizedResult],
     income: Iterable[IncomeEntry],
     year: int,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> YearPanel:
     received = [item for item in income if item.payment_date.year == year]
     assessed = {m.month for m in assess_years(realized, year, prior_losses)[year]}
@@ -64,7 +64,10 @@ def build_panel(
             sales, limit = step.exemption.stock_sales, step.exemption.limit
         # A balance stated by the investor is known only from the end of its month on.
         for prior in prior_losses:
-            if (prior.date.year, prior.date.month) == (year, number):
+            if isinstance(prior, PriorLoss) and (prior.date.year, prior.date.month) == (
+                year,
+                number,
+            ):
                 losses[prior.bucket.value] = prior.amount
         in_month = [r for r in realized if (r.date.year, r.date.month) == (year, number)]
         months.append(

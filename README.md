@@ -59,7 +59,8 @@ compensar e proventos. Cada gráfico também abre como tabela.
 ### Controla os DARFs
 
 Cada DARF aparece como pago, a vencer ou vencido, com a multa e os juros para pagamento
-hoje. Registre os que você já pagou e baixe o arquivo para usar na próxima vez.
+hoje. Registre os que você já pagou e baixe o arquivo para usar na próxima vez. Você também pode
+baixar lembretes para a agenda do celular; eles não levam valores.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/darfs-escuro.png">
@@ -81,6 +82,9 @@ oficial: o que muda os valores vem primeiro.
 Cada bem, rendimento e mês de renda variável vem com o campo da declaração, a descrição
 pronta e um botão de copiar. Marque "Já preenchi" para não se perder. Dali você também imprime
 o relatório ou baixa um **pacote para o contador**, com planilhas e o cálculo de cada mês.
+
+Quando o ano termina, baixe também o **saldo do ano**: um arquivo com a carteira e os prejuízos de
+31/12. No ano seguinte, envie-o no lugar das notas antigas.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/declaracao-escuro.png">
@@ -147,6 +151,7 @@ O CSV também aceita, com a coluna opcional `novo_ticker`:
 |---|---|---|
 | `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
 | `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
+| `imposto_acumulado` | Imposto abaixo de R$ 10, que não chegou a virar DARF | valor em `preco`; `ticker` vazio; data no último dia do mês |
 | `darf_pago` | DARF que você já pagou | `data` do pagamento; mês do DARF (`2026-05`) em `ticker`; imposto em `preco`; multa e juros em `custos` |
 | `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
 | `subscricao` | Ações ou cotas compradas com direito de subscrição | `quantidade` recebida e preço pago por unidade em `preco`; no `ticker`, o ativo, não o direito |
@@ -182,6 +187,8 @@ recusada: ainda não houve uma nota real para conferir a leitura.
 | `b3-ir declaracao` | Cada valor da declaração e o campo onde informar |
 | `b3-ir anual` | Dados da declaração em texto, JSON ou CSV |
 | `b3-ir pacote` | ZIP com planilhas e relatório para o contador |
+| `b3-ir fechar` | Saldo de 31/12 em CSV, para começar o ano seguinte |
+| `b3-ir calendario` | Lembretes dos DARFs a vencer, para a agenda |
 
 Os exemplos usam o arquivo de [`examples/`](examples/):
 
@@ -196,6 +203,7 @@ b3-ir conferir examples/operacoes.csv --ano 2026
 b3-ir declaracao examples/operacoes.csv --ano 2026
 b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
 b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
+b3-ir calendario examples/operacoes.csv --saida darfs.ics
 ```
 
 Trecho da saída de `mensal`:

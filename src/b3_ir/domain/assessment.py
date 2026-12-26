@@ -20,7 +20,8 @@ from b3_ir.domain.models import (
     Darf,
     LossBucket,
     MonthlyAssessment,
-    PriorLoss,
+    PriorBalance,
+    PriorTax,
     TradeType,
 )
 from b3_ir.domain.positions import RealizedResult
@@ -371,7 +372,7 @@ def assess_year(
 
 
 def opening_carry(
-    realized: Sequence[RealizedResult], prior_losses: Sequence[PriorLoss]
+    realized: Sequence[RealizedResult], prior_losses: Sequence[PriorBalance]
 ) -> CarryState:
     """Carry state made of the stated losses.
 
@@ -383,24 +384,40 @@ def opening_carry(
     # A sale of unknown cost has no result to count twice.
     known = (r for r in realized if not r.unknown_cost)
     first = min(known, key=lambda r: r.date, default=None)
-    seen: set[LossBucket] = set()
+    tax = ZERO
+    seen: set[LossBucket | None] = set()
     for prior in prior_losses:
-        label = f"prejuízo anterior {prior.bucket.upper()} em {prior.date}"
-        if prior.bucket in seen:
+        bucket = None if isinstance(prior, PriorTax) else prior.bucket
+        kind = "imposto acumulado" if bucket is None else f"prejuízo anterior {bucket.upper()}"
+        label = f"{kind} em {prior.date}"
+        if bucket in seen:
             raise UnsupportedOperationError(label, "há mais de um saldo para o mesmo tipo")
-        seen.add(prior.bucket)
+        seen.add(bucket)
         if first is not None and first.date <= prior.date:
             raise UnsupportedOperationError(
                 label,
                 f"há resultado de {first.ticker} em {first.date}, até a data do saldo: ele "
                 "seria contado duas vezes; mantenha só um dos dois",
             )
-        losses[prior.bucket.value] = prior.amount
-    return CarryState(losses=tuple(losses.items()))
+        if bucket is None:
+            tax = prior.amount
+        else:
+            losses[bucket.value] = prior.amount
+    return CarryState(losses=tuple(losses.items()), tax_below_minimum=tax)
+
+
+def closing_carry(
+    realized: Sequence[RealizedResult], year: int, prior_losses: Sequence[PriorBalance] = ()
+) -> CarryState:
+    """Balances at the end of ``year``, which the next one starts from."""
+    carry = opening_carry(realized, prior_losses)
+    for current in range(min((r.date.year for r in realized), default=year), year + 1):
+        _, carry = assess_year(realized, current, carry)
+    return carry
 
 
 def assess_years(
-    realized: Sequence[RealizedResult], year: int, prior_losses: Sequence[PriorLoss] = ()
+    realized: Sequence[RealizedResult], year: int, prior_losses: Sequence[PriorBalance] = ()
 ) -> dict[int, list[MonthlyAssessment]]:
     """Assess every year from the first one with results through ``year``.
 

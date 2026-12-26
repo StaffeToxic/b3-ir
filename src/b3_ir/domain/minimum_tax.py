@@ -11,7 +11,7 @@ from decimal import Decimal
 from b3_ir import rules
 from b3_ir.domain.assessment import assess_years
 from b3_ir.domain.explain import explain
-from b3_ir.domain.models import IncomeEntry, IncomeKind, PriorLoss
+from b3_ir.domain.models import IncomeEntry, IncomeKind, PriorBalance
 from b3_ir.domain.positions import RealizedResult
 from b3_ir.errors import B3IRError, UnsupportedOperationError
 from b3_ir.money import ZERO, quantize_cents
@@ -94,7 +94,7 @@ def exchange_income(
     realized: Sequence[RealizedResult],
     income: Iterable[IncomeEntry],
     year: int,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> ExchangeIncome:
     if year < FIRST_YEAR:
         raise UnsupportedOperationError(

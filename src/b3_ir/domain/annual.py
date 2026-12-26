@@ -25,7 +25,7 @@ from b3_ir.domain.models import (
     LedgerEvent,
     OpeningPosition,
     Operation,
-    PriorLoss,
+    PriorBalance,
 )
 from b3_ir.errors import UnsupportedOperationError
 from b3_ir.money import ZERO, brl_text
@@ -143,7 +143,7 @@ def build_annual_report(
     events: Sequence[LedgerEvent],
     income: Iterable[IncomeEntry],
     year: int,
-    prior_losses: Sequence[PriorLoss] = (),
+    prior_losses: Sequence[PriorBalance] = (),
 ) -> AnnualReport:
     """Annual return data for ``year`` from classified operations, events and income."""
     ledger = build_ledger(operations, events, until=date(year, 12, 31))

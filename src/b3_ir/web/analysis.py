@@ -17,10 +17,12 @@ from b3_ir.catalog import load_catalog
 from b3_ir.domain.explain import explain
 from b3_ir.domain.minimum_tax import OtherAmounts, exchange_income, minimum_tax, verdict
 from b3_ir.domain.simulate import HypotheticalSale, simulate
-from b3_ir.errors import B3IRError
+from b3_ir.errors import B3IRError, UnsupportedOperationError
 from b3_ir.inputs import Inputs, load_inputs
 from b3_ir.money import ZERO, parse_number
 from b3_ir.overview import Overview
+from b3_ir.report.calendar import darf_calendar
+from b3_ir.report.csv_out import closing_csv
 from b3_ir.report.explain_text import explanation_report
 from b3_ir.report.html_report import report_body
 from b3_ir.report.json_out import to_jsonable
@@ -54,6 +56,19 @@ def _load(uploads: Uploads) -> Inputs:
         return load_inputs([root])
 
 
+def _closings(overview: Overview) -> dict[int, dict[str, Any]]:
+    """The file for next year of each year that is over and leaves something."""
+    closings = {}
+    for year in overview.years:
+        try:
+            closing = overview.closing(year)
+        except UnsupportedOperationError:
+            continue
+        if closing.rows:
+            closings[year] = {"csv": closing_csv(closing), "avisos": closing.warnings}
+    return closings
+
+
 def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
     """Run the full pipeline on uploaded files and return a JSON-ready result."""
     inputs = _load(uploads)
@@ -79,6 +94,8 @@ def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
             "conferencia": {year: view.checks for year, view in views.items()},
             "relatorio": {year: report_body(overview, view) for year, view in views.items()},
             "darfs": overview.darfs,
+            "calendario": darf_calendar(overview.darfs, today),
+            "fechamento": _closings(overview),
             "pagamentos": inputs.payments,
             "avisos": inputs.warnings,
             "nao_suportados": inputs.unsupported,

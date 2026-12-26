@@ -732,7 +732,9 @@ function renderDarfs(year) {
   }).join("");
   $("#v-darfs").innerHTML = `<h3>DARFs de ${esc(year)}</h3><p class="sub">A multa e os juros são para pagamento hoje. Emita a guia no Sicalc, da Receita, e confira o valor.</p>
     ${cards || `<div class="empty">Nenhum DARF em ${esc(year)}.</div>`}
-    ${result.pagamentos.length ? `<div class="msg info">Esta página não guarda os pagamentos. Baixe o arquivo e envie junto com os outros na próxima vez.</div><button class="btn btn-light" type="button" id="dlPay">Baixar pagamentos (CSV)</button>` : ""}`;
+    ${result.pagamentos.length ? `<div class="msg info">Esta página não guarda os pagamentos. Baixe o arquivo e envie junto com os outros na próxima vez.</div><button class="btn btn-light" type="button" id="dlPay">Baixar pagamentos (CSV)</button>` : ""}
+    ${result.calendario ? `<div class="section-title"><h4>Lembrete no calendário</h4></div><p class="note muted">Um arquivo para a agenda do celular ou do computador, com um aviso 5 dias e 1 dia antes de cada vencimento. Ele não leva valores.</p><button class="btn btn-light" type="button" id="dlCalendar">Baixar lembretes (ICS)</button>` : ""}`;
+  $("#dlCalendar")?.addEventListener("click", () => download("darfs_a_vencer.ics", result.calendario, "text/calendar"));
   $("#dlPay")?.addEventListener("click", () => download("darfs_pagos.csv", paymentsCsv(result.pagamentos.map((p) => ({ ...p, principal: comma(p.principal), additions: comma(p.additions) }))), "text/csv"));
   $("#v-darfs").querySelectorAll("form").forEach((form) => form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -813,7 +815,12 @@ function renderAnnual(year) {
     ${r.warnings.length ? `<div class="section-title"><h4>Observações</h4></div>${r.warnings.map((w) => `<div class="msg info">${esc(w)}</div>`).join("")}` : ""}
     <div class="section-title"><h4>Guardar ou enviar ao contador</h4></div>
     <div class="actions"><button class="btn btn-dark" type="button" id="dlPackage">Baixar pacote (ZIP)</button><button class="btn btn-light" type="button" id="printReport">Imprimir ou salvar em PDF</button><button class="btn btn-light" type="button" id="dlAssets">Bens em CSV</button><button class="btn btn-light" type="button" id="dlJson">Tudo em JSON</button></div>
-    <p class="note muted" id="packageError" role="alert"></p>`;
+    <p class="note muted" id="packageError" role="alert"></p>
+    ${result.fechamento[year] ? `<div class="section-title"><h4>Começar ${num(year) + 1} sem reenviar tudo</h4></div>
+      <p class="note muted">Este arquivo guarda a carteira e os prejuízos de 31/12/${year}. Para calcular ${num(year) + 1}, envie-o com os arquivos daquele ano, sem os antigos.</p>
+      ${result.fechamento[year].avisos.map((w) => `<div class="msg warn">${esc(w)}</div>`).join("")}
+      <div class="actions"><button class="btn btn-light" type="button" id="dlClosing">Baixar saldo de ${year} (CSV)</button></div>` : ""}`;
+  $("#dlClosing")?.addEventListener("click", () => download(`saldo_${year}.csv`, result.fechamento[year].csv, "text/csv"));
   box.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => { guideStep = b.dataset.step; renderAnnual(year); $(`[data-step="${guideStep}"]`).focus(); }));
   box.querySelectorAll("[data-key]").forEach((c) => c.addEventListener("change", () => { c.checked ? filled.add(c.dataset.key) : filled.delete(c.dataset.key); const key = c.dataset.key; renderAnnual(year); [...box.querySelectorAll("[data-key]")].find((x) => x.dataset.key === key).focus(); }));
   box.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copy(b)));

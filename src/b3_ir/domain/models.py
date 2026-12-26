@@ -293,6 +293,25 @@ class PriorLoss:
 
 
 @dataclass(frozen=True, slots=True)
+class PriorTax:
+    """Tax below the minimum of the DARF, still to be paid at the end of ``date``."""
+
+    date: date
+    amount: Decimal
+    source: str
+
+    def __post_init__(self) -> None:
+        _require_positive("imposto acumulado", self.amount)
+        if (self.date + timedelta(days=1)).day != 1:
+            raise ValueError(
+                f"imposto acumulado deve ter a data do último dia de um mês: {self.date}"
+            )
+
+
+PriorBalance = PriorLoss | PriorTax
+
+
+@dataclass(frozen=True, slots=True)
 class DarfPayment:
     """A DARF the investor says was paid; ``additions`` is the fine plus the interest."""
 

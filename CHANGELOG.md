@@ -5,10 +5,16 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.9.0] - 2026-12-26
+
 ### Adicionado
 - **Aluguel de ações, para quem empresta**: a remuneração e o reembolso de proventos são lidos do
   extrato de Movimentação e aparecem na declaração, no guia e no gráfico de proventos. Eles não
   entram no DARF (issue 28).
+- **Saldo do ano**: `b3-ir fechar` e a página geram um CSV com a carteira, os prejuízos e o imposto
+  acumulado de 31/12, para começar o ano seguinte sem reenviar as notas antigas.
+- **Lembretes de DARF**: `b3-ir calendario` e a página geram um arquivo para a agenda, sem valores.
+- **`imposto_acumulado`** no CSV: imposto abaixo de R$ 10 que veio de meses anteriores.
 
 ### Corrigido
 - **Volta das ações alugadas** com preço no extrato não é mais apontada como compra que falta.
