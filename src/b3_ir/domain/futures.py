@@ -110,6 +110,11 @@ def settle_futures(entries: Iterable[FutureEntry]) -> FuturesOutcome:
             without_costs.add(entry.ticker)
     outcome.open = [positions[key] for key in sorted(positions)]
     outcome.warnings.extend(_still_open(held) for held in outcome.open)
+    if outcome.open:
+        outcome.warnings.append(
+            f"{UNVERIFIED}: não foi achado texto oficial que diga se um contrato futuro em aberto "
+            "em 31/12 vai em Bens e Direitos; ele não está na lista de bens deste programa"
+        )
     if without_costs:
         outcome.warnings.append(
             f"futuros sem custos informados ({', '.join(sorted(without_costs))}): as taxas da nota "
@@ -137,11 +142,9 @@ def _across_months(held: OpenFuture, entry: FutureEntry) -> str:
 def _still_open(held: OpenFuture) -> str:
     year, month = expiry_month(held.ticker)
     return (
-        f"{UNVERIFIED}: {held.ticker} em aberto, com ajustes de R$ {brl_text(held.adjustments)} "
-        f"e custos de R$ {brl_text(held.costs)} ainda fora do imposto: eles contam no mês do "
-        f"encerramento. O contrato vence em {month:02d}/{year}; se já foi encerrado, lance "
-        "futuro_encerramento. Não foi achado texto oficial que diga se a posição em aberto em "
-        "31/12 vai em Bens e Direitos"
+        f"{held.ticker} em aberto, com ajustes de R$ {brl_text(held.adjustments)} e custos de "
+        f"R$ {brl_text(held.costs)} ainda fora do imposto: eles contam no mês do encerramento. O "
+        f"contrato vence em {month:02d}/{year}; se já foi encerrado, lance futuro_encerramento"
     )
 
 
