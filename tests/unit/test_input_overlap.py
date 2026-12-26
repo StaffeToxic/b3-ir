@@ -194,7 +194,8 @@ def test_exemption_doubts(tmp_path: Path) -> None:
                   "2026-04-02;venda;TAEE11;100;40,00;;;;")]
     )  # fmt: skip
     (april,) = months(unit)
-    assert april.exempt == 1000
+    assert april.exempt == 0
+    assert april.tax_due == 150  # 1,000 * 15%
     assert any("units (TAEE11)" in w for w in april.warnings)
 
     # 15,000 of ordinary sales and 6,000 of day trade: 21,000 in the month.
@@ -206,6 +207,31 @@ def test_exemption_doubts(tmp_path: Path) -> None:
     )  # fmt: skip
     (april,) = months(both)
     assert any("21000,00" in w for w in april.warnings)
+
+
+@pytest.mark.parametrize(
+    ("unit_price", "shares_sold", "exempt", "tax", "warned"),
+    [
+        # Shares: 10,000 sold with a gain of 5,000. Units: bought at 30.00, 300 sold.
+        ("40,00", 500, 5000, 450, True),  # 3,000 of units taxed; 12,000 more in sales
+        ("50,00", 500, 5000, 900, True),  # 25,000 in all, but only 10,000 of shares
+        ("40,00", 1500, 0, 2700, False),  # 30,000 of shares: taxed under any reading
+        ("30,00", 500, 5000, 0, False),  # units without a gain change nothing
+    ],
+)
+def test_units_are_outside_the_exemption_and_its_limit(
+    tmp_path: Path, unit_price: str, shares_sold: int, exempt: int, tax: int, warned: bool
+) -> None:
+    path = csv_file(
+        tmp_path,
+        "2026-03-02;compra;PETR4;1500;10,00;;;;",
+        "2026-03-02;compra;TAEE11;300;30,00;;;;",
+        f"2026-04-02;venda;PETR4;{shares_sold};20,00;;;;",
+        f"2026-04-02;venda;TAEE11;300;{unit_price};;;;",
+    )
+    (april,) = months(load_inputs([path]))
+    assert (april.exempt, april.tax_due) == (exempt, tax)
+    assert any("units (TAEE11)" in w for w in april.warnings) is warned
 
 
 def test_option_warnings(tmp_path: Path) -> None:

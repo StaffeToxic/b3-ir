@@ -25,6 +25,7 @@ from b3_ir.domain.assessment import (
     assess_month,
     assess_year,
     category_of,
+    may_be_exempt,
     monthly_total,
     opening_carry,
 )
@@ -259,9 +260,7 @@ def _trade(item: RealizedResult, on: date) -> TradeStep:
 def _exemption(
     items: list[RealizedResult], assessment: MonthlyAssessment, on: date
 ) -> ExemptionStep:
-    eligible = [
-        item for item in items if category_of(item) is Category.STOCK_SWING and not item.exercise
-    ]
+    eligible = [item for item in items if may_be_exempt(item)]
     sales = sum((item.sale_value for item in eligible), ZERO)
     gain = sum((item.result for item in eligible), ZERO)
     limit, _ = rules.decimal_rule("stock_sale_exemption_limit", on)
