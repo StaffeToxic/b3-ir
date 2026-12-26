@@ -20,7 +20,7 @@ from b3_ir.domain.explain import (
 from b3_ir.domain.models import AssetClass, TradeType
 from b3_ir.domain.simulate import Simulation
 from b3_ir.money import ZERO
-from b3_ir.report.text import _CATEGORY_LABELS, _quantity, brl
+from b3_ir.report.text import _CATEGORY_LABELS, NOTHING_COMPUTED, _quantity, brl
 
 ESTIMATE_NOTE = (
     "Isto é uma estimativa, não uma recomendação de compra ou venda. Custos da corretora e "
@@ -59,11 +59,11 @@ def _sources(refs: Iterable[RuleRef]) -> list[str]:
     return lines
 
 
-def explanation_report(explanation: MonthExplanation) -> str:
+def explanation_report(explanation: MonthExplanation, incomplete: bool = False) -> str:
     name = _month_name(explanation.month)
     lines = [f"== Como o imposto de {name} foi calculado =="]
     if not explanation.trades:
-        lines += ["", *_no_sales(explanation, name)]
+        lines += ["", *_no_sales(explanation, name, incomplete)]
         return "\n".join(lines)
     lines += ["", "1. Vendas e opções encerradas no mês"]
     for trade in explanation.trades:
@@ -83,8 +83,12 @@ def explanation_report(explanation: MonthExplanation) -> str:
     return "\n".join(lines)
 
 
-def _no_sales(explanation: MonthExplanation, name: str) -> list[str]:
-    lines = [f"Não houve vendas em {name}: nenhum imposto novo neste mês."]
+def _no_sales(explanation: MonthExplanation, name: str, incomplete: bool) -> list[str]:
+    lines = [
+        NOTHING_COMPUTED
+        if incomplete
+        else f"Não houve vendas em {name}: nenhum imposto novo neste mês."
+    ]
     lines += [
         f"  Prejuízo guardado ({_BUCKET_LABELS[b.bucket]}): {brl(b.closing_loss)}"
         for b in explanation.buckets

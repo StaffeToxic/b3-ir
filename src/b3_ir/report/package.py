@@ -21,6 +21,7 @@ from b3_ir.report.html_report import (
     STEP_TITLES,
     report_page,
 )
+from b3_ir.report.text import NOTHING_COMPUTED
 
 _CONTENTS = {
     "relatorio.html": "resumo do ano, pronto para imprimir ou salvar em PDF",
@@ -82,7 +83,11 @@ def _explanations(overview: Overview, view: YearView) -> str:
         )
         for month in view.report.monthly_table
     ]
-    return "\n\n".join(texts) + "\n" if texts else f"Nenhuma venda em {year}.\n"
+    if not texts:
+        return (
+            f"{NOTHING_COMPUTED if overview.inputs.unsupported else f'Nenhuma venda em {year}.'}\n"
+        )
+    return "\n\n".join(texts) + "\n"
 
 
 Cell = str | Decimal | date | None

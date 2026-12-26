@@ -57,6 +57,6 @@ def cmd_explicar(args: argparse.Namespace) -> int:
             )
         )
     else:
-        print(explain_text.explanation_report(explanation))
+        print(explain_text.explanation_report(explanation, bool(inputs.unsupported)))
     _print_notes(inputs)
     return EXIT_INCOMPLETE if inputs.unsupported or explanation.unverified else EXIT_OK

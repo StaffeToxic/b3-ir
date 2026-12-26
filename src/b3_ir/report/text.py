@@ -37,6 +37,13 @@ def _quantity(value: Decimal) -> str:
     return f"{value.normalize():f}"
 
 
+# "No sales" would read as "no tax" when the files left something out.
+NOTHING_COMPUTED = (
+    "Resultado incompleto: nenhuma venda foi calculada. Isso não quer dizer que não há imposto; "
+    "veja nos avisos o que falta."
+)
+
+
 def positions_report(positions: Sequence[Position]) -> str:
     if not positions:
         return "Nenhuma posição aberta."
@@ -52,9 +59,9 @@ def positions_report(positions: Sequence[Position]) -> str:
     return "\n".join(lines)
 
 
-def monthly_report(assessments: Sequence[MonthlyAssessment]) -> str:
+def monthly_report(assessments: Sequence[MonthlyAssessment], incomplete: bool = False) -> str:
     if not assessments:
-        return "Nenhuma venda no período."
+        return NOTHING_COMPUTED if incomplete else "Nenhuma venda no período."
     blocks: list[str] = []
     for a in assessments:
         lines = [f"== {a.month} =="]
@@ -99,7 +106,7 @@ _CLASS_LABELS = {
 }
 
 
-def annual_report(report: AnnualReport) -> str:
+def annual_report(report: AnnualReport, incomplete: bool = False) -> str:
     year = report.year
     lines = [f"== Declaração anual {year + 1} (ano-calendário {year}) ==", ""]
     lines.append("Bens e Direitos (custo de aquisição)")
@@ -119,7 +126,7 @@ def annual_report(report: AnnualReport) -> str:
     lines += ["", "Rendimentos sujeitos à tributação exclusiva/definitiva"]
     lines += [f"  {_EXCLUSIVE_LABELS[k]}: {brl(v)}" for k, v in report.exclusive_income.items()]
     lines += ["", "Renda variável (mês a mês)"]
-    lines.append(monthly_report(report.monthly_table))
+    lines.append(monthly_report(report.monthly_table, incomplete))
     if report.warnings:
         lines += ["", "Avisos"]
         lines += [f"  ! {w}" for w in report.warnings]

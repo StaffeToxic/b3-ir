@@ -5,7 +5,7 @@ Not tax advice. See DISCLAIMER.md.
 
 from b3_ir.errors import B3IRError, ParseError, UnsupportedOperationError
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 __all__ = [
     "B3IRError",

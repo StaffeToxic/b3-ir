@@ -98,7 +98,7 @@ def cmd_mensal(args: argparse.Namespace) -> int:
             )
         )
     else:
-        print(text.monthly_report(assessments))
+        print(text.monthly_report(assessments, bool(inputs.unsupported)))
     _print_notes(inputs)
     unverified = any(w.startswith(rules.UNVERIFIED) for a in assessments for w in a.warnings)
     return EXIT_INCOMPLETE if inputs.unsupported or unverified else EXIT_OK
@@ -132,7 +132,7 @@ def cmd_anual(args: argparse.Namespace) -> int:
             )
         )
     else:
-        print(text.annual_report(report))
+        print(text.annual_report(report, bool(inputs.unsupported)))
     _print_notes(inputs)
     unverified = any(
         w.startswith(rules.UNVERIFIED) for m in report.monthly_table for w in m.warnings

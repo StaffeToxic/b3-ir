@@ -93,7 +93,9 @@ def build_checklist(
             CheckLevel.ATTENTION,
             notes.warnings,
             "Avisos da leitura dos arquivos",
-            "Nenhum aviso na leitura dos arquivos",
+            "Nenhum outro aviso na leitura dos arquivos"
+            if notes.unsupported
+            else "Nenhum aviso na leitura dos arquivos",
         ),
         _check(
             CheckLevel.ATTENTION,

@@ -5,6 +5,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.8.1] - 2026-12-26
+
+### Corrigido
+- **Vendas que só aparecem no extrato de Movimentação** faziam o programa dizer "Nenhuma venda no
+  período". Agora o resultado sai como incompleto, com os ativos e os meses das vendas que faltam
+  calcular, e o comando termina com o código 3. Compras que faltam continuam sendo só um aviso.
+
 ## [0.8.0] - 2026-12-26
 
 ### Alterado
