@@ -5,6 +5,18 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.5.0] - 2026-12-25
+
+### Adicionado
+- **Subscrições**: o direito exercido no extrato de Movimentação entra na carteira pelo preço pago.
+  Também pelo CSV, com o tipo `subscricao`.
+
+### Corrigido
+- **Linhas do extrato de Movimentação sem efeito no imposto** marcavam o resultado como
+  incompleto: renda fixa e Tesouro Direto, aluguel de ações, etapas da subscrição e transferência
+  entre corretoras. Agora cada tipo vira um aviso só.
+- Ações emprestadas e compras de Tesouro Direto não aparecem mais como negócios que faltam.
+
 ## [0.4.0] - 2026-12-25
 
 ### Adicionado
@@ -129,6 +141,7 @@ Primeira versão pública.
 - Day trade agora exige a mesma corretora (Lei 9.959/2000, art. 8º).
 - Saldo de IRRF não passa de um ano para o outro.
 
+[0.5.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.5.0
 [0.4.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.4.0
 [0.3.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/StaffeToxic/b3-ir/releases/tag/v0.2.0
