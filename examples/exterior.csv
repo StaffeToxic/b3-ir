@@ -1,0 +1,6 @@
+data;tipo;ativo;quantidade;preco;valor;moeda;imposto;pais;abater;custos;liquidacao;cotacao_venda;cotacao_compra
+2025-02-10;compra;AAPL;10;230,00;;USD;;;;;;;
+2025-03-12;compra;VOO;4;510,00;;USD;;;;;;;
+2025-05-15;dividendo;AAPL;;;2,60;USD;0,78;Estados Unidos;;;;;
+2025-08-20;venda;AAPL;4;260,00;;USD;;;;;2025-08-21;;
+2025-09-30;juros;CONTA COM RENDIMENTO;;;12,00;USD;;;;;;;

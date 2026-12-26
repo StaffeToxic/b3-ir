@@ -10,7 +10,7 @@ import argparse
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from b3_ir.commands import ano, darf, declaracao, explicar, minimo, simular
+from b3_ir.commands import ano, darf, declaracao, explicar, exterior, minimo, simular
 
 if TYPE_CHECKING:
     Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
@@ -22,6 +22,7 @@ _REGISTER: tuple[Callable[[Subparsers], None], ...] = (
     darf.register,
     declaracao.register,
     ano.register,
+    exterior.register,
 )
 
 
