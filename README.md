@@ -320,7 +320,7 @@ Também há limites que você precisa conhecer:
 - **Opções:** entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
   recusada, porque ainda não houve uma nota real para conferir a leitura.
 - **Pontos em que a lei não é clara:** aparecem como `UNVERIFIED` ou como aviso, para você
-  conferir.
+  conferir. As dúvidas estão reunidas em [perguntas para um contador](docs/perguntas-para-contador.md).
 
 ## Por que confiar na conta
 
