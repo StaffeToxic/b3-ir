@@ -5,6 +5,18 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.13.1] - 2026-12-27
+
+### Corrigido
+
+- O site passa a abrir a versão nova já na visita seguinte. Antes, só depois de fechar todas as abas.
+
+### Alterado
+
+- O link **Guias** fica no menu do topo do site também no celular e nas páginas dos guias.
+- A janela do resultado perdeu as três bolinhas coloridas.
+- Imagens e demonstração do README refeitas, com criptoativos e exterior.
+
 ## [0.13.0] - 2026-12-27
 
 ### Adicionado

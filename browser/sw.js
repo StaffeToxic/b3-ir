@@ -7,8 +7,11 @@ const at = (path) => new URL(path, scope).href;
 
 self.addEventListener("install", (event) => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
-  await cache.addAll(Object.entries(FILES).map(([path, integrity]) => new Request(at(path), { integrity })));
+  await cache.addAll(Object.entries(FILES).map(([path, integrity]) => new Request(at(path), { integrity, cache: "no-cache" })));
 })()));
+
+// Sent by a page that has not loaded anything yet (runtime.mjs), so it can start over.
+self.addEventListener("message", (event) => { if (event.data === "activate") self.skipWaiting(); });
 
 self.addEventListener("activate", (event) => event.waitUntil((async () => {
   for (const key of await caches.keys()) if (key.startsWith("b3-ir-") && key !== CACHE) await caches.delete(key);
