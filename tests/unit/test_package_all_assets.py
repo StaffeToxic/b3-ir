@@ -12,6 +12,7 @@ from b3_ir.cli import EXIT_ERROR, EXIT_INCOMPLETE, EXIT_OK, main
 from b3_ir.commands import ano, declaracao
 from b3_ir.errors import B3IRError
 from b3_ir.own_files import load_overview
+from b3_ir.report import csv_out
 from b3_ir.report.calendar import darf_calendar
 from b3_ir.report.package import build_package
 from b3_ir.web.analysis import analyze_files, package_files
@@ -230,3 +231,19 @@ def test_other_commands_do_not_take_these_files(
     paths = saved(tmp_path, uploads(o=B3, c=CRYPTO))
     assert main(["--sem-aviso", "mensal", *paths]) == EXIT_INCOMPLETE
     assert "c.csv" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("cell", "written"),
+    [
+        ("=1+1", "'=1+1"),
+        ("@SUM(A1)", "'@SUM(A1)"),
+        ("-A1", "'-A1"),
+        ("-1.234,56", "-1.234,56"),
+        ("PETR4", "PETR4"),
+        ("", ""),
+    ],
+)
+def test_no_cell_is_a_formula(cell: str, written: str, tmp_path: Path) -> None:
+    csv_out._write(tmp_path / "x.csv", ["a", "b"], [["z", cell]])
+    assert (tmp_path / "x.csv").read_text(encoding="utf-8-sig").splitlines()[1] == f"z;{written}"
