@@ -7,6 +7,7 @@ files with the right columns and numbers.
 from __future__ import annotations
 
 import csv
+import re
 from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
@@ -33,11 +34,20 @@ def _qty(value: Decimal) -> str:
     return f"{value.normalize():f}".replace(".", ",")
 
 
+_NUMBER = re.compile(r"-?[\d.,]+")
+
+
+def _plain_text(cell: str) -> str:
+    """Keep a spreadsheet from running a name typed in a file as a formula."""
+    formula = cell[:1] in {"=", "+", "-", "@", "\t", "\r"} and not _NUMBER.fullmatch(cell)
+    return f"'{cell}" if formula else cell
+
+
 def _write(path: Path, header: list[str], rows: list[list[str]]) -> None:
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.writer(handle, delimiter=";", lineterminator="\r\n")
         writer.writerow(header)
-        writer.writerows(rows)
+        writer.writerows([_plain_text(cell) for cell in row] for row in rows)
 
 
 def _quoted(text: str) -> str:

@@ -33,7 +33,7 @@ Federal) com o SHA-256 do arquivo de origem.
 | `minimum_tax_threshold` | R$ 600.000,00 de renda no ano, a partir de 2026 | Lei 9.250/1995, art. 16-A (incluído pela Lei 15.270/2025) | VERIFIED |
 | `minimum_tax_full_rate_income` | alíquota máxima a partir de R$ 1.200.000,00 no ano | Lei 9.250/1995, art. 16-A, § 2º, I (incluído pela Lei 15.270/2025) | VERIFIED |
 | `minimum_tax_max_rate` | 10%; entre os dois limites, cresce em linha reta | Lei 9.250/1995, art. 16-A, § 2º (incluído pela Lei 15.270/2025) | VERIFIED |
-| `money_rounding` | arredondamento para cima a partir de meio centavo | a confirmar (Sicalc / IN RFB) | UNVERIFIED |
+| `money_rounding` | arredondamento para cima a partir de meio centavo | Perguntas e Respostas IRPF 2026, pergunta 639 (exemplos; não há regra escrita) | UNVERIFIED |
 | `late_fine_daily_rate` | 0,33% por dia de atraso | Lei 9.430/1996, art. 61, caput e § 1º | VERIFIED |
 | `late_fine_cap` | multa de mora limitada a 20% | Lei 9.430/1996, art. 61, § 2º | VERIFIED |
 | `late_interest_payment_month_rate` | 1% no mês do pagamento | Lei 9.430/1996, art. 61, § 3º, e art. 5º, § 3º | VERIFIED |
@@ -161,8 +161,11 @@ qual usar: o b3-ir pede a cotação em vez de escolher uma.
   pode ser o das ações.
 - **Reembolso de proventos de ações alugadas**: a IN 1.585, art. 74, trata do imposto na fonte. Não
   foi achado texto oficial que diga em qual campo da declaração ele entra.
-- **Arredondamento do DARF**: não foi achada norma nem página da Receita que diga como arredondar
-  os centavos ([issue 21](https://github.com/StaffeToxic/b3-ir/issues/21)).
+- **Arredondamento do DARF**: não foi achada norma que diga como arredondar o imposto, a multa e os
+  juros. No "Perguntas e Respostas IRPF 2026" (pergunta 639), os cinco exemplos de imposto que terminam em
+  meio centavo são arredondados para cima, como o b3-ir faz; cortar os centavos daria outro valor. Para
+  multa e juros não há exemplo, e uma tabela antiga da Receita para o INSS corta os juros. Por isso a
+  regra continua `UNVERIFIED`; a diferença é de até um centavo em cada valor.
 - **IRRF de até R$ 1,00 no mês**: a retenção é dispensada (IN 1.585, art. 63, §§ 4º e 5º), mas
   algumas notas mostram o valor mesmo assim. O b3-ir deduz o que a nota informa e avisa.
 - **Subscrição**: as ações ou cotas entram na data do exercício, embora só possam ser vendidas

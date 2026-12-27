@@ -22,6 +22,7 @@ src/b3_ir/
 ├── report/      saídas em texto, JSON, CSV, HTML e pacote ZIP
 ├── overview.py  visão de cada ano: gráficos, DARFs, guia e conferência (CLI e web)
 ├── inputs.py    leitura e unificação de todas as entradas (CLI e web)
+├── own_files.py arquivos de cripto e exterior, reconhecidos pelo cabeçalho (CLI e web)
 ├── web/         interface local: servidor só em 127.0.0.1, página única e api.py, que responde
 │                aos pedidos da página (também na versão para navegador)
 ├── rules.py     registro único de regras fiscais com fonte legal

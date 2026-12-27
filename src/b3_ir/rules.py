@@ -190,7 +190,7 @@ _RULES: tuple[Rule, ...] = (
     Rule(
         "money_rounding",
         "half_up",
-        "a confirmar (Sicalc / IN RFB)",
+        "Perguntas e Respostas IRPF 2026, pergunta 639 (exemplos; não há regra escrita)",
         _SINCE,
         None,
         verified=False,

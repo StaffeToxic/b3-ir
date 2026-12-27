@@ -5,6 +5,25 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.13.0] - 2026-12-27
+
+### Adicionado
+
+- **Cripto e exterior no pacote do contador**: cada conta vai em arquivos próprios, com os avisos.
+- **DARFs de cripto nos lembretes**, com o código 4600 ou 1897.
+- `b3-ir pacote` e `b3-ir calendario` aceitam os CSVs de cripto e de exterior, sozinhos ou com os outros.
+- **Três guias no site**: criptomoedas, mini-índice e mini-dólar, e investimentos no exterior.
+- **Perguntas para um contador**: os pontos sem resposta oficial, reunidos em uma página.
+
+### Corrigido
+
+- Um nome começado por `=`, `+`, `-` ou `@` não vira mais fórmula ao abrir os CSVs em uma planilha.
+
+### Alterado
+
+- O arredondamento do DARF passa a citar os exemplos da Receita (pergunta 639 do IRPF 2026). Não há
+  regra escrita, e o ponto continua como `UNVERIFIED`.
+
 ## [0.12.0] - 2026-12-26
 
 ### Adicionado
