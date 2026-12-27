@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from b3_ir.own_files import OwnFile, own_file
 from b3_ir.web.analysis import analyze_files
-from b3_ir.web.own_files import OwnFile, own_file
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 CRYPTO = (EXAMPLES / "criptoativos.csv").read_bytes()

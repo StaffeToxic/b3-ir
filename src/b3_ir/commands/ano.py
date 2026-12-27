@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import load_inputs
 from b3_ir.overview import Overview
+from b3_ir.own_files import load_overview
 from b3_ir.report.calendar import darf_calendar
 from b3_ir.report.csv_out import closing_csv
 
@@ -65,8 +66,8 @@ def cmd_fechar(args: argparse.Namespace) -> int:
 
 
 def cmd_calendario(args: argparse.Namespace) -> int:
-    overview = _overview(args)
-    content = darf_calendar(overview.darfs, overview.today)
+    overview, own = load_overview(args.entradas, datetime.now().astimezone().date())
+    content = darf_calendar(overview.darfs, overview.today, own.crypto_months)
     if not content:
         print("Nenhum DARF a vencer.")
         return _exit_code(overview)

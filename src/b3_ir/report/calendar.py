@@ -5,12 +5,19 @@ The file has no amounts: calendars are usually synchronized with an online servi
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date, timedelta
 
+from b3_ir import rules
+from b3_ir.domain.crypto import CryptoDarf, CryptoMonth
 from b3_ir.domain.darfs import DarfState, DarfStatus
+from b3_ir.domain.models import Darf
 
 ALARM_DAYS = (5, 1)
+_ISSUE = (
+    "O valor está no b3-ir. Emita a guia no Sicalc, da Receita Federal, e confira feriados do seu "
+    "estado e da sua cidade."
+)
 _FOLD = 73  # octets of a content line, below the limit of 75
 
 
@@ -29,19 +36,39 @@ def _fold(line: str) -> str:
     return "\r\n".join([*parts, current])
 
 
-def darf_calendar(darfs: Iterable[DarfStatus], today: date) -> str:
+def _crypto_due(
+    months: Iterable[CryptoMonth], today: date
+) -> Iterator[tuple[CryptoDarf, str, str]]:
+    """b3-ir does not record payments of these DARFs: every one not yet past due is a reminder."""
+    for month in months:
+        if month.darf is None or month.darf.due_date < today:
+            continue
+        note = f"Imposto sobre vendas de criptoativos. {_ISSUE}"
+        if any(warning.startswith(rules.UNVERIFIED) for warning in month.warnings):
+            # The warning itself may have amounts.
+            note += (
+                f" {rules.UNVERIFIED}: este mês usa regra não confirmada; veja os avisos do b3-ir "
+                "antes de pagar."
+            )
+        yield month.darf, " (criptoativos)", note
+
+
+def darf_calendar(
+    darfs: Iterable[DarfStatus], today: date, crypto: Iterable[CryptoMonth] = ()
+) -> str:
     """Events of the DARFs still to be paid on time; empty when there is none."""
-    due = [item.darf for item in darfs if item.state is DarfState.DUE]
+    due: list[tuple[Darf | CryptoDarf, str, str]] = [
+        (item.darf, "", f"Imposto sobre vendas na bolsa. {_ISSUE}")
+        for item in darfs
+        if item.state is DarfState.DUE
+    ]
+    due += _crypto_due(crypto, today)
     if not due:
         return ""
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//b3-ir//DARF//PT-BR", "CALSCALE:GREGORIAN"]
-    for darf in due:
+    for darf, label, note in due:
         year, _, month = darf.period.partition("-")
-        title = f"Pagar DARF {darf.code} de {month}/{year}"
-        note = (
-            "Imposto sobre vendas na bolsa. O valor está no b3-ir. Emita a guia no Sicalc, da "
-            "Receita Federal, e confira feriados do seu estado e da sua cidade."
-        )
+        title = f"Pagar DARF {darf.code} de {month}/{year}{label}"
         lines += [
             "BEGIN:VEVENT",
             f"UID:darf-{darf.code}-{darf.period}@b3-ir",
