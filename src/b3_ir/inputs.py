@@ -70,7 +70,7 @@ class Inputs:
         return operations
 
 
-def _files(entries: Sequence[str | Path]) -> list[Path]:
+def input_files(entries: Sequence[str | Path]) -> list[Path]:
     files: list[Path] = []
     for entry in entries:
         path = Path(entry)
@@ -123,7 +123,7 @@ class _PerFile:
 def load_inputs(entries: Sequence[str | Path]) -> Inputs:
     inputs = Inputs()
     per_file = _PerFile()
-    for path in _files(entries):
+    for path in input_files(entries):
         suffix = path.suffix.lower()
         try:
             if suffix == ".csv":

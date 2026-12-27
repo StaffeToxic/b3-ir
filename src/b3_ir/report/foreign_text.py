@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from b3_ir.domain.foreign import OUT_OF_SCOPE, ForeignAsset, ForeignKind, ForeignYear
+from b3_ir.report.json_out import to_jsonable
 from b3_ir.report.text import _quantity, brl
 
 # Read on 2026-12-26 in Receita's manual for the 2026 return ("Meu Imposto de Renda").
@@ -17,6 +20,15 @@ TYPE_NOTE = (
     'Tipo do bem: ações vão em "Ações (inclusive as listadas em Bolsa)". Para ETF e REIT, o '
     "manual da Receita não diz qual tipo usar."
 )
+
+
+def foreign_json(result: ForeignYear) -> dict[str, Any]:
+    """The whole result, plus the texts that the page shows with it."""
+    return {
+        **to_jsonable(result),
+        "campo_perdas": LOSS_FIELD,
+        "notas": [TYPE_NOTE, f"Atenção: {OUT_OF_SCOPE}."],
+    }
 
 
 def filing_fields(asset: ForeignAsset, year: int) -> dict[str, str]:

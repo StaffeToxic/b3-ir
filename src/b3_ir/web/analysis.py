@@ -21,15 +21,15 @@ from b3_ir.errors import B3IRError, UnsupportedOperationError
 from b3_ir.inputs import Inputs, load_inputs
 from b3_ir.money import ZERO, parse_number
 from b3_ir.overview import Overview
+from b3_ir.own_files import OwnResults, own_file, own_results
 from b3_ir.report.calendar import darf_calendar
+from b3_ir.report.crypto_text import crypto_json
 from b3_ir.report.csv_out import closing_csv
 from b3_ir.report.explain_text import explanation_report
+from b3_ir.report.foreign_text import foreign_json
 from b3_ir.report.html_report import report_body
 from b3_ir.report.json_out import to_jsonable
 from b3_ir.report.package import build_package
-from b3_ir.web.crypto import crypto_years
-from b3_ir.web.foreign import foreign_results
-from b3_ir.web.own_files import OwnFile, own_file
 
 ROOT_FOLDER = "upload"
 MAX_SCENARIOS = 2
@@ -61,6 +61,12 @@ def _load(uploads: Uploads) -> Inputs:
         return load_inputs([root])
 
 
+def _load_all(uploads: Uploads, today: date) -> tuple[Overview, OwnResults]:
+    inputs, own = _load(uploads), own_results(uploads, today)
+    inputs.unsupported.extend(own.unsupported)
+    return Overview.build(inputs, today), own
+
+
 def _closings(overview: Overview) -> dict[int, dict[str, Any]]:
     """The file for next year of each year that is over and leaves something."""
     closings = {}
@@ -76,23 +82,17 @@ def _closings(overview: Overview) -> dict[int, dict[str, Any]]:
 
 def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
     """Run the full pipeline on uploaded files and return a JSON-ready result."""
-    inputs = _load(uploads)
-    crypto, refused = crypto_years([u for u in uploads if own_file(*u) is OwnFile.CRYPTO], today)
-    inputs.unsupported.extend(refused)
-    foreign, refused = foreign_results(
-        [u for u in uploads if own_file(*u) is OwnFile.FOREIGN], today
-    )
-    inputs.unsupported.extend(refused)
-    overview = Overview.build(inputs, today)
-    years = sorted({*overview.years, *crypto, *foreign})
+    overview, own = _load_all(uploads, today)
+    inputs = overview.inputs
+    years = sorted({*overview.years, *own.years})
     views = {str(year): overview.year(year) for year in years}
     realized = overview.ledger.realized
     result = to_jsonable(
         {
             "hoje": today,
             "anos": years,
-            "cripto": crypto,
-            "exterior": foreign,
+            "cripto": {year: crypto_json(item) for year, item in own.crypto.items()},
+            "exterior": {year: foreign_json(item) for year, item in own.foreign.items()},
             "posicoes": overview.ledger.open_positions(),
             "mensal": {year: view.report.monthly_table for year, view in views.items()},
             "explicacoes": {
@@ -108,7 +108,7 @@ def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
             "conferencia": {year: view.checks for year, view in views.items()},
             "relatorio": {year: report_body(overview, view) for year, view in views.items()},
             "darfs": overview.darfs,
-            "calendario": darf_calendar(overview.darfs, today),
+            "calendario": darf_calendar(overview.darfs, today, own.crypto_months),
             "fechamento": _closings(overview),
             "pagamentos": inputs.payments,
             "avisos": inputs.warnings,
@@ -121,10 +121,10 @@ def analyze_files(uploads: Uploads, today: date) -> dict[str, Any]:
 
 
 def package_files(uploads: Uploads, year: object, today: date) -> bytes:
-    overview = Overview.build(_load(uploads), today)
-    if not isinstance(year, int) or year not in overview.years:
-        raise B3IRError(f"não há dados de {year}")
-    return build_package(overview, year)
+    overview, own = _load_all(uploads, today)
+    if not isinstance(year, int) or year not in {*overview.years, *own.years}:
+        raise B3IRError("; ".join([f"não há dados de {year}", *own.unsupported]))
+    return build_package(overview, year, own)
 
 
 def _amount(label: str, value: object, default: Decimal | None = None) -> Decimal:

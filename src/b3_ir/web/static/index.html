@@ -740,9 +740,9 @@ function renderDarfs(year) {
         <button class="btn btn-dark" type="submit">Registrar</button></form><p class="note form-error" role="alert"></p></details>`}</div>`;
   }).join("");
   $("#v-darfs").innerHTML = `<h3>DARFs de ${esc(year)}</h3><p class="sub">A multa e os juros são para pagamento hoje. Emita a guia no Sicalc, da Receita, e confira o valor.</p>
-    ${cards || `<div class="empty">Nenhum DARF em ${esc(year)}.</div>`}
+    ${cards || `<div class="empty">Nenhum DARF${result.cripto[year] ? " de operações na B3" : ""} em ${esc(year)}.</div>`}
     ${result.pagamentos.length ? `<div class="msg info">Esta página não guarda os pagamentos. Baixe o arquivo e envie junto com os outros na próxima vez.</div><button class="btn btn-light" type="button" id="dlPay">Baixar pagamentos (CSV)</button>` : ""}
-    ${result.calendario ? `<div class="section-title"><h4>Lembrete no calendário</h4></div><p class="note muted">Um arquivo para a agenda do celular ou do computador, com um aviso 5 dias e 1 dia antes de cada vencimento. Ele não leva valores.</p><button class="btn btn-light" type="button" id="dlCalendar">Baixar lembretes (ICS)</button>` : ""}`;
+    ${result.calendario ? `<div class="section-title"><h4>Lembrete no calendário</h4></div><p class="note muted">Um arquivo para a agenda do celular ou do computador, com um aviso 5 dias e 1 dia antes de cada vencimento. Ele não leva valores.${Object.keys(result.cripto).length ? " Inclui os DARFs de criptoativos que ainda vão vencer, mesmo os que você já pagou." : ""}</p><button class="btn btn-light" type="button" id="dlCalendar">Baixar lembretes (ICS)</button>` : ""}`;
   $("#dlCalendar")?.addEventListener("click", () => download("darfs_a_vencer.ics", result.calendario, "text/calendar"));
   $("#dlPay")?.addEventListener("click", () => download("darfs_pagos.csv", paymentsCsv(result.pagamentos.map((p) => ({ ...p, principal: comma(p.principal), additions: comma(p.additions) }))), "text/csv"));
   $("#v-darfs").querySelectorAll("form").forEach((form) => form.addEventListener("submit", async (e) => {
@@ -965,7 +965,7 @@ function renderCrypto(year) {
   box.innerHTML = `${head}${r.set_apart.map((w) => `<div class="msg bad">${esc(w)}</div>`).join("")}${r.warnings.map(note).join("")}
     ${months || `<div class="empty">Nenhuma venda em ${esc(year)}.</div>`}
     ${holdings ? `<div class="section-title"><h4>${r.finished ? `Para a declaração: saldo em 31/12/${esc(year)}` : "Saldo até agora"}</h4></div><table><thead><tr><th>Ativo</th><th>Grupo e código</th><th class="num">Quantidade</th><th class="num">Custo</th></tr></thead><tbody>${holdings}</tbody></table>` : ""}
-    <p class="note muted">Estes DARFs não aparecem na aba DARFs nem nos lembretes do calendário.</p>`;
+    <p class="note muted">Estes DARFs não aparecem na aba DARFs e não têm registro de pagamento. Os que ainda vão vencer entram nos lembretes do calendário, e esta conta vai no pacote para o contador.</p>`;
 }
 function foreignSummary(year) {
   const r = result.exterior[year];
@@ -987,7 +987,8 @@ function renderForeign(year) {
     <div class="section-title"><h4>Para a declaração</h4></div>${assets || '<div class="empty">Nenhum bem.</div>'}
     ${num(r.prior_loss) ? `<div class="entry">${row(r.campo_perdas, r.prior_loss)}</div>` : ""}
     ${lines ? `<div class="section-title"><h4>Como cada linha virou reais</h4></div><table><thead><tr><th>Data</th><th>Linha</th><th class="num">Valor</th><th class="num">Câmbio</th><th class="num">Em reais</th><th class="num">Resultado</th></tr></thead><tbody>${lines}</tbody></table>` : ""}
-    ${r.notas.map((n) => `<p class="note muted">${esc(n)}</p>`).join("")}`;
+    ${r.notas.map((n) => `<p class="note muted">${esc(n)}</p>`).join("")}
+    <p class="note muted">Esta conta vai no pacote para o contador, mas não entra no imposto mínimo.</p>`;
 }
 function renderWarnings() {
   const block = (items, cls) => items.map((i) => `<div class="msg ${cls}">${esc(i)}</div>`).join("");

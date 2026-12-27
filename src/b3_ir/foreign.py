@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from collections.abc import Iterable, Sequence
 from datetime import date
 from hashlib import sha256
@@ -41,6 +42,36 @@ def foreign_years(rows: Sequence[ForeignRow], today: date) -> list[int]:
         first = min(row.date.year for row in others)
     last = max([first, today.year - 1, *(row.cash_date.year for row in others)])
     return list(range(max(first, FIRST_YEAR), last + 1))
+
+
+def foreign_results(
+    files: Sequence[tuple[str, bytes]], today: date
+) -> tuple[dict[int, ForeignYear], list[str]]:
+    """Result of each year, and what could not be computed."""
+    if not files:
+        return {}, []
+    with tempfile.TemporaryDirectory(prefix="b3ir-") as tmp:
+        paths = []
+        for number, (name, content) in enumerate(files):
+            # One folder for each: two folders may have files of the same name.
+            path = Path(tmp) / str(number) / name.replace("\\", "/").rpartition("/")[2]
+            path.parent.mkdir()
+            path.write_bytes(content)
+            paths.append(path)
+        try:
+            rows = load_foreign(paths)
+        except B3IRError as exc:
+            return {}, [f"investimentos no exterior: {exc}"]
+    years: dict[int, ForeignYear] = {}
+    refused: list[str] = []
+    for year in foreign_years(rows, today):
+        try:
+            years[year] = foreign_year(rows, load_ptax(), year, today)
+        except B3IRError as exc:
+            # The next years start from this one, and would only repeat the reason.
+            refused.append(f"investimentos no exterior em {year}: {exc}")
+            break
+    return years, refused
 
 
 def foreign_report(paths: Iterable[str | Path], year: int, today: date) -> ForeignYear:

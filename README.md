@@ -211,7 +211,8 @@ data;tipo;ativo;quantidade;valor;taxas;local;novo_ativo;nova_quantidade
 
 O b3-ir mostra o DARF de cada mês, a isenção de R$ 35 mil e o custo para a declaração. O que está em
 corretora no exterior tem outra regra e não é calculado. Staking, mineração e airdrop também não.
-Esses valores não entram nos lembretes, no pacote do contador nem no imposto mínimo.
+A conta vai no pacote do contador, e os DARFs a vencer entram nos lembretes, mesmo os que você já pagou.
+Esses valores não entram no imposto mínimo.
 
 </details>
 
@@ -240,8 +241,8 @@ data;tipo;ativo;quantidade;preco;valor;moeda;imposto;pais;liquidacao
   moeda, ou em dia sem cotação, preencha `cotacao_venda` (e `cotacao_compra`, se houve imposto lá).
 
 O imposto é de 15% uma vez por ano, na declaração, sem DARF mensal e sem isenção por valor de venda.
-Dinheiro parado em conta sem rendimento fica fora desta conta, mas vai na declaração. Esses valores não
-entram no pacote do contador nem no imposto mínimo.
+Dinheiro parado em conta sem rendimento fica fora desta conta, mas vai na declaração. A conta vai no
+pacote do contador, mas esses valores não entram no imposto mínimo.
 
 </details>
 

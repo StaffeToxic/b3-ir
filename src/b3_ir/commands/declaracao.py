@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -12,6 +14,7 @@ from b3_ir.domain.filing_guide import FilingGuide
 from b3_ir.errors import B3IRError
 from b3_ir.inputs import load_inputs
 from b3_ir.overview import Overview
+from b3_ir.own_files import load_overview
 from b3_ir.report import json_out
 from b3_ir.report.html_report import LEVEL_LABELS, STEP_TITLES
 from b3_ir.report.package import build_package
@@ -36,11 +39,15 @@ def register(sub: Subparsers) -> None:
     package.add_argument("--saida", required=True, metavar="ARQUIVO.zip")
 
 
+def _check_year(year: int, years: Collection[int], refused: Sequence[str] = ()) -> None:
+    if year not in years:
+        known = ", ".join(map(str, sorted(years))) or "nenhum"
+        raise B3IRError("; ".join([f"não há dados de {year}; anos encontrados: {known}", *refused]))
+
+
 def _overview(args: argparse.Namespace) -> Overview:
     overview = Overview.build(load_inputs(args.entradas), datetime.now().astimezone().date())
-    if args.ano not in overview.years:
-        known = ", ".join(str(year) for year in overview.years) or "nenhum"
-        raise B3IRError(f"não há dados de {args.ano}; anos encontrados: {known}")
+    _check_year(args.ano, overview.years)
     return overview
 
 
@@ -100,11 +107,14 @@ def cmd_conferir(args: argparse.Namespace) -> int:
 
 
 def cmd_pacote(args: argparse.Namespace) -> int:
-    overview = _overview(args)
+    overview, own = load_overview(args.entradas, datetime.now().astimezone().date())
+    _check_year(args.ano, {*overview.years, *own.years}, own.unsupported)
     target = Path(args.saida)
     if target.exists():
         raise B3IRError(f"o arquivo já existe: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(build_package(overview, args.ano))
+    target.write_bytes(build_package(overview, args.ano, own))
     print(target)
+    for item in own.unsupported:
+        print(f"não suportado: {item}", file=sys.stderr)
     return _exit_code(overview.year(args.ano).checks)
