@@ -200,8 +200,7 @@ def build_page(source: str) -> str:
     page = swap(
         page,
         '<a href="#privacidade" class="opt">Privacidade</a>',
-        '<a href="#guias" class="opt">Guias</a>\n'
-        '  <a href="#privacidade" class="opt">Privacidade</a>',
+        '<a href="#guias">Guias</a>\n  <a href="#privacidade" class="opt">Privacidade</a>',
     )
     page = swap(page, "</body>", '<script type="module" src="runtime.mjs"></script>\n</body>')
     return swap(

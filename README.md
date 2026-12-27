@@ -7,12 +7,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
-**Do extrato da B3 à declaração: o Imposto de Renda de ações, FIIs, ETFs, BDRs, Fiagros e
-opções, calculado no seu computador.** Você abre os arquivos e vê o DARF de cada mês, o que
+**Do extrato da B3 à declaração: o Imposto de Renda de ações, FIIs, ETFs, BDRs, Fiagros, opções,
+mini-índice, mini-dólar, criptoativos e investimentos no exterior, calculado no seu computador.** Você abre os arquivos e vê o DARF de cada mês, o que
 falta resolver e cada valor da declaração com o campo onde informar. Cada regra está ligada
 ao texto da lei.
 
-![Demonstração: aceite do termo, resumo do ano, DARFs, conferência, declaração e simulação](docs/img/demo.gif)
+![Demonstração: aceite do termo, resumo do ano, DARFs, conferência, declaração, criptoativos, exterior e simulação](docs/img/demo.gif)
 
 <sub>Todas as imagens usam dados fictícios.</sub>
 
@@ -64,7 +64,7 @@ baixar lembretes para a agenda do celular; eles não levam valores.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/darfs-escuro.png">
-  <img src="docs/img/darfs-claro.png" alt="Lista de DARFs com um pago, dois vencidos com multa e juros e um a vencer">
+  <img src="docs/img/darfs-claro.png" alt="Lista de DARFs com dois pagos, dois vencidos com multa e juros e um a vencer">
 </picture>
 
 ### Aponta o que resolver antes de declarar
@@ -74,7 +74,7 @@ oficial: o que muda os valores vem primeiro.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/conferencia-escuro.png">
-  <img src="docs/img/conferencia-claro.png" alt="Conferência com um item a resolver, três a conferir e os demais certos">
+  <img src="docs/img/conferencia-claro.png" alt="Conferência com um item a resolver, quatro a conferir e os demais certos">
 </picture>
 
 ### Diz onde informar cada valor
@@ -89,6 +89,26 @@ Quando o ano termina, baixe também o **saldo do ano**: um arquivo com a carteir
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/declaracao-escuro.png">
   <img src="docs/img/declaracao-claro.png" alt="Guia da declaração com os bens, o campo de cada um e botões de copiar">
+</picture>
+
+### Calcula criptoativos
+
+A isenção de R$ 35 mil por mês, a troca de uma moeda por outra e o DARF próprio, para o que está em
+corretora brasileira ou na sua carteira. Entra por um [CSV separado](#seus-arquivos).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/criptoativos-escuro.png">
+  <img src="docs/img/criptoativos-claro.png" alt="Criptoativos: dois meses isentos, um com DARF e o saldo de cada moeda">
+</picture>
+
+### Calcula investimentos no exterior
+
+O imposto de 15% de uma vez por ano, com o câmbio oficial de cada data, os dividendos e o imposto
+já pago lá fora. O que a lei não detalha aparece como aviso.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/exterior-escuro.png">
+  <img src="docs/img/exterior-claro.png" alt="Investimentos no exterior: avisos, conta do ano e valores de cada bem para a declaração">
 </picture>
 
 ### Simula uma venda antes de você vender

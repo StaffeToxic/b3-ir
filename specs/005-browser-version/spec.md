@@ -21,7 +21,8 @@ leaving the computer.
   script and worker. No file is read by Python before that.
 - **FR-B04**: Everything is served from the site itself: no CDN, font or outside script. Every
   third-party file is pinned by version and SHA-256 in `browser/build.py`.
-- **FR-B05**: After the first visit the site works offline, from a copy checked by hash.
+- **FR-B05**: After the first visit the site works offline, from a copy checked by hash. A new version is
+  downloaded during a visit and takes over at the start of the next one, before any file is loaded.
 - **FR-B06**: The site links the source of the exact version and the licenses. It carries
   PyMuPDF, so the combined work is distributed under the AGPL-3.0, like the executables.
 - **FR-B07**: Publication needs the owner: the workflow deploys from a version tag, or by hand from `main`, and only

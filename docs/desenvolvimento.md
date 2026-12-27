@@ -46,6 +46,15 @@ cd browser && npm ci --ignore-scripts && cd ..
 node browser/test.mjs build/site build/reference   # Node 22+ e Chrome
 ```
 
+As imagens do README saem do site montado, com dados inventados:
+
+```bash
+python browser/readme_images.py files build/demo
+node browser/readme_images.mjs build/site build/demo docs/img
+node browser/readme_images.mjs build/site build/demo --demo build/frames
+python browser/readme_images.py gif build/frames docs/img/demo.gif   # precisa do Pillow
+```
+
 O site fica no GitHub Pages (fonte: GitHub Actions) e só é publicado com a variável do
 repositório `PAGES_ENABLED=true`. Cada tag `v*` publica o
 site; para publicar a `main` sem versão nova, use **Actions → Browser version → Run workflow**.

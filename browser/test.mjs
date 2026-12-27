@@ -2,6 +2,7 @@
 // for data after the seal, and use without internet.
 // usage: node browser/test.mjs SITE REFERENCE   (CHROME=path to the browser, if not found)
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -42,7 +43,7 @@ async function serve(folder) {
     response.end(content);
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return { url: `http://127.0.0.1:${server.address().port}/b3-ir/`, log, close: () => { server.closeAllConnections(); server.close(); } };
+  return { url: `http://127.0.0.1:${server.address().port}/b3-ir/`, log, files, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 async function open(page, url) {
@@ -171,6 +172,22 @@ async function nothingLeaves(page, own, foreign) {
   check(own.log.every((line) => line.startsWith("GET ")), "the site only ever gets GET requests");
 }
 
+// Publishes a new version while the browser has a copy of the present one.
+async function updates(page, own) {
+  const content = Buffer.concat([own.files.get("/b3-ir/index.html"), Buffer.from("<!-- next -->")]);
+  const hash = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
+  const worker = own.files.get("/b3-ir/sw.js").toString();
+  const next = worker.replace(hash(own.files.get("/b3-ir/index.html")), hash(content)).replace(/"b3-ir-\w+"/, '"b3-ir-next"');
+  check(next.includes(hash(content)), "the worker lists the hash of the page");
+  own.files.set("/b3-ir/index.html", content);
+  own.files.set("/b3-ir/sw.js", Buffer.from(next));
+  await open(page, own.url);
+  await page.waitForFunction("navigator.serviceWorker.getRegistration().then((r) => Boolean(r?.waiting))", { timeout: 30_000 });
+  await open(page, own.url);
+  check((await page.content()).includes("<!-- next -->"), "the next visit gets the new version");
+  check((await page.evaluate("caches.keys()")).join() === "b3-ir-next", "the old copy is gone");
+}
+
 const own = await serve(site);
 const foreign = await serve(reference);
 foreign.url = foreign.url.replace("/b3-ir/", "");
@@ -189,6 +206,7 @@ try {
   await guidesWork(browser, page, own.url);
   await nothingLeaves(page, own, foreign);
   await page.evaluate("navigator.serviceWorker.ready.then(() => 1)");
+  await updates(page, own);
   own.close();
   await open(page, own.url);
   await sameAnswers(page);

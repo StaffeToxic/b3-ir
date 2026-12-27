@@ -18,7 +18,24 @@ load_catalog()
 run
 `;
 
+// A new version downloaded in an earlier visit only takes over when every tab is closed. Ask
+// for it now, before anything is loaded: a page never mixes files of two versions.
+async function newestVersion() {
+  const workers = navigator.serviceWorker;
+  const waiting = workers?.controller && (await workers.getRegistration())?.waiting;
+  if (!waiting) return;
+  const changed = await new Promise((resolve) => {
+    workers.addEventListener("controllerchange", () => resolve(true), { once: true });
+    setTimeout(() => resolve(false), 3000);
+    waiting.postMessage("activate");
+  });
+  if (!changed) return;
+  location.reload();
+  await new Promise(() => {});
+}
+
 async function boot() {
+  await newestVersion().catch((e) => console.warn("sem atualização", e));
   const { loadPyodide } = await import("./pyodide/pyodide.mjs");
   const at = (path) => new URL(path, document.baseURI).href;
   const [python, wheels] = await Promise.all([
