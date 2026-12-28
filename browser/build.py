@@ -291,6 +291,9 @@ def build(out: Path, cache: Path, own_wheel: Path) -> None:
     worker = (HERE / "sw.js").read_text(encoding="utf-8")
     worker = worker.replace("__VERSION__", hashlib.sha256(listing.encode()).hexdigest()[:16])
     write("sw.js", worker.replace("__FILES__", listing))
+    # Proves to Google Search Console who owns the site; visitors do not need it offline.
+    for proof in HERE.glob("google*.html"):
+        shutil.copy(proof, out / proof.name)
     size = sum(path.stat().st_size for path in out.rglob("*") if path.is_file())
     print(f"{out}: {size / 1e6:.1f} MB")
 
