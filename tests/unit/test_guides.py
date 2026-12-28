@@ -278,7 +278,9 @@ def test_every_guide_links_official_sources() -> None:
         assert "__" not in page
         links = re.findall(r'href="(https?://[^"/]+)', page.partition("<h2>Fontes</h2>")[2])
         assert links, name
-        assert all(link.endswith(".gov.br") for link in links), (name, links)
+        # Only B3 can say how its own site works; tax rules need a government source.
+        official = "atendimento.b3.com.br" if name.endswith("extratos-b3.html") else ".gov.br"
+        assert all(link.endswith(official) for link in links), (name, links)
         assert "<script" not in page
 
 

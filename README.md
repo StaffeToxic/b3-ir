@@ -8,28 +8,40 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
 **Do extrato da B3 à declaração: o Imposto de Renda de ações, FIIs, ETFs, BDRs, Fiagros, opções,
-mini-índice, mini-dólar, criptoativos e investimentos no exterior, calculado no seu computador.** Você abre os arquivos e vê o DARF de cada mês, o que
-falta resolver e cada valor da declaração com o campo onde informar. Cada regra está ligada
-ao texto da lei.
+mini-índice, mini-dólar, criptoativos e investimentos no exterior, calculado no seu computador.**
+Você abre os arquivos e vê o DARF de cada mês, o que falta resolver e cada valor da declaração com o
+campo onde informar. Cada regra está ligada ao texto da lei.
 
 ![Demonstração: aceite do termo, resumo do ano, DARFs, conferência, declaração, criptoativos, exterior e simulação](docs/img/demo.gif)
 
 <sub>Todas as imagens usam dados fictícios.</sub>
 
-[Guias curtos](https://staffetoxic.github.io/b3-ir/#guias) · [Baixar](#baixar) · [O que ele faz](#o-que-ele-faz) · [Seus arquivos](#seus-arquivos) ·
-[Linha de comando](#linha-de-comando) · [O que ele não calcula](#o-que-ele-não-calcula) ·
-[English](#english)
+[Comece aqui](#comece-aqui) · [O que ele faz](#o-que-ele-faz) · [Seus arquivos](#seus-arquivos) ·
+[O que ele não calcula](#o-que-ele-não-calcula) · [Por que confiar](#por-que-confiar-na-conta) ·
+[Guias curtos](https://staffetoxic.github.io/b3-ir/#guias) · [English](#english)
 
 > [!WARNING]
 > O b3-ir **não é consultoria tributária**. Você é o único responsável por conferir os
 > valores e pela sua declaração. Leia o
 > [Termo de Isenção de Responsabilidade](DISCLAIMER.md) antes de usar.
 
-## Baixar
+## Comece aqui
+
+1. **Baixe seus arquivos.** Na [Área do Investidor da B3](https://www.investidor.b3.com.br/login), abra
+   **Extrato › Negociação**, filtre o período e baixe em **Excel**. Faça o mesmo em
+   **Extrato › Movimentação**. Pegue também as notas de corretagem em PDF no site da corretora.
+   [Passo a passo completo](https://staffetoxic.github.io/b3-ir/guias/como-baixar-extratos-b3.html).
+2. **Abra o [b3-ir no navegador](https://staffetoxic.github.io/b3-ir/)** e solte todos os arquivos na
+   página. Eles não são enviados para a internet.
+3. **Confira e declare.** Resolva o que estiver em vermelho e copie cada valor para o campo indicado.
+
+Ainda não tem os arquivos? Na página, clique em **Ver com dados de exemplo**.
+
+### Outras formas de usar
 
 | Para | Como |
 |---|---|
-| **Usar agora, no navegador** | Abra **[staffetoxic.github.io/b3-ir](https://staffetoxic.github.io/b3-ir/)**. O cálculo roda na própria página e os seus arquivos não são enviados. Na primeira visita, baixa cerca de 24 MB; depois funciona sem internet. |
+| **Navegador, sem instalar** | Abra **[staffetoxic.github.io/b3-ir](https://staffetoxic.github.io/b3-ir/)**. Na primeira visita, baixa cerca de 24 MB; depois funciona sem internet. |
 | **Windows, sem instalar nada** | Baixe o `b3-ir-windows-x64.exe` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest) e dê dois cliques: o navegador abre com a página. |
 | **macOS (Apple Silicon) e Linux (x64)** | Baixe `b3-ir-macos-arm64` ou `b3-ir-linux-x64` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest), dê permissão com `chmod +x` e execute no terminal. |
 | **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ git+https://github.com/StaffeToxic/b3-ir"` e depois `b3-ir web` |
@@ -94,7 +106,7 @@ Quando o ano termina, baixe também o **saldo do ano**: um arquivo com a carteir
 ### Calcula criptoativos
 
 A isenção de R$ 35 mil por mês, a troca de uma moeda por outra e o DARF próprio, para o que está em
-corretora brasileira ou na sua carteira. Entra por um [CSV separado](#seus-arquivos).
+corretora brasileira ou na sua carteira. Entra por um [CSV separado](docs/arquivos-csv.md#criptoativos).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/criptoativos-escuro.png">
@@ -104,7 +116,8 @@ corretora brasileira ou na sua carteira. Entra por um [CSV separado](#seus-arqui
 ### Calcula investimentos no exterior
 
 O imposto de 15% de uma vez por ano, com o câmbio oficial de cada data, os dividendos e o imposto
-já pago lá fora. O que a lei não detalha aparece como aviso.
+já pago lá fora. O que a lei não detalha aparece como aviso. Entra por um
+[CSV separado](docs/arquivos-csv.md#investimentos-no-exterior).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/exterior-escuro.png">
@@ -142,7 +155,9 @@ custos e eventos da B3, day trade separado por corretora, compensação de preju
 | **Notas de corretagem** (PDF) | Negócios com custos e IRRF. É a fonte mais completa. |
 | **Negociação**, da Área do Investidor da B3 (XLSX) | Negócios, para quando faltam notas. Não traz custos; se a nota do mesmo negócio existir, ela prevalece. |
 | **Movimentação**, da Área do Investidor da B3 (XLSX) | Desdobramentos, grupamentos, bonificações, subscrições, proventos e aluguel de ações (para quem empresta). Renda fixa fica fora, com aviso. As vendas não são calculadas a partir dele: envie também o de Negociação ou as notas. |
-| **CSV manual** | O que não estiver nos outros, como opções, saldo inicial e DARFs pagos. |
+| **CSV manual** | O que não estiver nos outros: opções, mini-índice, mini-dólar, saldo inicial, prejuízos e DARFs pagos. [Como montar](docs/arquivos-csv.md#csv-manual) |
+| **CSV de criptoativos** | Compras, vendas e trocas de cripto. [Como montar](docs/arquivos-csv.md#criptoativos) |
+| **CSV do exterior** | Ações, ETFs, dividendos e juros fora do Brasil. [Como montar](docs/arquivos-csv.md#investimentos-no-exterior) |
 
 Envie todos juntos: linhas repetidas contam uma vez só. **Use uma pasta por corretora**,
 porque day trade só existe dentro da mesma corretora:
@@ -153,171 +168,8 @@ notas/
 └── clear/     nota-2026-03-05.pdf ...
 ```
 
-<details>
-<summary><strong>Como montar o CSV manual</strong></summary>
-
-O CSV manual está em [`examples/operacoes.csv`](examples/operacoes.csv):
-
-```text
-data;tipo;ticker;quantidade;preco;custos;irrf
-2026-01-05;compra;ITSA4;1000;10,00;5,00;0
-2026-02-10;venda;ITSA4;400;12,00;2,00;0,24
-2026-04-01;bonificacao;ITSA4;60;5,00;;
-```
-
-O CSV também aceita, com a coluna opcional `novo_ticker`:
-
-| `tipo` | Para quê | Como preencher |
-|---|---|---|
-| `saldo_inicial` | Começar sem todas as notas antigas | `quantidade` e preço médio no fim do dia |
-| `prejuizo_anterior` | Prejuízo de meses ou anos anteriores | `ticker` = `COMUM`, `DAY_TRADE` ou `FII` (inclui Fiagro); valor em `preco`; data no último dia do mês |
-| `imposto_acumulado` | Imposto abaixo de R$ 10, que não chegou a virar DARF | valor em `preco`; `ticker` vazio; data no último dia do mês |
-| `darf_pago` | DARF que você já pagou | `data` do pagamento; mês do DARF (`2026-05`) em `ticker`; imposto em `preco`; multa e juros em `custos` |
-| `troca_ticker` | A empresa mudou de código | `quantidade` recebida e o código novo em `novo_ticker` |
-| `subscricao` | Ações ou cotas compradas com direito de subscrição | `quantidade` recebida e preço pago por unidade em `preco`; no `ticker`, o ativo, não o direito |
-| `restituicao_capital` | Redução de capital de ações | valor total recebido em `preco` |
-| `vencimento` | Opção que venceu sem exercício | `quantidade` |
-| `exercicio` | Opção exercida | `quantidade` de ações, preço de exercício em `preco` e a ação em `novo_ticker` |
-
-```text
-data;tipo;ticker;quantidade;preco;custos;irrf;novo_ticker
-2025-12-31;saldo_inicial;PETR4;100;25,00;;;
-2025-12-31;prejuizo_anterior;COMUM;;800,00;;;
-2026-01-06;venda;PETRA30;100;2,00;5,00;0,01;
-2026-01-16;exercicio;PETRA30;100;30,00;3,00;;PETR4
-```
-
-Opções entram pelo CSV ou pelo extrato de Negociação. Nota de corretagem com opções é
-recusada: ainda não houve uma nota real para conferir a leitura.
-
-**Mini-índice e mini-dólar** (e os contratos cheios, IND e DOL) entram pelos ajustes da nota, em
-reais, com sinal negativo se foi débito. Deixe `quantidade` vazia. Se opera em mais de uma corretora,
-use a coluna opcional `corretora`:
-
-| `tipo` | Para quê | Como preencher |
-|---|---|---|
-| `futuro_day_trade` | Resultado do dia em day trade | contrato completo (`WINZ26`) em `ticker`; ajuste em `preco`; `custos` e `irrf` da nota |
-| `futuro_ajuste` | Ajuste do dia de uma posição que continua aberta | igual, sem `irrf` |
-| `futuro_encerramento` | Último ajuste, no dia em que a posição toda termina | igual, com o `irrf` da nota |
-| `futuro_parcial` | Só parte dos contratos foi encerrada, e o resto fica para outro mês | soma dos ajustes dos contratos encerrados em `preco`; lance antes o ajuste do dia em `futuro_ajuste` |
-
-```text
-data;tipo;ticker;quantidade;preco;custos;irrf
-2026-01-30;futuro_ajuste;WDOH26;;300,00;2,00;
-2026-02-03;futuro_encerramento;WDOH26;;900,00;2,00;0,05
-2026-02-05;futuro_day_trade;WING26;;500,00;5,00;4,95
-```
-
-O imposto conta todo no mês em que a posição termina, e não no mês de cada ajuste.
-
-</details>
-
-<details>
-<summary><strong>Como lançar criptoativos</strong></summary>
-
-Criptoativos usam um CSV separado, como o de [`examples/criptoativos.csv`](examples/criptoativos.csv).
-Envie-o junto com os outros arquivos, e a página abre a aba **Criptoativos**.
-
-```text
-data;tipo;ativo;quantidade;valor;taxas;local;novo_ativo;nova_quantidade
-2026-01-12;compra;BTC;0,5;100000,00;200,00;brasil;;
-2026-08-20;troca;BTC;0,05;15000,00;0;brasil;ETH;1,5
-```
-
-- `tipo`: `compra`, `venda`, `troca` ou `saldo_inicial`.
-- `valor`: o total em reais, sem as taxas. Na troca, o valor de mercado no dia.
-- `local`: `brasil` (corretora brasileira), `propria` (carteira sua) ou `exterior`.
-- Ponha as linhas da data mais antiga para a mais nova, em um arquivo só.
-
-O b3-ir mostra o DARF de cada mês, a isenção de R$ 35 mil e o custo para a declaração. O que está em
-corretora no exterior tem outra regra e não é calculado. Staking, mineração e airdrop também não.
-A conta vai no pacote do contador, e os DARFs a vencer entram nos lembretes, mesmo os que você já pagou.
-Esses valores não entram no imposto mínimo.
-
-</details>
-
-<details>
-<summary><strong>Como lançar investimentos no exterior</strong></summary>
-
-Ações, ETFs, dividendos e juros no exterior usam um CSV separado, como o de
-[`examples/exterior.csv`](examples/exterior.csv). Envie-o junto com os outros arquivos, e a página abre
-a aba **Exterior**.
-
-```text
-data;tipo;ativo;quantidade;preco;valor;moeda;imposto;pais;liquidacao
-2025-02-10;compra;AAPL;10;230,00;;USD;;;
-2025-05-15;dividendo;AAPL;;;2,60;USD;0,78;Estados Unidos;
-2025-08-20;venda;AAPL;4;260,00;;USD;;;2025-08-21
-```
-
-- `tipo`: `compra`, `venda`, `dividendo`, `juros`, `desdobramento`, `grupamento`, `saldo_inicial` ou
-  `prejuizo_anterior`.
-- `preco`: de uma unidade, na moeda estrangeira. `valor`: o total do dividendo ou dos juros, antes do
-  imposto de lá.
-- `liquidacao`: o dia em que o dinheiro da venda entrou. É ele que define o câmbio e o ano.
-- O que você já tinha antes de 2024 entra como `saldo_inicial` em `2023-12-31`, com o custo total em
-  reais da declaração na coluna `valor`.
-- Dólar, euro e libra são convertidos pela cotação do Banco Central, que vem no programa. Em outra
-  moeda, ou em dia sem cotação, preencha `cotacao_venda` (e `cotacao_compra`, se houve imposto lá).
-
-O imposto é de 15% uma vez por ano, na declaração, sem DARF mensal e sem isenção por valor de venda.
-Dinheiro parado em conta sem rendimento fica fora desta conta, mas vai na declaração. A conta vai no
-pacote do contador, mas esses valores não entram no imposto mínimo.
-
-</details>
-
-## Linha de comando
-
-| Comando | Para quê |
-|---|---|
-| `b3-ir web` | Abrir a página no navegador |
-| `b3-ir mensal` | Apuração e DARF de cada mês |
-| `b3-ir explicar` | Passo a passo de um mês, com a lei de cada etapa |
-| `b3-ir posicoes` | Carteira e preço médio |
-| `b3-ir simular` | Imposto estimado de uma venda |
-| `b3-ir imposto-minimo` | Estimativa do imposto mínimo de quem recebe mais de R$ 600 mil no ano (desde 2026) |
-| `b3-ir darf` | Multa e juros de um DARF atrasado |
-| `b3-ir conferir` | O que resolver antes de declarar |
-| `b3-ir declaracao` | Cada valor da declaração e o campo onde informar |
-| `b3-ir anual` | Dados da declaração em texto, JSON ou CSV |
-| `b3-ir pacote` | ZIP com planilhas e relatório para o contador |
-| `b3-ir cripto` | Imposto sobre criptoativos mantidos no Brasil |
-| `b3-ir exterior` | Imposto anual sobre investimentos no exterior |
-| `b3-ir fechar` | Saldo de 31/12 em CSV, para começar o ano seguinte |
-| `b3-ir calendario` | Lembretes dos DARFs a vencer, para a agenda |
-
-Os exemplos usam o arquivo de [`examples/`](examples/):
-
-```bash
-b3-ir mensal examples/operacoes.csv
-b3-ir explicar 2026-05 examples/operacoes.csv
-b3-ir posicoes examples/operacoes.csv --data 2026-04-30
-b3-ir simular examples/operacoes.csv --vender ITSA4:60:13,50 --data 2026-06-10
-b3-ir imposto-minimo examples/operacoes.csv --ano 2026 --outros-rendimentos 900000 --imposto-ajuste 20000
-b3-ir darf --valor 91,81 --periodo 2026-05 --pagamento 2026-08-10
-b3-ir conferir examples/operacoes.csv --ano 2026
-b3-ir declaracao examples/operacoes.csv --ano 2026
-b3-ir anual examples/operacoes.csv --ano 2026 --formato csv --saida declaracao/
-b3-ir pacote examples/operacoes.csv --ano 2026 --saida contador-2026.zip
-b3-ir calendario examples/operacoes.csv --saida darfs.ics
-b3-ir cripto examples/criptoativos.csv --ano 2026
-b3-ir exterior examples/exterior.csv --ano 2025
-```
-
-Trecho da saída de `mensal`:
-
-```text
-== 2026-05 ==
-  Ações (day trade)           R$ 490,00
-  Prejuízo a compensar: comum: R$ 4.020,00
-  IRRF deduzido                 R$ 6,19
-  DARF 6015: R$ 91,81 (período 2026-05, vence 30/06/2026)
-```
-
-O código de saída `3` indica que há algo a resolver: arquivo não suportado, regra sem
-confirmação ou item bloqueante na conferência. Os contratos estão em
-[`specs/001-ir-mvp/contracts/cli.md`](specs/001-ir-mvp/contracts/cli.md) e
-[`specs/004-declaration-guide/spec.md`](specs/004-declaration-guide/spec.md).
+Prefere o terminal? Tudo o que a página faz tem um comando: veja a
+[linha de comando](docs/linha-de-comando.md).
 
 ## O que ele não calcula
 
@@ -375,7 +227,7 @@ O b3-ir precisa de testes com arquivos reais. Não é preciso programar:
 
 **b3-ir computes Brazilian income tax on B3 stock, REIT (FII), ETF, BDR, Fiagro, option and mini-futures trades, on
 your own computer.** It reads SINACOR brokerage notes (PDF) and B3 investor-area
-statements (XLSX), takes crypto assets held in Brazil from a CSV, keeps the weighted average cost through splits and bonus
+statements (XLSX), takes crypto assets held in Brazil and investments abroad from CSV files, keeps the weighted average cost through splits and bonus
 shares, pairs day trades per broker, and produces the monthly tax slips (DARF) and
 the annual return (DIRPF) data. The local web page shows charts of the year, tracks paid
 and overdue DARFs with fine and interest, lists what to fix before filing, gives each value
@@ -400,8 +252,9 @@ What makes it different:
 - **Spec-driven.** Specs, plans, contracts and research decisions are in
   [`specs/`](specs/).
 
-Quick start: download `b3-ir-windows-x64.exe` from the
-[latest release](https://github.com/StaffeToxic/b3-ir/releases/latest), or
+Quick start: open [staffetoxic.github.io/b3-ir](https://staffetoxic.github.io/b3-ir/), which runs the
+same program inside the page and never uploads your files. To install it, download
+`b3-ir-windows-x64.exe` from the [latest release](https://github.com/StaffeToxic/b3-ir/releases/latest), or
 `pip install` the wheel and run `b3-ir web`. The UI and docs are in Portuguese,
 since the tax rules are Brazilian.
 
@@ -412,6 +265,6 @@ since the tax rules are Brazilian.
 [MIT](LICENSE) © 2026 Anthony Oliveira. Uso sujeito ao
 [Termo de Isenção de Responsabilidade](DISCLAIMER.md).
 
-A leitura de notas em PDF (extra `pdf`) usa o correpy, que depende do PyMuPDF, licenciado
-como **AGPL-3.0**. Por isso ela é opcional: o b3-ir em si continua MIT, e só quem instala
-`b3-ir[pdf]` passa a usar código AGPL.
+O código do b3-ir é MIT. A leitura de notas em PDF usa o correpy, que depende do PyMuPDF, licenciado
+como **AGPL-3.0**. Por isso o site e os executáveis, que já incluem essa leitura, são distribuídos sob
+a AGPL-3.0. No Python ela é opcional: só quem instala `b3-ir[pdf]` passa a usar código AGPL.
