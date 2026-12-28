@@ -216,6 +216,20 @@ O b3-ir precisa de testes com arquivos reais. Não é preciso programar:
 **Nunca anexe notas, extratos ou dados pessoais.** Para programar, veja o
 [guia de desenvolvimento](docs/desenvolvimento.md) e o [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## E a calculadora da Receita?
+
+O [ReVar](https://www.gov.br/pt-br/servicos/apurar-imposto-sobre-renda-variavel), da Receita Federal com a
+B3, é oficial, gratuito e emite o DARF. Se você só negocia ações, FIIs, ETFs e BDRs à vista e já o
+autorizou, ele pode bastar. O b3-ir ajuda quando:
+
+- você opera opções, mini-índice, mini-dólar ou aluga ações, que o ReVar ainda não calcula;
+- precisa de meses anteriores à autorização, que ele não apura;
+- quer conferir o resultado dele, ver a conta passo a passo ou simular uma venda;
+- prefere não compartilhar os dados, ou tem também criptoativos e investimentos no exterior.
+
+Fonte: [ajuda da B3 sobre o ReVar](https://atendimento.b3.com.br/atendimento?id=kb_article_b3&sys_id=e793e44e336a925064f56b07ee5c7bc9),
+consultada em 28/12/2026.
+
 ## Projetos parecidos
 
 - [COIR](https://github.com/MarceloPCF/COIR): aplicativo para Windows, que também calcula
