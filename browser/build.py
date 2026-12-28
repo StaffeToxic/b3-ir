@@ -142,7 +142,7 @@ def guide_section() -> str:
     )
     return f"""  <section class="how" id="guias">
     <h2>Guias curtos</h2>
-    <p class="lead">Respostas diretas, com a lei que vale para cada uma.</p>
+    <p class="lead">Respostas diretas, com a fonte oficial de cada uma.</p>
     <div class="steps">
 {cards}
     </div>
@@ -201,6 +201,14 @@ def build_page(source: str) -> str:
         page,
         '<a href="#privacidade" class="opt">Privacidade</a>',
         '<a href="#guias">Guias</a>\n  <a href="#privacidade" class="opt">Privacidade</a>',
+    )
+    page = swap(
+        page,
+        "extratos de Negociação e Movimentação da Área do Investidor da B3, ou o CSV manual.</p>",
+        "extratos de Negociação e Movimentação da Área do Investidor da B3, ou o CSV manual. "
+        '<a href="guias/como-baixar-extratos-b3.html" target="_blank" rel="noopener" '
+        'style="color:var(--accent)">'
+        "Como baixar os extratos</a></p>",
     )
     page = swap(page, "</body>", '<script type="module" src="runtime.mjs"></script>\n</body>')
     return swap(

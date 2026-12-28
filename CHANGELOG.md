@@ -5,6 +5,15 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Guia no site**: como baixar os extratos da B3 para o imposto de renda.
+
+### Alterado
+
+- README mais curto, com o passo a passo no começo. Os detalhes foram para `docs/arquivos-csv.md` e
+  `docs/linha-de-comando.md`.
+
 ## [0.13.1] - 2026-12-27
 
 ### Corrigido

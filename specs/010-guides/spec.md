@@ -13,6 +13,7 @@ program. A short page answers it and shows where to do the calculation.
   `src/b3_ir/data/dirpf/`, except those of investments abroad (`src/b3_ir/report/foreign_text.py`) and
   the crypto codes (`src/b3_ir/domain/crypto_rules.py`). Each guide links its official sources. A point
   marked UNVERIFIED in the repository is described as a point without an official answer.
+  The guide on how to get the files follows the help pages of B3, with the date they were read.
 - **FR-G03**: Every example with an amount of tax is computed by b3-ir in a test.
 - **FR-G04**: The pages have no script, ask nothing and load nothing. They work offline with the rest
   of the site and open in another tab, so the results on the screen are kept.
