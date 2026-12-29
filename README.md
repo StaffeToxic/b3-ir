@@ -6,6 +6,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/StaffeToxic/b3-ir/badge)](https://scorecard.dev/viewer/?uri=github.com/StaffeToxic/b3-ir)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+[![Listado no opensource-br](https://img.shields.io/badge/listado%20no-opensource--br-2ea44f)](https://github.com/backend-br/opensource-br)
 
 **Do extrato da B3 à declaração: o Imposto de Renda de ações, FIIs, ETFs, BDRs, Fiagros, opções,
 mini-índice, mini-dólar, criptoativos e investimentos no exterior, calculado no seu computador.**
