@@ -45,7 +45,7 @@ Ainda não tem os arquivos? Na página, clique em **Ver com dados de exemplo**.
 | **Navegador, sem instalar** | Abra **[staffetoxic.github.io/b3-ir](https://staffetoxic.github.io/b3-ir/)**. Na primeira visita, baixa cerca de 24 MB; depois funciona sem internet. |
 | **Windows, sem instalar nada** | Baixe o `b3-ir-windows-x64.exe` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest) e dê dois cliques: o navegador abre com a página. |
 | **macOS (Apple Silicon) e Linux (x64)** | Baixe `b3-ir-macos-arm64` ou `b3-ir-linux-x64` na [última versão](https://github.com/StaffeToxic/b3-ir/releases/latest), dê permissão com `chmod +x` e execute no terminal. |
-| **Quem tem Python 3.11+** | `pip install "b3-ir[pdf] @ git+https://github.com/StaffeToxic/b3-ir"` e depois `b3-ir web` |
+| **Quem tem Python 3.11+** | `pip install "b3-ir[pdf]"` e depois `b3-ir web` |
 
 <details>
 <summary>O Windows mostrou "O Windows protegeu o computador"?</summary>

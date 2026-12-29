@@ -5,8 +5,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.13.2] - 2026-12-29
+
 ### Adicionado
 
+- **Pacote no PyPI**: `pip install b3-ir`.
 - **Guia no site**: como baixar os extratos da B3 para o imposto de renda.
 
 ### Alterado
@@ -16,7 +19,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
-- A página do pacote no PyPI mostrará as imagens e abrirá os links do README, que eram relativos ao repositório.
+- A página do pacote no PyPI mostra as imagens e abre os links do README, que eram relativos ao repositório.
 
 ## [0.13.1] - 2026-12-27
 
