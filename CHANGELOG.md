@@ -14,6 +14,10 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - README mais curto, com o passo a passo no começo. Os detalhes foram para `docs/arquivos-csv.md` e
   `docs/linha-de-comando.md`.
 
+### Corrigido
+
+- A página do pacote no PyPI mostrará as imagens e abrirá os links do README, que eram relativos ao repositório.
+
 ## [0.13.1] - 2026-12-27
 
 ### Corrigido

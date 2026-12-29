@@ -1,12 +1,11 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.25", "hatch-fancy-pypi-readme>=25.1"]
 build-backend = "hatchling.build"
 
 [project]
 name = "b3-ir"
-dynamic = ["version"]
+dynamic = ["readme", "version"]
 description = "Imposto de Renda de ações, FIIs e ETFs da B3: preço médio, apuração mensal, DARF e declaração anual."
-readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
@@ -45,7 +44,9 @@ dev = [
 b3-ir = "b3_ir.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/StaffeToxic/b3-ir"
+Homepage = "https://staffetoxic.github.io/b3-ir/"
+Repository = "https://github.com/StaffeToxic/b3-ir"
+Changelog = "https://github.com/StaffeToxic/b3-ir/blob/main/CHANGELOG.md"
 Issues = "https://github.com/StaffeToxic/b3-ir/issues"
 
 [tool.hatch.version]
@@ -53,6 +54,30 @@ path = "src/b3_ir/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/b3_ir"]
+
+# PyPI renders the README outside the repository: relative links and images must become absolute,
+# and GitHub alerts and theme-dependent images are not supported there.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(!\[[^\]]*\]\(|<img src=")(docs/img/)'
+replacement = '\1https://raw.githubusercontent.com/StaffeToxic/b3-ir/main/\2'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)'
+replacement = '](https://github.com/StaffeToxic/b3-ir/blob/main/'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '</?picture>\n|  <source [^>]*>\n'
+replacement = ''
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '> \[!WARNING\]'
+replacement = '> **Atenção**\n>'
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
